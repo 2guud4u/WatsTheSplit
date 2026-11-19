@@ -306,5 +306,85 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   check("stranger sees no journeys", Array.isArray(sj.data.journeys) && sj.data.journeys.length === 0)
 }
 
+// ---- journey history: records who merged / unmerged / removed / dissolved ----
+// Regression: the unmerge / trip-removal / dissolve that silently wipe
+// journey_merges must leave an auditable trail, so "who unmerged it" is
+// answerable from the journey history section.
+{
+  const { app } = newApp()
+  const d = new Dev(app)
+
+  // One typed boundary for the wire shape; the Dev helper returns `unknown`
+  // bodies, so we cast the array once (named type) and then read fields.
+  type Jh = {
+    id: string
+    kind: string
+    entity_name: string
+    by: string | null
+    old_value: { kind: string; text?: string } | null
+    new_value: { kind: string; text?: string; items?: string[] } | null
+  }
+  const h = (r: { data: unknown }): Jh[] => {
+    const h = (r.data as { history?: unknown }).history
+    return Array.isArray(h) ? (h as Jh[]) : []
+  }
+
+  // two password trips; consent (entering the password) grants edit
+  const t1 = await d.post("/api/trips", { name: "T1", trip_currency: "USD", settle_currency: "USD", password: "pw" })
+  const t2 = await d.post("/api/trips", { name: "T2", trip_currency: "USD", settle_currency: "USD", password: "pw" })
+  check("trips created", t1.status === 200 && t2.status === 200, t1.data)
+  const token1 = str(t1.data.token)
+  const token2 = str(t2.data.token)
+
+  const c1 = await d.post(`/api/trips/${token1}/members`, { name: "Oak" })
+  const c2 = await d.post(`/api/trips/${token2}/members`, { name: "Oak" })
+  check("Oak added to both trips", c1.status === 200 && c2.status === 200)
+  const oak1 = str(c1.data.id)
+  const oak2 = str(c2.data.id)
+  // claim the existing Oak member in T1 → this session is "Oak", the journey actor
+  const cl = await d.post(`/api/trips/${token1}/claim`, { member_id: oak1 })
+  check("claimed Oak", cl.status === 200, cl.data)
+
+  const jr = await d.post("/api/journeys", { name: "J", trip_tokens: [token1, token2] })
+  check("journey created", jr.status === 200, jr.data)
+  const jToken = str(jr.data.token)
+
+  // empty history
+  const h0 = await d.get(`/api/journeys/${jToken}/history`)
+  check("empty history", h0.status === 200 && (h0.data.history as unknown[]).length === 0)
+
+  // merge the two Oak members
+  const m = await d.post(`/api/journeys/${jToken}/merge`, { member_ids: [oak1, oak2] })
+  check("merged", m.status === 200, m.data)
+  const gid = str(m.data.group_id)
+
+  // unmerge one
+  await d.req("DELETE", `/api/journeys/${jToken}/merge/${oak1}`, {})
+  const h1 = await d.get(`/api/journeys/${jToken}/history`)
+  const kinds1 = h(h1).map((e) => e.kind)
+  check("history shows merge + unmerge", kinds1.includes("merge") && kinds1.includes("unmerge"))
+
+  const un = h(h1).find((e) => e.kind === "unmerge")
+  check("unmerge names the member + actor", un !== undefined && un.entity_name === "Oak")
+  check("unmerge actor is the claimed name", un?.by === "Oak")
+
+  // remove a trip: its merge state is wiped, and the history records what was lost
+  await d.req("DELETE", `/api/journeys/${jToken}/trips/${token2}`)
+  const h2 = await d.get(`/api/journeys/${jToken}/history`)
+  const removed = h(h2).find((e) => e.kind === "trip_removed")
+  check("trip removal recorded", removed !== undefined && removed.entity_name === "T2")
+  const wiped = removed?.new_value
+  check("trip removal records what was unmerged", wiped?.kind === "list" && (wiped.items ?? []).includes("Oak"), wiped)
+
+  // rename
+  await d.patch(`/api/journeys/${jToken}/settings`, { name: "J2" })
+  const h3 = await d.get(`/api/journeys/${jToken}/history`)
+  const rn = h(h3).find((e) => e.kind === "renamed")
+  check("rename recorded", rn !== undefined && rn.new_value?.text === "J2")
+
+  // dissolve
+  const dis = await d.req("DELETE", `/api/journeys/${jToken}`, { name: "J2" })
+  check("journey dissolved", dis.status === 200, dis.data)
+}
 console.log(failures ? `\n${failures} FAILED` : "\nAll checks passed")
 process.exit(failures ? 1 : 0)

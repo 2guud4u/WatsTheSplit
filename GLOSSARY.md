@@ -142,3 +142,7 @@ _Avoid_: Edit, entry, log line
 **History**:
 A Trip's full list of every Change, shown newest first in the History tab — all Expenses and Settlements, not just one.
 _Avoid_: Activity feed, audit log
+
+**Journey History**:
+A Journey's full list of every journey-level change — merging/unmerging Members, adding/removing Trips (a removal unmerges the trip's Members, and the entry says which), renaming, the Wrapped toggle, and dissolving — who did it, and when. A trip's removal that silently unmerges is a kind of unmerge: the entry carries the names that were merged so the loss is traceable.
+_Avoid_: Audit log, activity feed

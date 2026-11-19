@@ -152,5 +152,22 @@ CREATE TABLE IF NOT EXISTS fx_latest (
   provider_timestamp TEXT NOT NULL,
   fetched_at        TEXT NOT NULL
 );
+
+-- Audit trail of every journey-level change (merge, unmerge, dissolve, trip
+-- add/remove, rename, Wrapped toggle). One row per change so the journey
+-- history section can answer "who changed the merge state, and when".
+-- journey_token is NOT a FK: the record must survive a dissolved journey,
+-- so the "dissolved" event (and any prior events) stays auditable.
+CREATE TABLE IF NOT EXISTS journey_history (
+  id           TEXT PRIMARY KEY,
+  journey_token TEXT NOT NULL,
+  kind         TEXT NOT NULL,          -- 'merge' | 'unmerge' | 'trip_added' | 'trip_removed' | 'renamed' | 'wrapped' | 'dissolved'
+  entity_name  TEXT NOT NULL,          -- human label, e.g. "Oak" or "China 2026"
+  field        TEXT,                   -- the changed field (null for most kinds)
+  old_value    TEXT,                   -- JSON HistoryValue, or null
+  new_value    TEXT,                   -- JSON HistoryValue, or null
+  by           TEXT,                  -- member name or signed-in email; null when anonymous
+  created_at   TEXT NOT NULL
+);
 `)
 }

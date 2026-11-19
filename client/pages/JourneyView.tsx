@@ -363,6 +363,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
           </div>
         </>
       )}
+      {tab === "history" && <HistoryCard journey={token} trips={data.trips} />}
       {pendingClaim && (
         <div className="modal-bg" onClick={() => setPendingClaim(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>

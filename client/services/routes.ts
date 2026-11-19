@@ -8,6 +8,7 @@ import type {
   ExpenseView,
   HistoryEntry,
   ItemPatch,
+  JourneyHistoryEntry,
   JourneySettingsPatch,
   JourneyView,
   Me,
@@ -121,6 +122,7 @@ interface Routes {
 
   "POST /api/journeys": R<NewJourney, { token: string }, "no_trips" | "settle_currency_mismatch">
   "GET /api/journeys/:journey": R<{}, JourneyView, JourneyGate>
+  "GET /api/journeys/:journey/history": R<{}, { history: JourneyHistoryEntry[] }, JourneyGate>
   "DELETE /api/journeys/:journey": R<{ name: string }, Ok, JourneyGate | "name_mismatch">
   "POST /api/journeys/:journey/join": R<{}, Ok, "journey_not_found">
   "POST /api/journeys/:journey/trips": R<

@@ -84,6 +84,22 @@ CREATE TABLE IF NOT EXISTS journey_access (
     db.exec("ALTER TABLE journeys ADD COLUMN fun_leaderboard INTEGER NOT NULL DEFAULT 0")
   }
 
+  // New tables for existing DBs (CREATE IF NOT EXISTS is a no-op on fresh ones).
+  // journey_token is NOT a FK: records must survive a dissolved journey.
+  db.exec(`
+CREATE TABLE IF NOT EXISTS journey_history (
+  id           TEXT PRIMARY KEY,
+  journey_token TEXT NOT NULL,
+  kind         TEXT NOT NULL,
+  entity_name  TEXT NOT NULL,
+  field        TEXT,
+  old_value    TEXT,
+  new_value    TEXT,
+  by           TEXT,
+  created_at   TEXT NOT NULL
+);
+`)
+
   if (!db.query("SELECT 1 FROM pragma_table_info('expense_participants') WHERE name='paid'").get()) {
     db.exec("ALTER TABLE expense_participants ADD COLUMN paid INTEGER NOT NULL DEFAULT 0")
     // carry over the old whole-expense flag

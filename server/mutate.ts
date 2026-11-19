@@ -103,6 +103,36 @@ export function logChange(
   )
 }
 
+/** Log a journey-level history event. One row per change (merge, unmerge,
+ * trip add/remove, rename, Wrapped toggle, dissolve). Call inside the
+ * mutation transaction (the same `mutateJourney` block) so it commits with
+ * the change. Values are HistoryValue JSON on the wire; the client renders them.
+ */
+export function logJourneyChange(
+  journeyToken: string,
+  kind: "merge" | "unmerge" | "trip_added" | "trip_removed" | "renamed" | "wrapped" | "dissolved",
+  entity: { name: string },
+  field: string | null = null,
+  oldValue: HistoryValue | null = null,
+  newValue: HistoryValue | null = null,
+  by: string | null = null
+) {
+  db.run(
+    "INSERT INTO journey_history (id, journey_token, kind, entity_name, field, old_value, new_value, by, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+    [
+      crypto.randomUUID(),
+      journeyToken,
+      kind,
+      entity.name,
+      field,
+      oldValue ? JSON.stringify(oldValue) : null,
+      newValue ? JSON.stringify(newValue) : null,
+      by,
+      now(),
+    ]
+  )
+}
+
 /** Deep equality for structured history values (skips unchanged fields). */
 function valueEq(a: unknown, b: unknown): boolean {
   if (a === null || b === null) return a === b

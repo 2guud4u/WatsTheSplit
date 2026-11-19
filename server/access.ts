@@ -125,6 +125,20 @@ export function grantJourneyAccess(s: Session, j: Journey): void {
   ])
 }
 
+// The journey-level actor: the signed-in user's name (email fallback), else the
+// claimed member's name (a claim is the journey-level identity), else null (anon).
+export function journeyActor(s: Session): string | null {
+  if (s.user_sub) {
+    const u = db.query<{ name: string }, [string]>("SELECT name FROM users WHERE email = ?").get(s.user_sub)
+    return u?.name ?? s.user_sub
+  }
+  const c = db
+    .query<{ member_id: string }, [string]>("SELECT member_id FROM claims WHERE session_token = ?")
+    .get(s.token)
+  if (c) return qMember.get(c.member_id)?.name ?? null
+  return null
+}
+
 // ---------- the resolver seam ----------
 // Every entity id a route accepts resolves to its Trip in one place, then the
 // view/edit tier applies. Callers get {trip, me, edit} or a ready Response.
