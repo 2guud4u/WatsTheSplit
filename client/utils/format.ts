@@ -223,8 +223,6 @@ const historyValueLabel = (v: HistoryValue | null): string => {
 }
 
 // Render an entry + field as a full sentence.
-import type { HistoryEntry } from "../../shared/wire.ts"
-
 const FIELD_NOUN: Record<string, string> = {
   name: "name",
   total_minor: "total",
