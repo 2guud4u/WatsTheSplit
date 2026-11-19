@@ -202,6 +202,7 @@ export function routes(ctx: RouteCtx): Route[] {
       async (_req, m, _body, s) => {
         const g = resolveJourney(s, m[1] ?? "")
         if (g instanceof Response) return g
+        return json({ history: journeyHistory(g.j.token) })
       },
     ],
     // journeys this session can open: via a journey-link grant or a member trip
