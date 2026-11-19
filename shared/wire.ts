@@ -163,8 +163,15 @@ type Change = {
   created_at: string
 }
 
+export type HistoryEntry = Change & {
+  entity_type: "expense" | "settlement"
+  entity_id: string
+  kind: "created" | "deleted" | "changed"
+}
+
 // A journey-level change (merge, unmerge, dissolve, trip add/remove, rename,
 // Wrapped toggle) from the journey history section.
+export type JourneyHistoryEntry = Change & {
   kind: "merge" | "unmerge" | "trip_added" | "trip_removed" | "renamed" | "wrapped" | "dissolved"
 }
 
