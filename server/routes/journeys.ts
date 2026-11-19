@@ -1,8 +1,16 @@
 // Journey routes: accessible-trips, member-suggestions, CRUD, join, merge,
 // settings, and the live trip access.
 
-import { accessibleTrips, grantJourneyAccess, hasAccess, journeyAccess, resolveJourney } from "../access.ts"
+import {
+  accessibleTrips,
+  grantJourneyAccess,
+  hasAccess,
+  journeyAccess,
+  journeyActor,
+  resolveJourney,
+} from "../access.ts"
 import { db, stmt } from "../db.ts"
+import { journeyHistory } from "../history.ts"
 import {
   expensePayload,
   type JourneyMember,
@@ -11,7 +19,7 @@ import {
   journeyTrips,
   loadJourneyRows,
 } from "../ledger.ts"
-import { abort, mutate, mutateJourney } from "../mutate.ts"
+import { abort, logJourneyChange, mutate, mutateJourney } from "../mutate.ts"
 import * as notify from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import type { Journey, Trip } from "../types.ts"
@@ -185,6 +193,17 @@ export function routes(ctx: RouteCtx): Route[] {
         })
       },
     ],
+    // journey history: every journey-level change (merge, unmerge, dissolve,
+    // trip add/remove, rename, Wrapped toggle), newest first. The journey
+    // access gate (resolveJourney) is the same as the main journey GET.
+    [
+      /^\/api\/journeys\/([A-Za-z0-9]+)\/history$/,
+      "GET",
+      async (_req, m, _body, s) => {
+        const g = resolveJourney(s, m[1] ?? "")
+        if (g instanceof Response) return g
+      },
+    ],
     // journeys this session can open: via a journey-link grant or a member trip
     [
       /^\/api\/my-journeys$/,
@@ -240,6 +259,7 @@ export function routes(ctx: RouteCtx): Route[] {
         if (t.settle_currency !== j.settle_currency) return err(400, "settle_currency_mismatch")
         return mutateJourney(j.token, () => {
           db.run("INSERT INTO journey_trips (journey_token, trip_token) VALUES (?,?)", [j.token, tt])
+          logJourneyChange(j.token, "trip_added", { name: t.name }, null, null, null, journeyActor(s))
           return json({ ok: true })
         })
       },
@@ -251,11 +271,30 @@ export function routes(ctx: RouteCtx): Route[] {
         const g = resolveJourney(s, m[1] ?? "")
         if (g instanceof Response) return g
         const { j } = g
+        const t = db.query<{ name: string }, [string]>("SELECT name FROM trips WHERE token = ?").get(m[2] ?? "")
+        if (!t) return err(404, "trip_not_found")
         const r = mutateJourney(j.token, () => {
+          // Removing a trip also unmerges its members — the merge state that
+          // was silently lost here is what the history section records.
+          const wiped = db
+            .query<{ name: string }, [string, string]>(
+              "SELECT m.name FROM members m JOIN journey_merges jm ON jm.member_id = m.id WHERE jm.journey_token = ? AND m.trip_token = ?"
+            )
+            .all(j.token, m[2] ?? "")
+            .map((x) => x.name)
           db.run("DELETE FROM journey_trips WHERE journey_token = ? AND trip_token = ?", [j.token, m[2] ?? ""])
           db.run(
             "DELETE FROM journey_merges WHERE journey_token = ? AND member_id IN (SELECT id FROM members WHERE trip_token = ?)",
             [j.token, m[2] ?? ""]
+          )
+          logJourneyChange(
+            j.token,
+            "trip_removed",
+            { name: t.name },
+            null,
+            null,
+            wiped.length > 0 ? { kind: "list", items: wiped } : { kind: "none" },
+            journeyActor(s)
           )
           return json({ ok: true })
         })
@@ -301,6 +340,18 @@ export function routes(ctx: RouteCtx): Route[] {
               id,
               gid,
             ])
+          const names = valid.map(
+            (id) => db.query<{ name: string }, [string]>("SELECT name FROM members WHERE id = ?").get(id)?.name ?? "?"
+          )
+          logJourneyChange(
+            j.token,
+            "merge",
+            { name: names[0] ?? "" },
+            null,
+            null,
+            { kind: "list", items: names },
+            journeyActor(s)
+          )
           return json({ ok: true, group_id: gid })
         })
       },
@@ -317,7 +368,18 @@ export function routes(ctx: RouteCtx): Route[] {
         const name = body.name !== undefined ? String(body.name ?? "").trim() : null
         if (body.name !== undefined && !name) return err(400, "bad_name")
         return mutateJourney(j.token, () => {
-          if (name !== null) db.run("UPDATE journeys SET name = ? WHERE token = ?", [name, j.token])
+          if (name !== null) {
+            logJourneyChange(
+              j.token,
+              "renamed",
+              { name: name },
+              "name",
+              { kind: "text", text: j.name },
+              { kind: "text", text: name },
+              journeyActor(s)
+            )
+            db.run("UPDATE journeys SET name = ? WHERE token = ?", [name, j.token])
+          }
           if (body.fun_leaderboard) {
             // Journey Wrapped unlocks at the last member trip's end — every trip
             // needs a date or there's no end to unlock at.
@@ -329,8 +391,18 @@ export function routes(ctx: RouteCtx): Route[] {
               .all(j.token)
             if (undated.length) abort(err(400, "end_date_required"))
           }
-          if (body.fun_leaderboard !== undefined)
+          if (body.fun_leaderboard !== undefined) {
+            logJourneyChange(
+              j.token,
+              "wrapped",
+              { name: j.name },
+              "wrapped",
+              { kind: "boolean", value: !!j.fun_leaderboard },
+              { kind: "boolean", value: !!body.fun_leaderboard },
+              journeyActor(s)
+            )
             db.run("UPDATE journeys SET fun_leaderboard = ? WHERE token = ?", [body.fun_leaderboard ? 1 : 0, j.token])
+          }
           return json({ ok: true })
         })
       },
@@ -345,6 +417,16 @@ export function routes(ctx: RouteCtx): Route[] {
         if (String(body.name ?? "") !== j.name) return err(400, "name_mismatch")
         const trips = journeyTrips(j)
         const r = mutateJourney(j.token, () => {
+          // journey_history has no FK, so the record survives the journey delete.
+          logJourneyChange(
+            j.token,
+            "dissolved",
+            { name: j.name },
+            null,
+            { kind: "list", items: trips.map((t) => t.name) },
+            { kind: "none" },
+            journeyActor(s)
+          )
           db.run("DELETE FROM journey_merges WHERE journey_token = ?", [j.token])
           db.run("DELETE FROM journey_access WHERE journey_token = ?", [j.token])
           db.run("DELETE FROM journey_trips WHERE journey_token = ?", [j.token])
@@ -364,8 +446,27 @@ export function routes(ctx: RouteCtx): Route[] {
         const g = resolveJourney(s, m[1] ?? "")
         if (g instanceof Response) return g
         const { j } = g
+        const member = db
+          .query<{ id: string; name: string; trip_token: string }, [string]>(
+            "SELECT id, name, trip_token FROM members WHERE id = ?"
+          )
+          .get(m[2] ?? "")
         return mutateJourney(j.token, () => {
           db.run("DELETE FROM journey_merges WHERE journey_token = ? AND member_id = ?", [j.token, m[2] ?? ""])
+          if (member) {
+            const tripName =
+              db.query<{ name: string }, [string]>("SELECT name FROM trips WHERE token = ?").get(member.trip_token)
+                ?.name ?? "?"
+            logJourneyChange(
+              j.token,
+              "unmerge",
+              { name: member.name },
+              null,
+              null,
+              { kind: "text", text: `${member.name} (from ${tripName})` },
+              journeyActor(s)
+            )
+          }
           return json({ ok: true })
         })
       },

@@ -28,9 +28,9 @@ export function createApi(t: Transport) {
   // Mutation echo: successful writes wake watchers (SSE covers other clients;
   // this covers our own in case the stream is lagging or closed).
   const listeners = new Set<() => void>()
-  const subscriptions = new Map<string, { count: number; close: () => void }>()
-  const echo = () => {
-    for (const l of listeners) l()
+  const subscriptions = new Map<string, { listeners: Set<() => void>; close: () => void }>()
+  const notify = (active: Set<() => void>) => {
+    for (const listener of active) listener()
   }
 
   const call = async <K extends CallKey, H extends Handlers<K> = {}>(
@@ -76,7 +76,7 @@ export function createApi(t: Transport) {
       if (h) return h(new ApiError(r.status, code, data)) as Handled<H>
       throw new ApiError(r.status, code, data)
     }
-    if (!isGet) echo()
+    if (!isGet) notify(listeners)
     // Cast = wire contract: the Routes table declares the shape the server
     // produces for this key; nothing validates it at runtime.
     return data as Res<K>
@@ -86,17 +86,19 @@ export function createApi(t: Transport) {
     const l = () => onChange()
     listeners.add(l)
     for (const tok of tripTokens) {
-      const sub = subscriptions.get(tok) ?? { count: 0, close: () => {} }
-      if (!sub.count) sub.close = t.subscribe(tok, l)
-      sub.count++
-      subscriptions.set(tok, sub)
+      const sub = subscriptions.get(tok)
+      if (sub) sub.listeners.add(l)
+      else {
+        const active = new Set([l])
+        subscriptions.set(tok, { listeners: active, close: t.subscribe(tok, () => notify(active)) })
+      }
     }
     return () => {
-      listeners.delete(l)
+      if (!listeners.delete(l)) return
       for (const tok of tripTokens) {
         const sub = subscriptions.get(tok)
-        if (!sub) continue
-        if (--sub.count === 0) {
+        if (!sub?.listeners.delete(l)) continue
+        if (!sub.listeners.size) {
           sub.close()
           subscriptions.delete(tok)
         }

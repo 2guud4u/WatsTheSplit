@@ -2,11 +2,11 @@
 // events stream. (The claim / member / member-suggestion routes live in their
 // own modules.)
 
-import type { HistoryValue } from "../../shared/wire.ts"
 import { grantConsent, resolveTrip, revokeConsents } from "../access.ts"
 import { isCurrency } from "../currencies.ts"
 import { db, stmt } from "../db.ts"
 import { crossRate, latestProviderTimestamp } from "../fx.ts"
+import { tripHistory } from "../history.ts"
 import { effectiveShares, expensePayload, loadTripRows, tripBalances } from "../ledger.ts"
 import { abort, mutate, mutateTrip } from "../mutate.ts"
 import * as notify from "../notify.ts"
@@ -165,41 +165,7 @@ export function routes(ctx: RouteCtx): Route[] {
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { trip: m[1] ?? "" }, "view")
         if (o instanceof Response) return o
-        const rows = db
-          .query<
-            {
-              id: string
-              entity_type: string
-              entity_id: string
-              entity_name: string
-              kind: string
-              field: string | null
-              old_value: string | null
-              new_value: string | null
-              by: string | null
-              created_at: string
-            },
-            [string]
-          >("SELECT * FROM expense_history WHERE trip_token = ? ORDER BY created_at DESC")
-          .all(m[1] ?? "")
-        // Legacy rows (pre-structured) hold plain text; treat those as text values.
-        const parse = (s: string | null): HistoryValue | null => {
-          if (s === null) return null
-          try {
-            const v = JSON.parse(s)
-            if (v && typeof v === "object" && typeof v.kind === "string") return v as HistoryValue
-            return { kind: "text", text: s }
-          } catch {
-            return { kind: "text", text: s }
-          }
-        }
-        return json({
-          history: rows.map((r) => ({
-            ...r,
-            old_value: parse(r.old_value),
-            new_value: parse(r.new_value),
-          })),
-        })
+        return json({ history: tripHistory(o.trip.token) })
       },
     ],
 

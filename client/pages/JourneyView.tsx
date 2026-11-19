@@ -2,6 +2,7 @@ import React, { useState } from "react"
 import { Awards } from "../components/Awards.tsx"
 import { PickChip, SelfChip } from "../components/Chips.tsx"
 import { FunNotice } from "../components/FunNotice.tsx"
+import { HistoryCard } from "../components/HistoryCard.tsx"
 import { DetailModal, JourneySettings, MarkPaidModal, TripsTab } from "../components/JourneyCards.tsx"
 import { OweCard } from "../components/OweCard.tsx"
 import { PageHead, Tabs } from "../components/PageHead.tsx"
@@ -45,9 +46,9 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
   const wrappedLive = data
     ? !!(data.journey.fun_leaderboard && data.wrapped_at && Date.now() >= Date.parse(data.wrapped_at))
     : false
-  const { tab, setTab } = useTabMemory<"trips" | "owed" | "youowe" | "people" | "fun">(
+  const { tab, setTab } = useTabMemory<"trips" | "owed" | "youowe" | "people" | "fun" | "history">(
     token,
-    ["trips", "owed", "youowe", "people", "fun"],
+    ["trips", "owed", "youowe", "people", "fun", "history"],
     "trips",
     wrappedLive
   )
@@ -90,7 +91,6 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
   const link = `${location.origin}${BASE}/#/j/${j.token}`
   const myMembers = data.members.filter((m) => data.my_member_ids.includes(m.id))
   const allHidden = myMembers.length > 0 && myMembers.every((m) => m.opted_out_fun)
-
   const addTrip = async (tt: string) => {
     await actions.addTrip(tt)
     setAddOpen(false)
@@ -203,6 +203,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
           ["youowe", "Who you owe"],
           ["people", "People"],
           ...(wrappedLive ? [["fun", "Wrapped"] as const] : []),
+          ["history", "History"],
         ]}
       />
 

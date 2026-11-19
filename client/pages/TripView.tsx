@@ -5,6 +5,7 @@ import { PickChip, SelfChip } from "../components/Chips.tsx"
 import { ClaimCard } from "../components/ClaimCard.tsx"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
 import { FunNotice } from "../components/FunNotice.tsx"
+import { HistoryCard } from "../components/HistoryCard.tsx"
 import { memberName, OweCard } from "../components/OweCard.tsx"
 import { OweDetailsModal } from "../components/OweDetailsModal.tsx"
 import { PageHead, Tabs } from "../components/PageHead.tsx"
@@ -24,19 +25,9 @@ import { SignInButton } from "../components/SignIn.tsx"
 import { showSnack } from "../components/Snack.tsx"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
 import { useTrip } from "../hooks/useTrip.ts"
-import { useTripHistory } from "../hooks/useTripHistory.ts"
 import type { ClaimInput, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
 import { BASE, type Config, describeError } from "../services/api.ts"
-import {
-  CATEGORIES,
-  decimals,
-  flag,
-  fmt,
-  fmtUnits,
-  historyEntrySentence,
-  historyValueLabel,
-  toMinor,
-} from "../utils/format.ts"
+import { CATEGORIES, decimals, flag, fmt, fmtUnits, toMinor } from "../utils/format.ts"
 
 // One owe-card with its own details modal. Defined at module level (NOT inside
 // TripView's render) so React keeps the same component instance across
@@ -160,7 +151,6 @@ export default function TripView({
     "owed",
     wrappedLive
   )
-  const { history } = useTripHistory(token)
 
   // "How to pay you?" prompt: once per user (global flag), for anyone who
   // joined (have a claim) or the trip has ended, when their Payment Method
@@ -609,23 +599,7 @@ export default function TripView({
         />
       )}
 
-      {tab === "history" && (
-        <div className="card">
-          <h2 style={{ marginTop: 0 }}>Every change, newest first</h2>
-          {history.length === 0 && <p className="muted">No changes recorded yet.</p>}
-          {history.length > 0 &&
-            history.map((h) => (
-              <div key={h.id} className="expense-row" style={{ alignItems: "flex-start" }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <span>{historyEntrySentence(h)}</span>
-                </div>
-                <span className="muted" style={{ whiteSpace: "nowrap" }}>
-                  {new Date(h.created_at).toLocaleDateString()}
-                </span>
-              </div>
-            ))}
-        </div>
-      )}
+      {tab === "history" && <HistoryCard trip={token} />}
 
       {wrappedLive && wantsGift(`wts_reviewed_${token}`) && !showReview && (
         <GiftPrompt

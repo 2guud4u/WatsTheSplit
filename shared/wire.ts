@@ -151,18 +151,21 @@ export type HistoryValue =
   | { kind: "member_flag"; member_id: string; member_name: string; flag: boolean; on_label: string; off_label: string }
   | { kind: "boolean"; value: boolean }
   | { kind: "split"; type: string }
+  | { kind: "list"; items: string[] }
 
-export type HistoryEntry = {
+type Change = {
   id: string
-  entity_type: "expense" | "settlement"
-  entity_id: string
   entity_name: string
-  kind: "created" | "deleted" | "changed"
   field: string | null
   old_value: HistoryValue | null
   new_value: HistoryValue | null
   by: string | null
   created_at: string
+}
+
+// A journey-level change (merge, unmerge, dissolve, trip add/remove, rename,
+// Wrapped toggle) from the journey history section.
+  kind: "merge" | "unmerge" | "trip_added" | "trip_removed" | "renamed" | "wrapped" | "dissolved"
 }
 
 export type BalancePair = { from: string; to: string; amount: number }

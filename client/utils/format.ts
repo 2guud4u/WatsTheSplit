@@ -1,5 +1,5 @@
 // minor-unit <-> display helpers
-import type { HistoryValue } from "../../shared/wire.ts"
+import type { HistoryEntry, HistoryValue, JourneyHistoryEntry } from "../../shared/wire.ts"
 export function decimals(code: string): number {
   const z = "BIF,CLP,DJF,GNF,ISK,JPY,KMF,KRW,PYG,RWF,UGX,VND,VUV,XAF,XOF,XPF"
   const t = "BHD,IQD,JOD,KWD,LYD,OMR,TND"
@@ -197,7 +197,7 @@ export const CATEGORIES: Record<string, string> = {
 export const catLabel = (c: string | null | undefined) => (c ? `${CATEGORIES[c] ?? "📦"} ${c}` : "")
 
 // Render a HistoryValue as a human-readable label.
-export const historyValueLabel = (v: HistoryValue | null): string => {
+const historyValueLabel = (v: HistoryValue | null): string => {
   if (v === null) return "—"
   switch (v.kind) {
     case "text":
@@ -216,6 +216,8 @@ export const historyValueLabel = (v: HistoryValue | null): string => {
       return v.value ? "yes" : "no"
     case "split":
       return v.type === "equal_rest" ? "equal split of remainder" : "proportional"
+    case "list":
+      return v.items.length === 0 ? "—(none)" : v.items.join(", ")
   }
   return "—"
 }
@@ -237,7 +239,8 @@ const FIELD_NOUN: Record<string, string> = {
   photos: "photos",
   paid_out: "paid out",
 }
-export const historyEntrySentence = (e: HistoryEntry): string => {
+export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): string => {
+  if (!("entity_type" in e)) return journeyHistorySentence(e)
   const by = e.by ? `${e.by} ` : ""
   if (e.kind === "created") return `${by}created ${e.entity_name}`
   if (e.kind === "deleted") return `${by}deleted ${e.entity_name}`
@@ -279,6 +282,30 @@ export const historyEntrySentence = (e: HistoryEntry): string => {
     default:
       return `${by}changed ${noun} on ${e.entity_name} from ${old} to ${neu}`
   }
+}
+
+const journeyHistorySentence = (e: JourneyHistoryEntry): string => {
+  const by = e.by ? `${e.by} ` : ""
+  const neu = historyValueLabel(e.new_value)
+  const old = historyValueLabel(e.old_value)
+  switch (e.kind) {
+    case "merge":
+      return `${by}merged ${e.entity_name} into one person${neu !== "—" ? ` (${neu})` : ""}`
+    case "unmerge":
+      return `${by}unmerged ${neu}`
+    case "trip_added":
+      return `${by}added ${e.entity_name} to the journey`
+    case "trip_removed":
+      return `${by}removed ${e.entity_name} from the journey${neu !== "—" && neu !== "—(none)" ? ` (unmerged ${neu})` : ""}`
+    case "renamed": {
+      return `${by}renamed ${old} to ${neu}`
+    }
+    case "wrapped":
+      return `${by}turned Journey Wrapped ${neu}`
+    case "dissolved":
+      return `${by}dissolved ${e.entity_name} (trips: ${neu})`
+  }
+  return "—"
 }
 
 // country name for each currency code (for search)
