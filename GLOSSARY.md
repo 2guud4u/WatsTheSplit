@@ -40,6 +40,14 @@ _Avoid_: Guest, anonymous user
 A Member tied to a signed-in account (email-code sign-in); only that account can act as them.
 _Avoid_: Registered user, verified member
 
+**Trip Owner**:
+The person who created a Trip; ships its settings — Trip Wrapped and Payment Nudge.
+_Avoid_: Admin, host, creator (in UI copy)
+
+**Journey Owner**:
+The person who created a Journey; ships its Payment Nudge setting.
+_Avoid_: Admin, host
+
 **Trip Link**:
 A shareable link (also shown as a QR code) that opens a Trip; it is the only thing needed to get in, and signing in is optional.
 _Avoid_: Invite link, join code, invitation
@@ -116,6 +124,18 @@ _Avoid_: Settle-up, repayment, transfer
 **Payment Method**:
 A Member's "how to pay me" — a set of optional ways (phone number, Venmo handle, Cash App) that others in the trip use to send a Settlement. Anyone can set it without signing in. A Linked Member's lives on their signed-in account, shared across every trip they join; an Unlinked Member's lives on their own Member, per trip, and is promoted to the account when they sign in.
 _Avoid_: Payment info, contact, Venmo, bank info, pay me
+
+**Payment Nudge**:
+A kind reminder email to each signed-in Person who still owes, sent after their Trip ends — or after the Journey containing it ends — naming who they owe, how much, and how to pay. Only signed-in People are emailed, at most 3 per Nudge Series.
+_Avoid_: Reminder, nag, dunning
+
+**Nudge Series**:
+One Person's run of Payment Nudges: the first, then one every 7 days while any Balance remains, up to 3 emails; a zero Balance after the last one sends a Creditor Notice instead.
+_Avoid_: Reminder cycle, escalation
+
+**Creditor Notice**:
+An email 7 days after a Person's Nudge Series ends in still owing, telling each Creditor everyone who still owes them and how much.
+_Avoid_: Overdue notice, delinquency report
 
 ## Wrapped
 

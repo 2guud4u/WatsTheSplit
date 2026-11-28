@@ -683,28 +683,31 @@ export default function TripView({
                   {e.name}
                 </a>
                 <span>
-                  {fmt(e.total_minor, e.currency)}{" "}
-                  {e.unassigned_minor === 0 ? (
-                    <span className="badge badge-done">✓ assigned</span>
-                  ) : e.over ? (
-                    <span className="badge badge-unassigned">over by {fmt(-e.unassigned_minor, e.currency)}</span>
-                  ) : (
-                    <span className="badge badge-unassigned">{fmt(e.unassigned_minor, e.currency)} unassigned</span>
-                  )}
-                  {e.rate === null && e.currency !== t.settle_currency && (
-                    <span className="badge badge-unassigned" title="Not counted in balances">
-                      no rate
-                    </span>
-                  )}
-                  {e.paid_out ? (
-                    <span className="badge badge-done">✓ paid</span>
-                  ) : (
-                    (e.paid_count ?? 0) > 0 && (
-                      <span className="badge badge-done">
-                        {e.paid_count}/{e.share_count} paid
+                  <span>
+                    {fmt(e.total_minor, e.currency)}{" "}
+                    {e.unassigned_minor === 0 ? (
+                      <span className="badge badge-done">✓ assigned</span>
+                    ) : e.over ? (
+                      <span className="badge badge-unassigned">over by {fmt(-e.unassigned_minor, e.currency)}</span>
+                    ) : (
+                      <span className="badge badge-unassigned">{fmt(e.unassigned_minor, e.currency)} unassigned</span>
+                    )}
+                    {e.rate === null && e.currency !== t.settle_currency && (
+                      <span className="badge badge-unassigned" title="Not counted in balances">
+                        no rate
                       </span>
-                    )
-                  )}
+                    )}
+                    {e.paid_out ? (
+                      <span className="badge badge-done">✓ paid</span>
+                    ) : (
+                      (e.paid_count ?? 0) > 0 && (
+                        <span className="badge badge-done">
+                          {e.paid_count}/{e.share_count} paid
+                        </span>
+                      )
+                    )}
+                  </span>
+                  <span className="expense-date">{new Date(e.recorded_at).toLocaleDateString()}</span>
                 </span>
               </div>
             ))}

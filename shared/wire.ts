@@ -120,6 +120,7 @@ export type ExpenseSum = {
   name: string
   currency: string
   total_minor: number
+  recorded_at: string
   payer_member_id: string | null
   category: string | null
   rate: number | null

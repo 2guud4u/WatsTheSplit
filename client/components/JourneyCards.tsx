@@ -85,13 +85,16 @@ export function TripsTab({
                     <div key={e.id} className="expense-row">
                       <a href={`#/j/${data.journey.token}/t/${t.token}/e/${e.id}`}>{e.name}</a>
                       <span>
-                        {fmt(e.total_minor, e.currency)}
-                        {e.unassigned_minor > 0 && !e.over && (
-                          <span className="badge badge-unassigned">
-                            {" "}
-                            {fmt(e.unassigned_minor, e.currency)} unassigned
-                          </span>
-                        )}
+                        <span>
+                          {fmt(e.total_minor, e.currency)}
+                          {e.unassigned_minor > 0 && !e.over && (
+                            <span className="badge badge-unassigned">
+                              {" "}
+                              {fmt(e.unassigned_minor, e.currency)} unassigned
+                            </span>
+                          )}
+                        </span>
+                        <span className="expense-date">{new Date(e.recorded_at).toLocaleDateString()}</span>
                       </span>
                     </div>
                   ))}
