@@ -156,6 +156,10 @@
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
   text-align: left;
 }
+/* settings popups: wide enough for the date picker and the payment fields */
+.modal.modal-wide {
+  max-width: 560px;
+}
 .modal h3 {
   margin: 0 0 8px;
 }
@@ -296,6 +300,10 @@ details.card > .card-body {
   align-items: center;
   flex-wrap: wrap;
 }
+/* labelled cells in a settings-modal row share the width evenly */
+.modal-wide .inline-row > .field {
+  flex: 1 1 140px;
+}
 
 .list-row {
   display: flex;
@@ -431,6 +439,10 @@ input.amount {
 input.full-width {
   flex: 1;
   min-width: 140px;
+}
+/* outside a flex row (block .field) `flex: 1` does nothing — stretch instead */
+.field > input.full-width {
+  width: 100%;
 }
 input[type="checkbox"] {
   accent-color: var(--accent);
@@ -868,6 +880,9 @@ details summary {
 /* ---------- range date picker ---------- */
 /* compact + centered inside modals; DayPicker's root class is .rdp */
 .rdp-root.rdp-root {
+  /* .rdp-months is `max-width: fit-content` — center the row, not the root */
+  display: flex;
+  justify-content: center;
   margin: 0 auto;
   --rdp-day-height: 30px;
   --rdp-day-width: 34px;

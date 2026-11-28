@@ -22,6 +22,8 @@ export type Trip = {
   created_at: string
   password_ver: number
   fun_leaderboard: number
+  nudge: number
+  nudge_min_at: string | null
   created_by_token: string | null
   created_by_member_id: string | null
 }
@@ -31,6 +33,9 @@ export type Journey = {
   settle_currency: string
   created_at: string
   fun_leaderboard?: number
+  nudge?: number
+  nudge_min_at?: string | null
+  created_by_token?: string | null
 }
 export type ExpenseRow = {
   id: string

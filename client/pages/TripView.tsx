@@ -26,7 +26,7 @@ import { showSnack } from "../components/Snack.tsx"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
 import { useTrip } from "../hooks/useTrip.ts"
 import type { ClaimInput, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
-import { BASE, type Config, describeError } from "../services/api.ts"
+import { BASE, type Config, describeError, type Me } from "../services/api.ts"
 import { CATEGORIES, decimals, flag, fmt, fmtUnits, toMinor } from "../utils/format.ts"
 
 // One owe-card with its own details modal. Defined at module level (NOT inside
@@ -111,10 +111,13 @@ function Owe({
 export default function TripView({
   token,
   config,
+  account,
   reloadMe,
 }: {
   token: string
   config: Config | null
+  /** the signed-in account (email identity), for settings */
+  account: Me
   reloadMe: () => void
 }) {
   const vm = useTrip(token)
@@ -374,6 +377,7 @@ export default function TripView({
               token={token}
               currencies={currencies}
               actions={actions}
+              account={account}
               onSwitch={(id, name) => requestSwitch({ member_id: id }, name)}
               setShow={setShowSettings}
               reloadMe={reloadMe}

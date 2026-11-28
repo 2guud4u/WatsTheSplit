@@ -15,12 +15,22 @@ import type {
   JourneyView as JourneyData,
   JourneySettingsPatch,
   JourneyTrip as JTrip,
+  Me,
   Transfer,
 } from "../services/api.ts"
 import { BASE, describeError } from "../services/api.ts"
 import { flag } from "../utils/format.ts"
 
-export default function JourneyView({ token, reloadMe }: { token: string; reloadMe: () => void }) {
+export default function JourneyView({
+  token,
+  account,
+  reloadMe,
+}: {
+  token: string
+  /** the signed-in account (email identity), for settings */
+  account: Me
+  reloadMe: () => void
+}) {
   const [addOpen, setAddOpen] = useState(false)
   const { data, err, load, actions } = useJourney(token)
 
@@ -189,6 +199,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
               patchSettings={actions.patchSettings}
               dissolve={actions.dissolve}
               savePayment={actions.savePayment}
+              account={account}
               reloadMe={reloadMe}
               setShow={setShowSettings}
             />

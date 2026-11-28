@@ -102,6 +102,11 @@ export function routes(ctx: RouteCtx): Route[] {
         const me = o.me
         const rows = loadTripRows(t)
         const { members, pairs, log } = tripBalances(rows)
+        const jrow = db
+          .query<{ journey_token: string; name: string; nudge: number }, [string]>(
+            "SELECT jt.journey_token, j.name, j.nudge FROM journey_trips jt JOIN journeys j ON j.token = jt.journey_token WHERE jt.trip_token = ?"
+          )
+          .get(t.token)
         return json({
           trip: {
             token: t.token,
@@ -114,6 +119,9 @@ export function routes(ctx: RouteCtx): Route[] {
             has_password: !!t.password_hash,
             password: o.edit ? t.password_text : null,
             fun_leaderboard: !!t.fun_leaderboard,
+            nudge: t.nudge,
+            // inside a Journey the Journey ships the nudge: this copy is a read-only shadow
+            nudge_journey_owned: jrow !== null,
           },
           me: me
             ? {
@@ -138,14 +146,7 @@ export function routes(ctx: RouteCtx): Route[] {
             payment: paymentOfMember(mm),
           })),
           balances: pairs,
-          journey: (() => {
-            const r = db
-              .query<{ journey_token: string; name: string }, [string]>(
-                "SELECT jt.journey_token, j.name FROM journey_trips jt JOIN journeys j ON j.token = jt.journey_token WHERE jt.trip_token = ?"
-              )
-              .get(t.token)
-            return r ? { token: r.journey_token, name: r.name } : null
-          })(),
+          journey: jrow ? { token: jrow.journey_token, name: jrow.name, nudge: jrow.nudge } : null,
           balance_log: log,
           no_rate_count: db
             .query<{ n: number }, [string]>("SELECT COUNT(*) n FROM expenses WHERE trip_token = ? AND rate IS NULL")
@@ -245,6 +246,20 @@ export function routes(ctx: RouteCtx): Route[] {
             const end = body.end_date !== undefined ? body.end_date : t.end_date
             if (body.fun_leaderboard && !end) abort(err(400, "end_date_required"))
             db.run("UPDATE trips SET fun_leaderboard = ? WHERE token = ?", [body.fun_leaderboard ? 1 : 0, t.token])
+          }
+          if (body.nudge !== undefined) {
+            // Payment Nudge ships from the Journey when the Trip is in one
+            const owned = db
+              .query<{ n: number }, [string]>("SELECT 1 n FROM journey_trips WHERE trip_token = ?")
+              .get(t.token)
+            if (owned) abort(err(403, "no_access"))
+            if (s.token !== t.created_by_token) abort(err(403, "only_creator"))
+            const n = Number(body.nudge)
+            if (n !== 0 && n !== 3 && n !== 7) abort(err(400, "bad_nudge"))
+            // same fresh-end rule as fun_leaderboard: a PATCH may set end_date alongside nudge
+            const end = body.end_date !== undefined ? body.end_date : t.end_date
+            if (n && !end) abort(err(400, "end_date_required"))
+            db.run("UPDATE trips SET nudge = ? WHERE token = ?", [n, t.token])
           }
           if (pwHash !== null) {
             db.run(

@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS users (
   name       TEXT,
   phone      TEXT,
   venmo      TEXT,
-  cash_app   TEXT
+  cash_app   TEXT,
+  -- one switch mutes the whole Payment Nudge service (nudges + notices)
+  opt_out_nudge INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS email_codes (
@@ -43,6 +45,10 @@ CREATE TABLE IF NOT EXISTS trips (
   password_hash     TEXT,
   password_text     TEXT,
   password_ver      INTEGER NOT NULL DEFAULT 0,
+  -- Payment Nudge delay after trip end, days; 0 = off (on-by-default at 3).
+  nudge             INTEGER NOT NULL DEFAULT 3,
+  -- rollout grace: pre-nudge trips anchor their first nudge at deploy time.
+  nudge_min_at      TEXT,
   created_at        TEXT NOT NULL
 );
 
@@ -171,6 +177,16 @@ CREATE TABLE IF NOT EXISTS journey_history (
   new_value    TEXT,                   -- JSON HistoryValue, or null
   by           TEXT,                  -- member name or signed-in email; null when anonymous
   created_at   TEXT NOT NULL
+);
+
+-- Payment Nudge series state: one row per signed-in Person (email). A Nudge
+-- Series is one Person's run of emails across ALL trips/journeys (cap 3), so
+-- joining/leaving a journey absorbs a person's history without double-emails.
+CREATE TABLE IF NOT EXISTS nudge_state (
+  email       TEXT PRIMARY KEY,
+  sends       INTEGER NOT NULL DEFAULT 0,          -- nudges sent (cap 3)
+  last_sent_at TEXT,
+  notice_sent_at TEXT                -- Creditor Notice sent (series ended owing)
 );
 `)
 }

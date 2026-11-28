@@ -24,9 +24,10 @@ export function routes(ctx: RouteCtx): Route[] {
                 phone: string | null
                 venmo: string | null
                 cash_app: string | null
+                opt_out_nudge: number
               },
               [string]
-            >("SELECT email, name, phone, venmo, cash_app FROM users WHERE email = ?").get(s.user_sub)
+            >("SELECT email, name, phone, venmo, cash_app, opt_out_nudge FROM users WHERE email = ?").get(s.user_sub)
           : null
         return json({
           user: user
@@ -34,6 +35,7 @@ export function routes(ctx: RouteCtx): Route[] {
                 email: user.email,
                 name: user.name,
                 payment: { phone: user.phone, venmo: user.venmo, cash_app: user.cash_app },
+                opt_out_nudge: !!user.opt_out_nudge,
               }
             : null,
         })
@@ -45,6 +47,8 @@ export function routes(ctx: RouteCtx): Route[] {
       "PUT",
       async (_req, _m, body, s) => {
         if (!s.user_sub) return err(401, "not_signed_in")
+        if (body.opt_out_nudge !== undefined)
+          db.run("UPDATE users SET opt_out_nudge = ? WHERE email = ?", [body.opt_out_nudge ? 1 : 0, s.user_sub])
         // undefined = don't change; null = clear (set NULL); string = set (trim).
         const p = body.payment as { phone?: unknown; venmo?: unknown; cash_app?: unknown } | undefined
         if (p) {
@@ -63,14 +67,22 @@ export function routes(ctx: RouteCtx): Route[] {
           if (pairs.length) db.run(`UPDATE users SET ${pairs.join(", ")} WHERE email = ?`, [...vals, s.user_sub])
         }
         const user = stmt<
-          { email: string; name: string | null; phone: string | null; venmo: string | null; cash_app: string | null },
+          {
+            email: string
+            name: string | null
+            phone: string | null
+            venmo: string | null
+            cash_app: string | null
+            opt_out_nudge: number
+          },
           [string]
-        >("SELECT email, name, phone, venmo, cash_app FROM users WHERE email = ?").get(s.user_sub)!
+        >("SELECT email, name, phone, venmo, cash_app, opt_out_nudge FROM users WHERE email = ?").get(s.user_sub)!
         return json({
           user: {
             email: user.email,
             name: user.name,
             payment: { phone: user.phone, venmo: user.venmo, cash_app: user.cash_app },
+            opt_out_nudge: !!user.opt_out_nudge,
           },
         })
       },

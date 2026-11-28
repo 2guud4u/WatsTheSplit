@@ -38,7 +38,7 @@ type JourneyGate = "journey_not_found" | "no_access"
 interface Routes {
   "GET /api/config": R<{}, Config>
   "GET /api/me": R<{}, Me>
-  "PUT /api/me": R<{ payment?: PaymentMethod }, Me, "not_signed_in">
+  "PUT /api/me": R<{ payment?: PaymentMethod; opt_out_nudge?: boolean }, Me, "not_signed_in">
   "POST /api/auth/email": R<{ email: string }, Ok, "bad_email" | "too_many_codes" | "send_failed">
   "POST /api/auth/email/verify": R<
     { email: string; code: string },
@@ -63,7 +63,7 @@ interface Routes {
   "PATCH /api/trips/:trip/settings": R<
     TripSettingsPatch,
     Ok,
-    TripGate | "currencies_locked" | "only_creator" | "password_empty" | "end_date_required"
+    TripGate | "currencies_locked" | "only_creator" | "password_empty" | "end_date_required" | "bad_nudge" | "no_access"
   >
   "POST /api/trips/:trip/claim": R<
     ClaimInput,
@@ -141,7 +141,11 @@ interface Routes {
     JourneyGate | "need_two_members"
   >
   "DELETE /api/journeys/:journey/merge/:member": R<{}, Ok, JourneyGate>
-  "PATCH /api/journeys/:journey/settings": R<JourneySettingsPatch, Ok, JourneyGate | "bad_name" | "end_date_required">
+  "PATCH /api/journeys/:journey/settings": R<
+    JourneySettingsPatch,
+    Ok,
+    JourneyGate | "bad_name" | "end_date_required" | "bad_nudge" | "only_creator"
+  >
 }
 
 type CallKey = keyof Routes

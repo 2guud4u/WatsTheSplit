@@ -1,8 +1,9 @@
 import { useState } from "react"
 import type { DateRange } from "react-day-picker"
-import type { TripView as TripData, TripSettingsPatch } from "../services/api.ts"
+import type { Me, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
 import { flag } from "../utils/format.ts"
+import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
 import { RangePicker } from "./RangePicker.tsx"
 
@@ -44,6 +45,7 @@ export function Settings({
   token,
   currencies,
   actions,
+  account,
   onSwitch,
   setShow,
   reloadMe,
@@ -58,6 +60,8 @@ export function Settings({
     deleteTrip: (n: string) => Promise<void>
     savePayment: (p: { phone: string | null; venmo: string | null; cash_app: string | null }) => Promise<void>
   }
+  /** the signed-in account (email identity), for the nudge opt-out */
+  account: Me
   onSwitch: (id: string, name: string) => void
   setShow: (b: boolean) => void
   reloadMe: () => void
@@ -65,12 +69,14 @@ export function Settings({
   const t = data.trip
   const [pw, setPw] = useState("")
   const [funErr, setFunErr] = useState("")
+  const [nudgeErr, setNudgeErr] = useState("")
   const [newMember, setNewMember] = useState("")
   const [delName, setDelName] = useState("")
 
   return (
     <div>
       <h2 style={{ marginTop: 0 }}>Settings</h2>
+      <NudgeOptOut account={account} reloadMe={reloadMe} />
       <div className="field">
         <label className="field-label">Name</label>
         <input

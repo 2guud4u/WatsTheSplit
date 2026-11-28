@@ -44,6 +44,7 @@ export type ErrorCode =
   | "need_two_members"
   | "no_trips"
   | "settle_currency_mismatch"
+  | "bad_nudge"
   | "already_in_journey"
   | "not_image"
   | "empty"
@@ -71,6 +72,8 @@ export type Me = {
     email: string
     name: string | null
     payment: PaymentMethod
+    // one switch mutes the whole Payment Nudge service (nudges + notices)
+    opt_out_nudge: boolean
   } | null
 }
 export type PaymentMethod = { phone: string | null; venmo: string | null; cash_app: string | null }
@@ -202,6 +205,9 @@ export type TripView = {
     has_password: boolean
     password: string | null
     fun_leaderboard: boolean
+    // own Payment Nudge delay (0/3/7); shadowed read-only when in a Journey
+    nudge: number
+    nudge_journey_owned: boolean
   }
   me: MeMember | null
   access: "edit" | "view"
@@ -210,7 +216,7 @@ export type TripView = {
   creator_id: string | null
   members: TripMember[]
   balances: BalancePair[]
-  journey: { token: string; name: string } | null
+  journey: { token: string; name: string; nudge: number } | null
   balance_log: Record<string, BalanceLogEntry[]>
   no_rate_count: number
   unfinished_count: number
@@ -288,7 +294,15 @@ export type Transfer = {
 }
 
 export type JourneyView = {
-  journey: { token: string; name: string; settle_currency: string; fun_leaderboard: boolean }
+  journey: {
+    token: string
+    name: string
+    settle_currency: string
+    fun_leaderboard: boolean
+    // Payment Nudge ships from the Journey Owner (ADR-0001)
+    nudge: number
+    is_creator: boolean
+  }
   signed_in: boolean
   wrapped_at: string | null
   fun: FunBoard | null
@@ -317,6 +331,8 @@ export type TripSettingsPatch = {
   start_date?: string | null
   end_date?: string | null
   fun_leaderboard?: boolean
+  // Payment Nudge: 0 = off, 3 or 7 = days after trip end
+  nudge?: number
   password?: string
 }
 export type ClaimInput = { member_id: string } | { name: string }
@@ -341,4 +357,9 @@ export type NewItem = { name?: string; price_minor?: number; sharers?: string[] 
 export type SplitInput = { type: "equal_rest"; member_ids?: string[] } | { type: "proportional" }
 export type MemberPatch = { name?: string; opted_out_fun?: boolean; payment?: PaymentMethod }
 export type NewJourney = { name: string; trip_tokens: string[] }
-export type JourneySettingsPatch = { name?: string; fun_leaderboard?: boolean }
+export type JourneySettingsPatch = {
+  name?: string
+  fun_leaderboard?: boolean
+  // Payment Nudge: 0 = off, 3 or 7 = days after journey end
+  nudge?: number
+}

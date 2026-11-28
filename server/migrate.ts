@@ -200,4 +200,33 @@ CREATE TABLE IF NOT EXISTS journey_history (
       db.exec(`ALTER TABLE members ADD COLUMN ${col} TEXT`)
     }
   }
+
+  // Payment Nudge: users gain one opt-out switch; trips gain the delay setting
+  // (on by default at 3 days); journeys gain the same setting plus a creator
+  // (the creating device session, mirroring trips.created_by_token) so the
+  // Journey Owner can ship it.
+  if (!db.query("SELECT 1 FROM pragma_table_info('users') WHERE name='opt_out_nudge'").get()) {
+    db.exec("ALTER TABLE users ADD COLUMN opt_out_nudge INTEGER NOT NULL DEFAULT 0")
+  }
+  if (!db.query("SELECT 1 FROM pragma_table_info('trips') WHERE name='nudge'").get()) {
+    db.exec("ALTER TABLE trips ADD COLUMN nudge INTEGER NOT NULL DEFAULT 3")
+  }
+  if (!db.query("SELECT 1 FROM pragma_table_info('journeys') WHERE name='nudge'").get()) {
+    db.exec("ALTER TABLE journeys ADD COLUMN nudge INTEGER NOT NULL DEFAULT 3")
+  }
+  if (!db.query("SELECT 1 FROM pragma_table_info('journeys') WHERE name='created_by_token'").get()) {
+    db.exec("ALTER TABLE journeys ADD COLUMN created_by_token TEXT")
+  }
+  // Rollout grace: trips/journeys that existed before nudges shipped anchor
+  // their first nudge at deploy time, so an ended-ages-ago trip doesn't email
+  // everyone on the first tick. Trips created after ship keep NULL (no anchor).
+  // The backfill rides the column-add, so it runs exactly once per database.
+  if (!db.query("SELECT 1 FROM pragma_table_info('trips') WHERE name='nudge_min_at'").get()) {
+    db.exec("ALTER TABLE trips ADD COLUMN nudge_min_at TEXT")
+    db.exec(`UPDATE trips SET nudge_min_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`)
+  }
+  if (!db.query("SELECT 1 FROM pragma_table_info('journeys') WHERE name='nudge_min_at'").get()) {
+    db.exec("ALTER TABLE journeys ADD COLUMN nudge_min_at TEXT")
+    db.exec(`UPDATE journeys SET nudge_min_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`)
+  }
 }

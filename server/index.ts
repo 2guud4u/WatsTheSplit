@@ -6,6 +6,7 @@ import { consoleMailer, resendMailer } from "./auth.ts"
 import { openDb } from "./db.ts"
 import { DEMO_TOKEN, seedDemo } from "./demo.ts"
 import { startFxLoop } from "./fx.ts"
+import { startNudgeLoop } from "./nudge.ts"
 
 const PORT = Number(process.env.PORT ?? 8081)
 const BASE_URL = (process.env.BASE_URL ?? `http://localhost:${PORT}`).replace(/\/$/, "")
@@ -15,13 +16,14 @@ openDb()
 startFxLoop()
 
 const resendKey = process.env.RESEND_API_KEY ?? ""
-const app = createApp({
-  mailer: resendKey
-    ? resendMailer(resendKey, process.env.EMAIL_FROM ?? "WatsTheSplit <onboarding@resend.dev>")
-    : consoleMailer,
-  baseUrl: BASE_URL,
-  dist: DIST,
-})
+const mailer = resendKey
+  ? resendMailer(resendKey, process.env.EMAIL_FROM ?? "WatsTheSplit <onboarding@resend.dev>")
+  : consoleMailer
+const app = createApp({ mailer, baseUrl: BASE_URL, dist: DIST })
+
+// Payment Nudge firing loop (boot pass + 15 min ticks); NUDGE_OFF silences it
+// for smoke runs.
+if (!process.env.NUDGE_OFF) startNudgeLoop({ mailer, baseUrl: BASE_URL, now: () => new Date() })
 
 Bun.serve({ port: PORT, fetch: app })
 try {

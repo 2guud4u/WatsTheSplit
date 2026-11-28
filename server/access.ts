@@ -84,6 +84,7 @@ export function rotateSession(old: Session, userSub: string | null): string {
   db.run("UPDATE OR IGNORE journey_access SET session_token = ? WHERE session_token = ?", [token, old.token])
   db.run("DELETE FROM journey_access WHERE session_token = ?", [old.token])
   db.run("UPDATE trips SET created_by_token = ? WHERE created_by_token = ?", [token, old.token])
+  db.run("UPDATE journeys SET created_by_token = ? WHERE created_by_token = ?", [token, old.token])
   db.run("DELETE FROM sessions WHERE token = ?", [old.token])
   return token
 }

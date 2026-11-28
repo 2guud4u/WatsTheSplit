@@ -147,6 +147,9 @@ export function routes(ctx: RouteCtx): Route[] {
             name: j.name,
             settle_currency: j.settle_currency,
             fun_leaderboard: !!j.fun_leaderboard,
+            nudge: j.nudge ?? 3,
+            // a creatorless journey (predates owners): any member can ship it once and becomes the owner
+            is_creator: j.created_by_token == null || j.created_by_token === s.token,
           },
           signed_in: !!s.user_sub,
           wrapped_at: wrappedAt,
@@ -381,15 +384,15 @@ export function routes(ctx: RouteCtx): Route[] {
             )
             db.run("UPDATE journeys SET name = ? WHERE token = ?", [name, j.token])
           }
+          // Journey Wrapped and Payment Nudge both wait for the journey's end —
+          // at the last member trip's end — so every member trip needs a date.
+          const undated = db
+            .query<{ name: string }, [string]>(
+              `SELECT t.name FROM journey_trips jt JOIN trips t ON t.token = jt.trip_token
+         WHERE jt.journey_token = ? AND t.end_date IS NULL`
+            )
+            .all(j.token)
           if (body.fun_leaderboard) {
-            // Journey Wrapped unlocks at the last member trip's end — every trip
-            // needs a date or there's no end to unlock at.
-            const undated = db
-              .query<{ name: string }, [string]>(
-                `SELECT t.name FROM journey_trips jt JOIN trips t ON t.token = jt.trip_token
-           WHERE jt.journey_token = ? AND t.end_date IS NULL`
-              )
-              .all(j.token)
             if (undated.length) abort(err(400, "end_date_required"))
           }
           if (body.fun_leaderboard !== undefined) {
@@ -403,6 +406,19 @@ export function routes(ctx: RouteCtx): Route[] {
               journeyActor(s)
             )
             db.run("UPDATE journeys SET fun_leaderboard = ? WHERE token = ?", [body.fun_leaderboard ? 1 : 0, j.token])
+          }
+          if (body.nudge !== undefined) {
+            // Payment Nudge ships from the Journey Owner (ADR-0001). Journeys
+            // created before owners existed have no creator: the first member
+            // to ship the setting claims ownership (mirrors trip creation).
+            if (j.created_by_token && j.created_by_token !== s.token) abort(err(403, "only_creator"))
+            if (!j.created_by_token)
+              db.run("UPDATE journeys SET created_by_token = ? WHERE token = ?", [s.token, j.token])
+            const n = Number(body.nudge)
+            if (n !== 0 && n !== 3 && n !== 7) abort(err(400, "bad_nudge"))
+            // nudging means there is an "over" to wait for — every member trip dated
+            if (n && undated.length) abort(err(400, "end_date_required"))
+            db.run("UPDATE journeys SET nudge = ? WHERE token = ?", [n, j.token])
           }
           return json({ ok: true })
         })

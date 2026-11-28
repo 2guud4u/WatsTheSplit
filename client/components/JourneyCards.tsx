@@ -3,11 +3,13 @@ import type {
   JourneyView as JourneyData,
   JourneySettingsPatch,
   JourneyTrip as JTrip,
+  Me,
   Transfer,
 } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
 import { decimals, flag, fmt, fmtUnits } from "../utils/format.ts"
 import { PickChip, SelfChip } from "./Chips.tsx"
+import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { OweDetailsModal } from "./OweDetailsModal.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
 
@@ -343,6 +345,7 @@ export function JourneySettings({
   patchSettings,
   dissolve,
   savePayment,
+  account,
   reloadMe,
   setShow,
 }: {
@@ -350,12 +353,15 @@ export function JourneySettings({
   patchSettings: (p: JourneySettingsPatch) => Promise<void>
   dissolve: (name: string) => Promise<unknown>
   savePayment: (p: { phone: string | null; venmo: string | null; cash_app: string | null }) => Promise<void>
+  /** the signed-in account (email identity), for the nudge opt-out */
+  account: Me
   reloadMe: () => void
   setShow: (b: boolean) => void
 }) {
   const j = data.journey
   const [delName, setDelName] = useState("")
   const [funErr, setFunErr] = useState("")
+  const [nudgeErr, setNudgeErr] = useState("")
   // This session's own members (one per trip). The Payment Method is per Member,
   // so we merge (union) the non-empty fields across them to show one value;
   // saving writes to all of them.
@@ -368,6 +374,7 @@ export function JourneySettings({
   return (
     <div>
       <h2 style={{ marginTop: 0 }}>Settings</h2>
+      <NudgeOptOut account={account} reloadMe={reloadMe} />
       <div className="field">
         <label className="field-label">Name</label>
         <input
