@@ -86,12 +86,11 @@ export function routes(ctx: RouteCtx): Route[] {
         const tokens = picked.map((t) => t.token)
         const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16)
         return mutate(() => {
-          db.run("INSERT INTO journeys (token, name, settle_currency, created_at) VALUES (?,?,?,?)", [
-            token,
-            name,
-            sc,
-            now(),
-          ])
+          // the creating session is the Journey Owner (mirrors trips.created_by_token)
+          db.run(
+            "INSERT INTO journeys (token, name, settle_currency, created_at, created_by_token) VALUES (?,?,?,?,?)",
+            [token, name, sc, now(), s.token]
+          )
           for (const tt of tokens)
             db.run("INSERT OR IGNORE INTO journey_trips (journey_token, trip_token) VALUES (?,?)", [token, tt])
           return json({ token })

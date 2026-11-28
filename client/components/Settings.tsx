@@ -142,9 +142,60 @@ export function Settings({
       </div>
 
       <div className="field">
+        <label className="field-label">✉️ Payment nudges</label>
+        {t.nudge_journey_owned ? (
+          <p className="muted">
+            This trip is in a journey — the journey owner controls nudges:{" "}
+            {data.journey?.nudge
+              ? `kind reminders ${data.journey.nudge} days after ${data.journey.name} ends`
+              : "currently off for this journey"}
+            .
+          </p>
+        ) : data.is_creator ? (
+          <>
+            <select
+              value={t.nudge}
+              onChange={async (e) => {
+                setNudgeErr("")
+                try {
+                  await actions.patchSettings({ nudge: Number(e.target.value) })
+                } catch (err) {
+                  setNudgeErr(describeError(err))
+                }
+              }}
+            >
+              <option value={0}>Off — never email about open balances</option>
+              <option value={3}>Email kind reminders 3 days after the trip ends</option>
+              <option value={7}>Email kind reminders 7 days after the trip ends</option>
+            </select>
+            {nudgeErr && (
+              <p className="error" style={{ margin: "6px 0 0" }}>
+                {nudgeErr}
+              </p>
+            )}
+            <p className="muted">
+              Signed-in members who still owe get one digest (who they owe, how much, how to pay), at most 3 nudges.
+              Needs an end date.
+            </p>
+          </>
+        ) : (
+          <p className="muted">
+            {t.nudge === 0 ? "Off" : `Reminders ${t.nudge} days after the trip ends`} — only the trip creator can change
+            this.
+          </p>
+        )}
+      </div>
+
+      <div className="field">
         <label className="field-label">Trip password</label>
         <div className="inline-row">
-          <input type="password" value={pw} placeholder="New trip password" onChange={(e) => setPw(e.target.value)} />
+          <input
+            type="password"
+            className="full-width"
+            value={pw}
+            placeholder="New trip password"
+            onChange={(e) => setPw(e.target.value)}
+          />
           <button
             disabled={!pw}
             onClick={async () => {
@@ -219,6 +270,7 @@ export function Settings({
         <label className="field-label error">Danger zone</label>
         <div className="inline-row">
           <input
+            className="full-width"
             value={delName}
             placeholder={`Type "${t.name}" to delete`}
             onChange={(e) => setDelName(e.target.value)}
@@ -235,7 +287,9 @@ export function Settings({
           </button>
         </div>
       </div>
-      <button onClick={() => setShow(false)}>Close</button>
+      <div className="modal-btns">
+        <button onClick={() => setShow(false)}>Close</button>
+      </div>
     </div>
   )
 }

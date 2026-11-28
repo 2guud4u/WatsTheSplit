@@ -371,7 +371,7 @@ export default function TripView({
 
       {showSettings && (
         <div className="modal-bg" onClick={() => setShowSettings(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
             <Settings
               data={data}
               token={token}

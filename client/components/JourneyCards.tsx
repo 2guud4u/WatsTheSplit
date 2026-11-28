@@ -419,6 +419,42 @@ export function JourneySettings({
         )}
       </div>
       <div className="field">
+        <label className="field-label">✉️ Payment nudges</label>
+        {j.is_creator ? (
+          <>
+            <select
+              value={j.nudge}
+              onChange={async (e) => {
+                setNudgeErr("")
+                try {
+                  await patchSettings({ nudge: Number(e.target.value) })
+                } catch (err) {
+                  setNudgeErr(describeError(err))
+                }
+              }}
+            >
+              <option value={0}>Off — never email about open balances</option>
+              <option value={3}>Email kind reminders 3 days after the journey ends</option>
+              <option value={7}>Email kind reminders 7 days after the journey ends</option>
+            </select>
+            {nudgeErr && (
+              <p className="error" style={{ margin: "6px 0 0" }}>
+                {nudgeErr}
+              </p>
+            )}
+            <p className="muted">
+              Every member trip needs an end date — nudges wait for the last trip to end. Trips without one pause the
+              whole journey until dated.
+            </p>
+          </>
+        ) : (
+          <p className="muted">
+            {j.nudge === 0 ? "Off" : `Kind reminders ${j.nudge} days after the journey ends`} — only the journey creator
+            can change this.
+          </p>
+        )}
+      </div>
+      <div className="field">
         <label className="field-label">How to pay you</label>
         {myMembers.length > 0 ? (
           <PaymentForm initial={initial} onSaved={() => reloadMe()} onSave={(p) => savePayment(p)} />
@@ -430,6 +466,7 @@ export function JourneySettings({
         <label className="field-label error">Danger zone</label>
         <div className="inline-row">
           <input
+            className="full-width"
             value={delName}
             placeholder={`Type "${j.name}" to dissolve`}
             onChange={(e) => setDelName(e.target.value)}
@@ -447,7 +484,9 @@ export function JourneySettings({
         </div>
         <p className="muted">Dissolving ungroups the trips — they keep their own data.</p>
       </div>
-      <button onClick={() => setShow(false)}>Close</button>
+      <div className="modal-btns">
+        <button onClick={() => setShow(false)}>Close</button>
+      </div>
     </div>
   )
 }

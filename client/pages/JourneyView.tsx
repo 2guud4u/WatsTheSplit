@@ -193,7 +193,7 @@ export default function JourneyView({
 
       {showSettings && (
         <div className="modal-bg" onClick={() => setShowSettings(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
             <JourneySettings
               data={data}
               patchSettings={actions.patchSettings}

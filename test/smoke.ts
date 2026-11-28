@@ -28,7 +28,15 @@ try {
 }
 
 const proc = Bun.spawn(["bun", "server/index.ts"], {
-  env: { ...process.env, PORT: String(PORT), DB_PATH: DB, OXR_APP_ID: "", FX_OFFLINE: "1", BASE_URL: BASE },
+  env: {
+    ...process.env,
+    PORT: String(PORT),
+    DB_PATH: DB,
+    OXR_APP_ID: "",
+    FX_OFFLINE: "1",
+    BASE_URL: BASE,
+    NUDGE_OFF: "1",
+  },
   stdout: "inherit",
   stderr: "inherit",
 })
