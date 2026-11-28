@@ -49,11 +49,11 @@ export function Review({
       cards.push(
         <Card key="cats" emoji="🧺" big="where the money went" lines={[]}>
           {review.categories.slice(0, 5).map((c) => (
-            <div key={c.cat} className="rcat">
-              <span className="rcat-label">
+            <div key={c.cat} className="story-cat">
+              <span className="story-cat-label">
                 {CATEGORIES[c.cat] ?? "📦"} {c.cat}
               </span>
-              <span className="rcat-bar">
+              <span className="story-cat-bar">
                 <span style={{ width: `${(c.units / max) * 100}%` }} />
               </span>
             </div>
@@ -105,19 +105,19 @@ export function Review({
   }
 
   return (
-    <div className="review-overlay" onClick={onClose}>
-      <div className="review-stage" onClick={(e) => e.stopPropagation()}>
-        <div className="review-dots">
+    <div className="story-overlay" onClick={onClose}>
+      <div className="story-stage" onClick={(e) => e.stopPropagation()}>
+        <div className="story-dots">
           {cards.map((c, j) => (
             <span key={isValidElement(c) ? (c.key ?? "f") : "f"} className={j === i ? "on" : ""} />
           ))}
         </div>
-        <button className="review-close" onClick={onClose}>
+        <button className="story-close" onClick={onClose}>
           ✕
         </button>
-        <div className="review-nav left" onClick={back} />
-        <div className="review-nav right" onClick={advance} />
-        <div className="review-card" onClick={advance}>
+        <div className="story-nav story-nav-left" onClick={back} />
+        <div className="story-nav story-nav-right" onClick={advance} />
+        <div className="story-card" onClick={advance}>
           {cards[i]}
         </div>
       </div>
@@ -139,16 +139,16 @@ function Card({
   children?: React.ReactNode
 }) {
   return (
-    <div className="rcard-inner">
-      <div className="rcard-emoji">{emoji}</div>
-      <div className="rcard-big">{big}</div>
+    <div className="story-card-inner">
+      <div className="story-card-emoji">{emoji}</div>
+      <div className="story-card-big">{big}</div>
       {lines.filter(Boolean).map((l) => (
-        <div key={l} className="rcard-line">
+        <div key={l} className="story-card-line">
           {l}
         </div>
       ))}
       {children}
-      {cta && <div className="rcard-cta">{cta} →</div>}
+      {cta && <div className="story-card-cta">{cta} →</div>}
     </div>
   )
 }

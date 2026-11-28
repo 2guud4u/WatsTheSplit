@@ -56,7 +56,7 @@ export function OweDetailsModal({
             ))}
           </div>
         )}
-        <div className="math-list">
+        <div className="modal-math-list">
           {entries.map((en, i) => (
             <div
               key={`${en.kind}-${en.label}-${en.sign}-${en.share_minor ?? ""}-${en.amount_minor ?? ""}`}

@@ -42,7 +42,7 @@ export function ClaimCard({
           </>
         )}
       </p>
-      <div className="row" style={{ marginBottom: 10 }}>
+      <div className="inline-row" style={{ marginBottom: 10 }}>
         {data.members.map((m) =>
           m.is_me ? (
             <SelfChip key={m.id} name={m.name} linked={m.linked} crown={m.id === data.creator_id} />
@@ -58,8 +58,13 @@ export function ClaimCard({
           )
         )}
       </div>
-      <div className="row">
-        <input className="wide" value={newName} placeholder="Your name" onChange={(e) => setNewName(e.target.value)} />
+      <div className="inline-row">
+        <input
+          className="full-width"
+          value={newName}
+          placeholder="Your name"
+          onChange={(e) => setNewName(e.target.value)}
+        />
         <button
           className="primary"
           disabled={!newName.trim()}

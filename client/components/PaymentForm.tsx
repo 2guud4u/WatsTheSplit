@@ -47,7 +47,7 @@ export function PaymentForm({
         <label className="field-label">Phone (SMS / text)</label>
         <input
           type="tel"
-          className="wide"
+          className="full-width"
           value={phone}
           placeholder="555-0100"
           onChange={(e) => setPhone(e.target.value)}
@@ -55,18 +55,18 @@ export function PaymentForm({
       </div>
       <div className="field">
         <label className="field-label">Venmo</label>
-        <input className="wide" value={venmo} placeholder="@you" onChange={(e) => setVenmo(e.target.value)} />
+        <input className="full-width" value={venmo} placeholder="@you" onChange={(e) => setVenmo(e.target.value)} />
       </div>
       <div className="field">
         <label className="field-label">Cash App</label>
         <input
-          className="wide"
+          className="full-width"
           value={cash_app}
           placeholder="$you or 555-0100"
           onChange={(e) => setCashApp(e.target.value)}
         />
       </div>
-      <div className="row">
+      <div className="inline-row">
         <button className="primary" disabled={busy} onClick={save}>
           {busy ? "…" : saveLabel}
         </button>
@@ -96,7 +96,7 @@ export function PaymentPromptModal({
           Others in the trip use this to send you their balance. Leave blank to skip — you can add it later in Settings.
         </p>
         <PaymentForm initial={initial} onSaved={onSaved} onSave={onSave} />
-        <div className="row" style={{ marginTop: 12 }}>
+        <div className="inline-row" style={{ marginTop: 12 }}>
           <button className="link" onClick={onClose}>
             Skip
           </button>

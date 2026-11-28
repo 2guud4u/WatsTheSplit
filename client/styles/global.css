@@ -64,7 +64,7 @@
 .owe-card:hover {
   border-color: var(--accent);
 }
-.owe-card .avatar {
+.owe-card .owe-avatar {
   width: 44px;
   height: 44px;
   font-size: 18px;
@@ -103,7 +103,7 @@
   border-color: var(--success);
 }
 
-.math-link {
+.owe-math-link {
   border: none;
   background: none;
   padding: 0;
@@ -111,10 +111,10 @@
   font-size: 12px;
   text-decoration: underline;
 }
-.math-link:hover {
+.owe-math-link:hover {
   color: var(--fg);
 }
-.math-list {
+.modal-math-list {
   margin: 8px 0;
 }
 .math-total {
@@ -290,7 +290,7 @@ details.card[open] > summary::after {
 details.card > .card-body {
   padding: 0 16px 14px;
 }
-.row {
+.inline-row {
   display: flex;
   gap: 8px;
   align-items: center;
@@ -302,7 +302,8 @@ details.card > .card-body {
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 11px 2px;
+  /* the 6px bottom leaves room for the date subline under an expense row */
+  padding: 11px 2px 6px;
   border-bottom: 1px solid var(--border);
 }
 .list-row:last-child {
@@ -351,19 +352,19 @@ button {
 }
 
 /* ---------- currency picker ---------- */
-.cur-picker {
+.currency-picker {
   position: relative;
 }
-.cur-btn {
+.currency-btn {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.cur-btn .caret {
+.currency-btn .caret {
   color: var(--muted);
   font-size: 11px;
 }
-.cur-pop {
+.currency-pop {
   position: absolute;
   z-index: 40;
   top: calc(100% + 4px);
@@ -375,15 +376,15 @@ button {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
   padding: 8px;
 }
-.cur-search {
+.currency-search {
   width: 100%;
   margin-bottom: 6px;
 }
-.cur-list {
+.currency-list {
   max-height: 220px;
   overflow-y: auto;
 }
-.cur-opt {
+.currency-opt {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -395,18 +396,18 @@ button {
   border-radius: 6px;
   text-align: left;
 }
-.cur-opt:hover,
-.cur-opt.active {
+.currency-opt:hover,
+.currency-opt.active {
   background: var(--chip);
 }
-.cur-code {
+.currency-code {
   font-weight: 600;
 }
-.cur-name {
+.currency-name {
   color: var(--muted);
   font-size: 12px;
 }
-.cur-none {
+.currency-none {
   padding: 8px;
 }
 input:focus-visible,
@@ -422,12 +423,12 @@ input::placeholder {
 select {
   cursor: pointer;
 }
-input.money {
+input.amount {
   width: 110px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-input.wide {
+input.full-width {
   flex: 1;
   min-width: 140px;
 }
@@ -489,10 +490,7 @@ button.link.danger {
 button.member-chip:hover:not(:disabled) {
   border-color: var(--accent);
 }
-.member-chip.linked {
-  border-color: color-mix(in srgb, var(--success) 55%, var(--border));
-}
-.avatar {
+.owe-avatar {
   width: 26px;
   height: 26px;
   border-radius: 999px;
@@ -511,14 +509,14 @@ button.member-chip:hover:not(:disabled) {
   font-weight: 500;
 }
 
-/* ---------- member pills (create-trip modal) ---------- */
-.pills {
+/* ---------- name chips (create-trip modal) ---------- */
+.name-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   margin: 6px 0;
 }
-.member-pill {
+.name-chip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -529,7 +527,7 @@ button.member-chip:hover:not(:disabled) {
   font-size: 13px;
   font-weight: 600;
 }
-.member-pill.picked {
+.name-chip.name-chip-picked {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -547,7 +545,7 @@ button.member-chip:hover:not(:disabled) {
   opacity: 0.45;
   cursor: default;
 }
-.pill-x {
+.name-chip-x {
   border: none;
   background: none;
   padding: 0 2px;
@@ -556,7 +554,7 @@ button.member-chip:hover:not(:disabled) {
   font-size: 11px;
   line-height: 1;
 }
-.pill-x:hover {
+.name-chip-x:hover {
   color: var(--error);
 }
 
@@ -599,18 +597,7 @@ button.member-chip:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- expense & item rows ---------- */
-.expense-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding: 11px 2px 6px;
-  border-bottom: 1px solid var(--border);
-}
-.expense-row:last-child {
-  border-bottom: none;
-}
+/* ---------- item rows ---------- */
 /* the day the expense was made, under the amount — smaller + fainter */
 .expense-date {
   display: block;
@@ -666,10 +653,10 @@ svg.pie {
 }
 
 /* ---------- collapsible "more options" ---------- */
-details.more {
+details.expand {
   margin-top: 10px;
 }
-details.more > summary {
+details.expand > summary {
   list-style: none;
   cursor: pointer;
   color: var(--accent);
@@ -677,14 +664,21 @@ details.more > summary {
   font-weight: 500;
   user-select: none;
 }
-details.more > summary::-webkit-details-marker {
+details.expand > summary::-webkit-details-marker {
   display: none;
 }
-details.more > summary::before {
+details.expand > summary::before {
   content: "▸ ";
 }
-details.more[open] > summary::before {
+details.expand[open] > summary::before {
   content: "▾ ";
+}
+
+/* ---------- payment nudge / wrapped notice ---------- */
+.fun-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 /* ---------- misc ---------- */
@@ -711,11 +705,6 @@ label.field-label {
 details summary {
   cursor: pointer;
   padding: 8px 0;
-}
-.hint {
-  font-size: 12px;
-  color: var(--muted);
-  margin-top: 6px;
 }
 
 @media (max-width: 480px) {
@@ -751,11 +740,11 @@ details summary {
     flex-basis: 100%;
     padding-top: 4px;
   }
-  .item-row input.wide {
+  .item-row input.full-width {
     flex: 1 1 100%;
     min-width: 0;
   }
-  .item-row input.money {
+  .item-row input.amount {
     flex: 0 1 100px;
   }
   .item-row .link {
@@ -768,14 +757,14 @@ details summary {
   }
 
   /* currency picker fills field width, popover matches */
-  .cur-picker,
-  .cur-btn {
+  .currency-picker,
+  .currency-btn {
     width: 100%;
   }
-  .cur-btn {
+  .currency-btn {
     justify-content: space-between;
   }
-  .cur-pop {
+  .currency-pop {
     left: 0;
     right: 0;
     width: auto;
@@ -783,7 +772,7 @@ details summary {
   }
 
   /* split card: pie above legend */
-  .split-side {
+  .split-card {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -805,7 +794,7 @@ details summary {
   }
 
   /* header rows and tabs fit 320–480px */
-  .row {
+  .inline-row {
     gap: 6px;
   }
   .tabs {
@@ -818,12 +807,12 @@ details summary {
     flex-basis: 100%;
   }
 
-  /* full-width fields in .row so pickers/payers stack */
-  .row > .field {
+  /* full-width fields in .inline-row so pickers/payers stack */
+  .inline-row > .field {
     flex: 1 1 46%;
     min-width: 140px;
   }
-  .row > .field:last-child {
+  .inline-row > .field:last-child {
     flex-basis: 100%;
   }
 }
@@ -930,7 +919,7 @@ details summary {
 }
 
 /* ---------- Trip in Review (card story) ---------- */
-.review-overlay {
+.story-overlay {
   position: fixed;
   inset: 0;
   z-index: 30;
@@ -939,14 +928,14 @@ details summary {
   align-items: center;
   justify-content: center;
 }
-.review-stage {
+.story-stage {
   position: relative;
   width: min(400px, 92vw);
   height: min(600px, 80vh);
   display: flex;
   align-items: stretch;
 }
-.review-dots {
+.story-dots {
   position: absolute;
   top: -18px;
   left: 0;
@@ -955,17 +944,17 @@ details summary {
   gap: 6px;
   justify-content: center;
 }
-.review-dots span {
+.story-dots span {
   width: 22px;
   height: 4px;
   border-radius: 2px;
   background: var(--border);
   transition: background 0.15s;
 }
-.review-dots span.on {
+.story-dots span.on {
   background: var(--accent);
 }
-.review-close {
+.story-close {
   position: absolute;
   top: -14px;
   right: -10px;
@@ -978,7 +967,7 @@ details summary {
   cursor: pointer;
   padding: 0;
 }
-.review-nav {
+.story-nav {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -986,13 +975,13 @@ details summary {
   z-index: 1;
   cursor: pointer;
 }
-.review-nav.left {
+.story-nav-left {
   left: 0;
 }
-.review-nav.right {
+.story-nav-right {
   right: 0;
 }
-.review-card {
+.story-card {
   flex: 1;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1004,24 +993,24 @@ details summary {
   cursor: pointer;
   overflow: hidden;
 }
-.rcard-inner {
+.story-card-inner {
   text-align: center;
   padding: 32px 28px;
   width: 100%;
 }
-.rcard-emoji {
+.story-card-emoji {
   font-size: 52px;
 }
-.rcard-big {
+.story-card-big {
   font-size: 26px;
   font-weight: 800;
   margin: 12px 0 10px;
 }
-.rcard-line {
+.story-card-line {
   color: var(--muted);
   margin: 4px 0;
 }
-.rcard-cta {
+.story-card-cta {
   margin-top: 22px;
   display: inline-block;
   padding: 10px 22px;
@@ -1030,25 +1019,25 @@ details summary {
   border-radius: 999px;
   font-weight: 700;
 }
-.rcat {
+.story-cat {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 8px 0;
 }
-.rcat-label {
+.story-cat-label {
   min-width: 90px;
   text-align: right;
   font-size: 13px;
 }
-.rcat-bar {
+.story-cat-bar {
   flex: 1;
   height: 10px;
   background: var(--chip);
   border-radius: 5px;
   overflow: hidden;
 }
-.rcat-bar span {
+.story-cat-bar span {
   display: block;
   height: 100%;
   background: var(--accent);
@@ -1075,59 +1064,59 @@ details summary {
 }
 
 /* ---------- wrapped review panel ---------- */
-.review-panel {
+.panel-root {
   border-bottom: 1px solid var(--border);
   padding-bottom: 14px;
   margin-bottom: 14px;
 }
-.review-hero {
+.panel-hero {
   text-align: center;
   margin: 6px 0 14px;
 }
-.review-total {
+.panel-total {
   font-size: 34px;
   font-weight: 800;
 }
-.review-fact {
+.panel-fact {
   min-width: 140px;
 }
-.review-cats {
+.panel-cats {
   margin: 12px 0;
 }
-.review-cat {
+.panel-cat {
   display: flex;
   align-items: center;
   gap: 10px;
   margin: 6px 0;
   font-size: 13px;
 }
-.review-cat > span:first-child {
+.panel-cat > span:first-child {
   min-width: 110px;
 }
-.review-bar {
+.panel-bar {
   flex: 1;
   max-width: 180px;
   height: 8px;
   background: var(--accent-tint);
   border-radius: 4px;
 }
-.review-cat > .muted {
+.panel-cat > .muted {
   min-width: 70px;
 }
-.review-days {
+.panel-days {
   display: flex;
   align-items: flex-end;
   gap: 3px;
   height: 52px;
   margin: 14px 4px 4px;
 }
-.review-day {
+.panel-day {
   flex: 1;
   max-width: 24px;
   background: var(--accent-tint);
   border-radius: 3px 3px 0 0;
 }
-.review-day:hover {
+.panel-day:hover {
   background: var(--accent);
 }
 

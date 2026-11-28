@@ -36,10 +36,10 @@ export function CurrencyPicker({
       )
 
   return (
-    <div className="cur-picker" ref={ref}>
+    <div className="currency-picker" ref={ref}>
       <button
         type="button"
-        className={`cur-btn${value ? "" : " muted"}`}
+        className={`currency-btn${value ? "" : " muted"}`}
         onClick={() => {
           setOpen(!open)
           setQ("")
@@ -48,10 +48,10 @@ export function CurrencyPicker({
         {value ? `${flag(value)} ${value}` : placeholder} <span className="caret">▾</span>
       </button>
       {open && (
-        <div className="cur-pop">
+        <div className="currency-pop">
           <input
             ref={inputRef}
-            className="cur-search"
+            className="currency-search"
             placeholder="currency or country…"
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -63,24 +63,24 @@ export function CurrencyPicker({
               if (e.key === "Escape") setOpen(false)
             }}
           />
-          <div className="cur-list">
+          <div className="currency-list">
             {filtered.map((c) => (
               <button
                 key={c}
                 type="button"
-                className={`cur-opt${c === value ? " active" : ""}`}
+                className={`currency-opt${c === value ? " active" : ""}`}
                 onClick={() => {
                   onChange(c)
                   setOpen(false)
                 }}
               >
-                <span className="cur-code">
+                <span className="currency-code">
                   {flag(c)} {c}
                 </span>
-                <span className="cur-name">{CURRENCY_COUNTRIES[c] ?? ""}</span>
+                <span className="currency-name">{CURRENCY_COUNTRIES[c] ?? ""}</span>
               </button>
             ))}
-            {filtered.length === 0 && <div className="muted cur-none">no match</div>}
+            {filtered.length === 0 && <div className="muted currency-none">no match</div>}
           </div>
         </div>
       )}

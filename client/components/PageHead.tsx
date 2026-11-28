@@ -3,7 +3,7 @@ import type React from "react"
 // Title row with a "← back" link, used at the top of every screen.
 export function PageHead({ title, back }: { title: React.ReactNode; back: { href: string; label: string } }) {
   return (
-    <div className="row" style={{ justifyContent: "space-between" }}>
+    <div className="inline-row" style={{ justifyContent: "space-between" }}>
       <h1 style={{ marginBottom: 4 }}>{title}</h1>
       <a href={back.href} className="muted">
         ← {back.label}

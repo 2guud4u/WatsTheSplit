@@ -22,7 +22,7 @@ export function FunNotice({
       <p className="muted" style={{ margin: 0 }}>
         {children}
       </p>
-      <div className="row" style={{ marginTop: 8, justifyContent: "flex-end" }}>
+      <div className="inline-row" style={{ justifyContent: "flex-end" }}>
         {hidden ? (
           <span className="pill">you're hidden from awards</span>
         ) : (

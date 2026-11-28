@@ -79,7 +79,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
     <>
       <h1>WatsTheSplit</h1>
       <div className="card">
-        <div className="row" style={{ justifyContent: "space-between" }}>
+        <div className="inline-row" style={{ justifyContent: "space-between" }}>
           {me.user ? (
             <>
               <span>
@@ -104,7 +104,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
         </div>
       </div>
 
-      <div className="row">
+      <div className="inline-row">
         <button className="primary" onClick={openCreateModal}>
           Create a trip
         </button>
@@ -121,7 +121,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
             <div className="field">
               <label className="field-label">Name</label>
               <input
-                className="wide"
+                className="full-width"
                 autoFocus
                 value={jName}
                 onChange={(e) => setJName(e.target.value)}
@@ -133,14 +133,14 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
               {jTrips.length === 0 ? (
                 <p className="muted">No trips available — create trips first, or open them on this device.</p>
               ) : (
-                <div className="pills" style={{ flexDirection: "column", alignItems: "stretch" }}>
+                <div className="name-chips" style={{ flexDirection: "column", alignItems: "stretch" }}>
                   {jTrips.map((t) => {
                     const blocked = !!jCur && t.settle_currency !== jCur
                     return (
                       <button
                         key={t.token}
                         disabled={blocked}
-                        className={`member-pill${jPicked.has(t.token) ? " picked" : ""}`}
+                        className={`name-chip${jPicked.has(t.token) ? " name-chip-picked" : ""}`}
                         style={{ textAlign: "left", padding: "10px 14px", cursor: blocked ? "not-allowed" : "pointer" }}
                         onClick={() =>
                           setJPicked((s) => {
@@ -183,7 +183,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
             <div className="field">
               <label className="field-label">Name</label>
               <input
-                className="wide"
+                className="full-width"
                 autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -194,7 +194,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
             <div className="field">
               <label className="field-label">Password (required)</label>
               <input
-                className="wide"
+                className="full-width"
                 type="text"
                 value={pw}
                 onChange={(e) => setPw(e.target.value)}
@@ -202,7 +202,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                 onKeyDown={(e) => e.key === "Enter" && create()}
               />
             </div>
-            <div className="row">
+            <div className="inline-row">
               <div className="field">
                 <label className="field-label">Trip currency</label>
                 <CurrencyPicker value={tripCur} options={currencies} onChange={setTripCur} />
@@ -215,12 +215,12 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
             <div className="field">
               <label className="field-label">Members (optional)</label>
               {members.length > 0 && (
-                <div className="pills">
+                <div className="name-chips">
                   {members.map((m) => (
-                    <span key={m} className="member-pill">
+                    <span key={m} className="name-chip">
                       {m}
                       <button
-                        className="pill-x"
+                        className="name-chip-x"
                         onClick={() => setMembers(members.filter((x) => x !== m))}
                         aria-label={`Remove ${m}`}
                       >
@@ -230,9 +230,9 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                   ))}
                 </div>
               )}
-              <div className="row">
+              <div className="inline-row">
                 <input
-                  className="wide"
+                  className="full-width"
                   value={memberInput}
                   placeholder="Add a name — they'll pick it when they join"
                   onChange={(e) => setMemberInput(e.target.value)}
@@ -255,11 +255,11 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                 )
                 return (
                   opts.length > 0 && (
-                    <div className="pills">
+                    <div className="name-chips">
                       {opts.slice(0, 8).map((s) => (
                         <button
                           key={s}
-                          className="member-pill"
+                          className="name-chip"
                           style={{ cursor: "pointer" }}
                           onClick={() => {
                             setMembers([...members, s])
@@ -274,7 +274,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                 )
               })()}
             </div>
-            <details className="more">
+            <details className="expand">
               <summary>
                 Dates (optional)
                 {range?.from
@@ -323,7 +323,7 @@ function RecentTrips({ me }: { me: Me }) {
           <h2>My trips</h2>
           <div className="card">
             {myTrips.map((t) => (
-              <div key={t.token} className="expense-row">
+              <div key={t.token} className="list-row">
                 <a href={`#/t/${t.token}`}>{t.name}</a>
               </div>
             ))}
@@ -335,7 +335,7 @@ function RecentTrips({ me }: { me: Me }) {
           <h2>My journeys</h2>
           <div className="card">
             {myJourneys.map((j) => (
-              <div key={j.token} className="expense-row">
+              <div key={j.token} className="list-row">
                 <a href={`#/j/${j.token}`}>{j.name}</a>
               </div>
             ))}
@@ -347,7 +347,7 @@ function RecentTrips({ me }: { me: Me }) {
           <h2>Recent on this device</h2>
           <div className="card">
             {recent.map((t) => (
-              <div key={t.token} className="expense-row">
+              <div key={t.token} className="list-row">
                 <a href={`#/t/${t.token}`}>{t.name}</a>
               </div>
             ))}

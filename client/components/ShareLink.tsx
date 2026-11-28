@@ -11,9 +11,9 @@ export function ShareLink({ url, note }: { url: string; note: string }) {
     return q.createDataURL(8, 0)
   }, [url])
   return (
-    <div className="card">
-      <div className="row">
-        <input className="wide" readOnly value={url} onFocus={(e) => e.target.select()} />
+    <div>
+      <div className="inline-row">
+        <input className="full-width" readOnly value={url} onFocus={(e) => e.target.select()} />
         <CopyButton text={url} />
       </div>
       <div className="qr">

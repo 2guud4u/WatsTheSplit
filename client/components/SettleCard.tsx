@@ -18,9 +18,9 @@ export function SettleCard({
   record: (p: { from: string; to: string; amount: string }) => Promise<void>
 }) {
   return (
-    <details className="more">
+    <details className="expand">
       <summary>Record a custom payment</summary>
-      <div className="row">
+      <div className="inline-row">
         <select value={settle.from} onChange={(e) => setSettle({ ...settle, from: e.target.value })}>
           <option value="">From…</option>
           {data.members.map((m) => (
@@ -38,7 +38,7 @@ export function SettleCard({
           ))}
         </select>
         <input
-          className="money"
+          className="amount"
           value={settle.amount}
           placeholder="0.00"
           inputMode="decimal"

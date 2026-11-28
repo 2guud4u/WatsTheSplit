@@ -48,9 +48,9 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
   if (!sent) {
     return (
       <div className={compact ? "" : "card"}>
-        <div className="row">
+        <div className="inline-row">
           <input
-            className="wide"
+            className="full-width"
             type="email"
             value={email}
             placeholder="you@example.com"
@@ -75,9 +75,9 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
       <p className="muted" style={{ margin: "0 0 8px" }}>
         Code sent to <b>{email}</b> — check inbox/spam.
       </p>
-      <div className="row">
+      <div className="inline-row">
         <input
-          className="wide"
+          className="full-width"
           value={code}
           placeholder="4-letter code"
           maxLength={4}
@@ -90,7 +90,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
           {busy ? "…" : "Sign in"}
         </button>
       </div>
-      <div className="row" style={{ marginTop: 6 }}>
+      <div className="inline-row" style={{ marginTop: 6 }}>
         <button
           className="link"
           onClick={() => {

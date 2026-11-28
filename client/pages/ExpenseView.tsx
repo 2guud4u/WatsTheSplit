@@ -129,7 +129,7 @@ export default function ExpenseView({
         }
         back={back}
       />
-      <div className="row" style={{ margin: "4px 0 12px" }}>
+      <div className="inline-row" style={{ margin: "4px 0 12px" }}>
         {e.paid_out ? <span className="badge badge-done">✓ paid out — shares don't count toward balances</span> : null}
         {data.me && data.me === e.payer_member_id && (
           <button
@@ -151,18 +151,18 @@ export default function ExpenseView({
         <details className="card">
           <summary>Details</summary>
           <div className="card-body">
-            <div className="row">
+            <div className="inline-row">
               <div className="field" style={{ flex: 1 }}>
                 <label className="field-label">Name</label>
                 <input
-                  className="wide"
+                  className="full-width"
                   defaultValue={e.name}
                   key={e.name}
                   onBlur={(ev) => ev.target.value !== e.name && patch({ name: ev.target.value })}
                 />
               </div>
             </div>
-            <div className="row">
+            <div className="inline-row">
               <div className="field">
                 <label className="field-label">Total</label>
                 <MoneyField code={e.currency} minor={e.total_minor} onCommit={(v) => patch({ total_minor: v })} />
@@ -214,7 +214,7 @@ export default function ExpenseView({
             Who's in · {partIds.size} of {data.members.length}
           </summary>
           <div className="card-body">
-            <div className="row">
+            <div className="inline-row">
               {data.members.map((m) => (
                 <label key={m.id} className="member-chip" style={{ cursor: "pointer" }}>
                   <input
@@ -234,8 +234,8 @@ export default function ExpenseView({
         <details className="card" open>
           <summary>Split</summary>
           <div className="card-body">
-            <div className="row" style={{ justifyContent: "flex-end" }}>
-              <div className="split-side">
+            <div className="inline-row" style={{ justifyContent: "flex-end" }}>
+              <div className="split-card">
                 <Pie slices={slices} total={e.total_minor} />
                 <PieLegend
                   slices={slices}
@@ -277,7 +277,7 @@ export default function ExpenseView({
                     {isPayer && <span className="pill"> (payer)</span>}
                   </span>
                   <input
-                    className="money"
+                    className="amount"
                     inputMode="decimal"
                     defaultValue={p.share_minor === null ? "" : String(p.share_minor / 10 ** dec)}
                     key={String(p.share_minor)}
@@ -311,7 +311,7 @@ export default function ExpenseView({
                 </div>
               )
             })}
-            <div className="row" style={{ marginTop: 8 }}>
+            <div className="inline-row" style={{ marginTop: 8 }}>
               <button
                 onClick={async () => {
                   await actions.split({ type: "equal_rest" })
@@ -332,7 +332,7 @@ export default function ExpenseView({
             {(e.items ?? []).map((it) => (
               <div key={it.id} className="item-row" style={{ alignItems: "flex-start" }}>
                 <input
-                  className="wide"
+                  className="full-width"
                   defaultValue={it.name}
                   key={it.id + "n"}
                   onBlur={async (ev) =>
@@ -340,7 +340,7 @@ export default function ExpenseView({
                   }
                 />
                 <input
-                  className="money"
+                  className="amount"
                   inputMode="decimal"
                   defaultValue={String(it.price_minor / 10 ** dec)}
                   key={it.id + "p"}
@@ -377,13 +377,13 @@ export default function ExpenseView({
             ))}
             <div className="item-row">
               <input
-                className="wide"
+                className="full-width"
                 placeholder="Item name"
                 value={itemDraft.name}
                 onChange={(ev) => setItemDraft({ ...itemDraft, name: ev.target.value })}
               />
               <input
-                className="money"
+                className="amount"
                 inputMode="decimal"
                 placeholder="Price"
                 value={itemDraft.price}
@@ -429,7 +429,7 @@ export default function ExpenseView({
         <details className="card">
           <summary>Photos{(e.photos ?? []).length > 0 ? ` · ${(e.photos ?? []).length}` : ""}</summary>
           <div className="card-body">
-            <div className="row" style={{ justifyContent: "flex-end" }}>
+            <div className="inline-row" style={{ justifyContent: "flex-end" }}>
               <label className="photo-add">
                 + photo
                 <input
@@ -489,7 +489,7 @@ function MoneyField({ code, minor, onCommit }: { code: string; minor: number; on
   useEffect(() => setV(String(minor / 10 ** d)), [minor, d])
   return (
     <input
-      className="money"
+      className="amount"
       inputMode="decimal"
       value={v}
       onChange={(e) => setV(e.target.value)}

@@ -19,7 +19,7 @@ export function Awards({
 }) {
   return (
     <div className="card">
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
+      <div className="inline-row" style={{ justifyContent: "space-between", alignItems: "baseline" }}>
         <h2 style={{ marginTop: 0 }}>🎁 {title}</h2>
         {onReplay && (
           <button className="link" onClick={onReplay}>
@@ -63,9 +63,9 @@ export function ReviewPanel({ review, currency }: { review: TripReview; currency
   const catMax = Math.max(...review.categories.map((c) => c.units), 1)
   const dayMax = Math.max(...review.daily.map((d) => d.units), 1)
   return (
-    <div className="review-panel">
-      <div className="review-hero">
-        <div className="review-total">{review.total}</div>
+    <div className="panel-root">
+      <div className="panel-hero">
+        <div className="panel-total">{review.total}</div>
         <div className="muted">
           {review.expenseCount} expense{review.expenseCount === 1 ? "" : "s"}
           {review.currencies.length > 1 && ` across ${review.currencies.length} currencies`}
@@ -73,9 +73,9 @@ export function ReviewPanel({ review, currency }: { review: TripReview; currency
       </div>
 
       {(review.biggest || review.biggestDay) && (
-        <div className="row" style={{ gap: 16, flexWrap: "wrap" }}>
+        <div className="inline-row" style={{ gap: 16, flexWrap: "wrap" }}>
           {review.biggest && (
-            <div className="review-fact">
+            <div className="panel-fact">
               <div className="muted">biggest single expense</div>
               <div>
                 <b>{review.biggest.name}</b> · {review.biggest.total}
@@ -83,7 +83,7 @@ export function ReviewPanel({ review, currency }: { review: TripReview; currency
             </div>
           )}
           {review.biggestDay && (
-            <div className="review-fact">
+            <div className="panel-fact">
               <div className="muted">biggest day</div>
               <div>
                 <b>
@@ -100,13 +100,13 @@ export function ReviewPanel({ review, currency }: { review: TripReview; currency
       )}
 
       {review.categories.length > 0 && (
-        <div className="review-cats">
+        <div className="panel-cats">
           {review.categories.slice(0, 4).map((c) => (
-            <div key={c.cat} className="review-cat">
+            <div key={c.cat} className="panel-cat">
               <span>
                 {CATEGORIES[c.cat] ?? "📦"} {c.cat}
               </span>
-              <span className="review-bar" style={{ width: `${Math.max(4, (c.units / catMax) * 100)}%` }} />
+              <span className="panel-bar" style={{ width: `${Math.max(4, (c.units / catMax) * 100)}%` }} />
               <span className="muted">{units(c.units)}</span>
             </div>
           ))}
@@ -114,11 +114,11 @@ export function ReviewPanel({ review, currency }: { review: TripReview; currency
       )}
 
       {review.daily.length > 1 && (
-        <div className="review-days">
+        <div className="panel-days">
           {review.daily.map((d) => (
             <div
               key={d.day}
-              className="review-day"
+              className="panel-day"
               title={`${d.day}: ${units(d.units)}`}
               style={{ height: `${Math.max(8, (d.units / dayMax) * 48)}px` }}
             />
@@ -127,9 +127,9 @@ export function ReviewPanel({ review, currency }: { review: TripReview; currency
       )}
 
       {review.members.length > 0 && (
-        <div className="review-members">
+        <div className="panel-members">
           {review.members.map((m) => (
-            <div key={m.name} className="expense-row">
+            <div key={m.name} className="list-row">
               <span>{m.name}</span>
               <span className="muted">
                 spent {m.consumed}

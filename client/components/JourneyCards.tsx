@@ -40,7 +40,7 @@ export function TripsTab({
     <>
       {data.trips.map((t) => (
         <div key={t.token} className="card" style={{ marginBottom: 10 }}>
-          <div className="row" style={{ justifyContent: "space-between" }}>
+          <div className="inline-row" style={{ justifyContent: "space-between" }}>
             <h2 style={{ margin: 0 }}>
               <a href={`#/t/${t.token}`}>{t.name}</a>
             </h2>
@@ -55,7 +55,7 @@ export function TripsTab({
               )}
             </span>
           </div>
-          <div className="row" style={{ flexWrap: "wrap", margin: "8px 0" }}>
+          <div className="inline-row" style={{ flexWrap: "wrap", margin: "8px 0" }}>
             {t.members.map((mm) =>
               data.my_member_ids.includes(mm.id) ? (
                 <SelfChip key={mm.id} name={mm.name} linked={mm.linked} />
@@ -82,7 +82,7 @@ export function TripsTab({
               return (
                 <>
                   {shown.map((e) => (
-                    <div key={e.id} className="expense-row">
+                    <div key={e.id} className="list-row">
                       <a href={`#/j/${data.journey.token}/t/${t.token}/e/${e.id}`}>{e.name}</a>
                       <span>
                         <span>
@@ -138,7 +138,7 @@ export function TripsTab({
           {data.mergeableTrips.map((t) => {
             const ok = t.settle_currency === cur
             return (
-              <div key={t.token} className="expense-row">
+              <div key={t.token} className="list-row">
                 <span className={ok ? "" : "muted"}>{t.name}</span>
                 {ok ? (
                   <button className="link" onClick={() => addTrip(t.token)}>
@@ -283,7 +283,7 @@ export function MarkPaidModal({
         <h3>
           Settle {from} ↔ {to}
         </h3>
-        <label className="expense-row">
+        <label className="list-row">
           <span>
             <input
               type="checkbox"
@@ -297,7 +297,7 @@ export function MarkPaidModal({
           </b>
         </label>
         {parts.map((p) => (
-          <label key={p.trip_token} className="expense-row" style={{ paddingLeft: 22 }}>
+          <label key={p.trip_token} className="list-row" style={{ paddingLeft: 22 }}>
             <span>
               <input
                 type="checkbox"
@@ -366,12 +366,12 @@ export function JourneySettings({
     cash_app: myMembers.find((m) => m.payment?.cash_app)?.payment?.cash_app ?? null,
   }
   return (
-    <div className="card">
+    <div>
       <h2 style={{ marginTop: 0 }}>Settings</h2>
       <div className="field">
         <label className="field-label">Name</label>
         <input
-          className="wide"
+          className="full-width"
           defaultValue={j.name}
           onBlur={async (e) => {
             if (e.target.value.trim() && e.target.value !== j.name) {
@@ -421,7 +421,7 @@ export function JourneySettings({
       </div>
       <div className="field">
         <label className="field-label error">Danger zone</label>
-        <div className="row">
+        <div className="inline-row">
           <input
             value={delName}
             placeholder={`Type "${j.name}" to dissolve`}

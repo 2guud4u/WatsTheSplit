@@ -64,7 +64,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
           <p className="muted">
             This journey link lets you view every trip in it and add yourself to the ones you joined.
           </p>
-          <div className="row">
+          <div className="inline-row">
             <button
               className="primary"
               onClick={async () => {
@@ -142,7 +142,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
       {(() => {
         const mine = data.persons.filter((p) => p.memberIds.some((id) => data.my_member_ids.includes(id)))
         return (
-          <div className="row" style={{ marginBottom: 12 }}>
+          <div className="inline-row" style={{ marginBottom: 12 }}>
             {mine.map((p) => (
               <SelfChip key={p.key} name={p.name} linked={p.linked} />
             ))}
@@ -170,18 +170,30 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
       })()}
 
       {showInvite && (
-        <ShareLink url={link} note="Anyone with this link can view the trips and add themselves — keep it private." />
+        <div className="modal-bg" onClick={() => setShowInvite(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Invite</h3>
+            <ShareLink
+              url={link}
+              note="Anyone with this link can view the trips and add themselves — keep it private."
+            />
+          </div>
+        </div>
       )}
 
       {showSettings && (
-        <JourneySettings
-          data={data}
-          patchSettings={actions.patchSettings}
-          dissolve={actions.dissolve}
-          savePayment={actions.savePayment}
-          reloadMe={reloadMe}
-          setShow={setShowSettings}
-        />
+        <div className="modal-bg" onClick={() => setShowSettings(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <JourneySettings
+              data={data}
+              patchSettings={actions.patchSettings}
+              dissolve={actions.dissolve}
+              savePayment={actions.savePayment}
+              reloadMe={reloadMe}
+              setShow={setShowSettings}
+            />
+          </div>
+        </div>
       )}
 
       {wrappedLive && (
@@ -321,7 +333,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
           {data.mergeHints.length > 0 && (
             <div className="card">
               {data.mergeHints.map((h) => (
-                <div key={h.name} className="expense-row">
+                <div key={h.name} className="list-row">
                   <span>
                     <b>{h.name}</b> appears in {h.trips.join(" and ")} — same person?
                   </span>
@@ -337,7 +349,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
               const person = data.persons.find((p) => p.key === key)
               const merged = ms.length > 1
               return (
-                <div key={key} className="expense-row">
+                <div key={key} className="list-row">
                   <span>
                     {person?.name ?? ms[0]?.name}
                     {merged && <span className="muted"> ({ms.map((m) => m.trip_name).join(" + ")})</span>}
@@ -389,7 +401,7 @@ export default function JourneyView({ token, reloadMe }: { token: string; reload
             <div className="field">
               <label className="field-label">Your name</label>
               <input
-                className="wide"
+                className="full-width"
                 autoFocus
                 value={newNameDraft}
                 placeholder="e.g. Dave"

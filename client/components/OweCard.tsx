@@ -17,7 +17,7 @@ export function Avatar({ name }: { name: string }) {
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0
   return (
-    <span className="avatar" style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }}>
+    <span className="owe-avatar" style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
     </span>
   )
@@ -71,7 +71,7 @@ export function OweCard({
         </button>
       )}
       {onDetails && (
-        <button className="math-link" onClick={onDetails}>
+        <button className="owe-math-link" onClick={onDetails}>
           details
         </button>
       )}

@@ -47,7 +47,7 @@ export function HistoryCard(props: Props) {
       )}
       {notice && <p className="muted">{notice}</p>}
       {entries.map((entry) => (
-        <div key={entry.id} className="expense-row" style={{ alignItems: "flex-start" }}>
+        <div key={entry.id} className="list-row" style={{ alignItems: "flex-start" }}>
           <div style={{ flex: 1, minWidth: 0 }}>{historyEntrySentence(entry)}</div>
           <span className="muted" style={{ whiteSpace: "nowrap" }}>
             {new Date(entry.created_at).toLocaleDateString()}

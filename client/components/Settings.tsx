@@ -69,12 +69,12 @@ export function Settings({
   const [delName, setDelName] = useState("")
 
   return (
-    <div className="card">
+    <div>
       <h2 style={{ marginTop: 0 }}>Settings</h2>
       <div className="field">
         <label className="field-label">Name</label>
         <input
-          className="wide"
+          className="full-width"
           defaultValue={t.name}
           onBlur={async (e) => {
             if (e.target.value !== t.name) {
@@ -87,7 +87,7 @@ export function Settings({
         <label className="field-label">Dates</label>
         <SettingsDates t={t} actions={actions} />
       </div>
-      <div className="row">
+      <div className="inline-row">
         <div className="field">
           <label className="field-label">Trip currency</label>
           <div className="locked-field">
@@ -137,7 +137,7 @@ export function Settings({
 
       <div className="field">
         <label className="field-label">Trip password</label>
-        <div className="row">
+        <div className="inline-row">
           <input type="password" value={pw} placeholder="New trip password" onChange={(e) => setPw(e.target.value)} />
           <button
             disabled={!pw}
@@ -157,7 +157,7 @@ export function Settings({
       <div className="field">
         <label className="field-label">Members</label>
         {data.members.map((m) => (
-          <div key={m.id} className="expense-row">
+          <div key={m.id} className="list-row">
             <span>
               {m.name} {m.linked && <span className="pill">🔒 linked</span>}{" "}
               {m.is_me && <span className="pill">(you)</span>}
@@ -181,9 +181,9 @@ export function Settings({
             </span>
           </div>
         ))}
-        <div className="row">
+        <div className="inline-row">
           <input
-            className="wide"
+            className="full-width"
             value={newMember}
             placeholder="Add a placeholder member"
             onChange={(e) => setNewMember(e.target.value)}
@@ -211,7 +211,7 @@ export function Settings({
 
       <div className="field">
         <label className="field-label error">Danger zone</label>
-        <div className="row">
+        <div className="inline-row">
           <input
             value={delName}
             placeholder={`Type "${t.name}" to delete`}

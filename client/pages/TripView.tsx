@@ -170,7 +170,7 @@ export default function TripView({
         <h1>Locked trip</h1>
         <div className="card">
           <p className="muted">This trip needs its password.</p>
-          <div className="row">
+          <div className="inline-row">
             <input
               type="password"
               value={password}
@@ -327,7 +327,7 @@ export default function TripView({
       </p>
 
       {readOnly && !me && <ClaimCard {...claimProps} />}
-      <div className="row" style={{ marginBottom: 12 }}>
+      <div className="inline-row" style={{ marginBottom: 12 }}>
         {me && <SelfChip name={me.name} linked={me.linked} crown={me.id === data.creator_id} />}
         {me && (
           <button className="link" onClick={() => setSwitching(true)}>
@@ -357,18 +357,29 @@ export default function TripView({
         )}
       </div>
 
-      {showInvite && <ShareLink url={inviteUrl} note="Anyone with this link can join — keep it private." />}
+      {showInvite && (
+        <div className="modal-bg" onClick={() => setShowInvite(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <h3>Invite</h3>
+            <ShareLink url={inviteUrl} note="Anyone with this link can join — keep it private." />
+          </div>
+        </div>
+      )}
 
       {showSettings && (
-        <Settings
-          data={data}
-          token={token}
-          currencies={currencies}
-          actions={actions}
-          onSwitch={(id, name) => requestSwitch({ member_id: id }, name)}
-          setShow={setShowSettings}
-          reloadMe={reloadMe}
-        />
+        <div className="modal-bg" onClick={() => setShowSettings(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <Settings
+              data={data}
+              token={token}
+              currencies={currencies}
+              actions={actions}
+              onSwitch={(id, name) => requestSwitch({ member_id: id }, name)}
+              setShow={setShowSettings}
+              reloadMe={reloadMe}
+            />
+          </div>
+        </div>
       )}
       {switchModal}
       {showPaymentPrompt && data.me && (
@@ -400,7 +411,7 @@ export default function TripView({
               Wrapped is on for this trip — categories power its silly awards. You can skip and change it later on the
               expense.
             </p>
-            <div className="row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+            <div className="inline-row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
               {Object.entries(CATEGORIES).map(([cat, emoji]) => (
                 <button
                   key={cat}
@@ -516,10 +527,10 @@ export default function TripView({
               {(tab === "owed" || !me) &&
                 others.length > 0 &&
                 (me ? (
-                  <details className="more">
+                  <details className="expand">
                     <summary>Other pairs</summary>
                     {others.map((p) => (
-                      <div key={p.from + p.to} className="expense-row muted">
+                      <div key={p.from + p.to} className="list-row muted">
                         <span>
                           {memberName(data.members, p.from)} owes {memberName(data.members, p.to)}
                         </span>
@@ -530,7 +541,7 @@ export default function TripView({
                 ) : (
                   <div className="owe-grid">
                     {others.map((p) => (
-                      <div key={p.from + p.to} className="expense-row">
+                      <div key={p.from + p.to} className="list-row">
                         <span>
                           {memberName(data.members, p.from)} owes {memberName(data.members, p.to)}
                         </span>
@@ -544,7 +555,7 @@ export default function TripView({
                 <>
                   <h2 style={{ marginTop: 16 }}>Recorded payments</h2>
                   {data.settlements.map((s) => (
-                    <div key={s.id} className="expense-row muted">
+                    <div key={s.id} className="list-row muted">
                       <span>
                         {memberName(data.members, s.from_member)} paid {memberName(data.members, s.to_member)}
                       </span>
@@ -634,16 +645,16 @@ export default function TripView({
             </p>
           )}
           <div className="card">
-            <div className="row">
+            <div className="inline-row">
               <input
-                className="wide"
+                className="full-width"
                 value={expName}
                 placeholder="Expense name"
                 onChange={(e) => setExpName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && createExpense()}
               />
               <input
-                className="money"
+                className="amount"
                 value={expTotal}
                 placeholder="Total"
                 inputMode="decimal"
@@ -654,9 +665,9 @@ export default function TripView({
                 Add
               </button>
             </div>
-            <details className="more">
+            <details className="expand">
               <summary>Payer &amp; currency</summary>
-              <div className="row">
+              <div className="inline-row">
                 <div className="field">
                   <label className="field-label">Currency</label>
                   <CurrencyPicker value={expCur ?? t.trip_currency} options={currencies} onChange={setExpCur} />
@@ -677,7 +688,7 @@ export default function TripView({
               </div>
             </details>
             {data.expenses.map((e) => (
-              <div key={e.id} className="expense-row">
+              <div key={e.id} className="list-row">
                 <a href={`#/t/${token}/e/${e.id}`}>
                   {e.category ? `${CATEGORIES[e.category] ?? ""} ` : ""}
                   {e.name}
