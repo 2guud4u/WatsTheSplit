@@ -1,8 +1,9 @@
 // Item routes: CRUD on itemized expenses.
 
 import { resolveTrip } from "../access.ts"
+import { minorUnits } from "../currencies.ts"
 import { db } from "../db.ts"
-import { edited, logChange, mutateTrip } from "../mutate.ts"
+import { abort, edited, logChange, mutateTrip } from "../mutate.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 
 export function routes(ctx: RouteCtx): Route[] {
@@ -18,7 +19,8 @@ export function routes(ctx: RouteCtx): Route[] {
         if (g instanceof Response) return g
         const { trip: t, me } = g
         const name = String(body.name ?? "").trim() || "Item"
-        const price = Number(body.price_minor ?? 0)
+        const price = minorUnits(body.price_minor ?? 0)
+        if (price === null || price < 0) return err(400, "bad_amount")
         const sharers: string[] = Array.isArray(body.sharers) ? body.sharers.map(String) : []
         for (const mid of sharers) {
           const mm = qMember.get(mid)
@@ -57,8 +59,11 @@ export function routes(ctx: RouteCtx): Route[] {
         }
         return mutateTrip(o.trip.token, () => {
           if (body.name !== undefined) db.run("UPDATE items SET name = ? WHERE id = ?", [String(body.name), item.id])
-          if (body.price_minor !== undefined)
-            db.run("UPDATE items SET price_minor = ? WHERE id = ?", [Number(body.price_minor), item.id])
+          if (body.price_minor !== undefined) {
+            const v = minorUnits(body.price_minor)
+            if (v === null || v < 0) abort(err(400, "bad_amount"))
+            db.run("UPDATE items SET price_minor = ? WHERE id = ?", [v, item.id])
+          }
           if (Array.isArray(body.sharers)) {
             db.run("DELETE FROM item_sharers WHERE item_id = ?", [item.id])
             for (const mid of body.sharers.map(String)) {

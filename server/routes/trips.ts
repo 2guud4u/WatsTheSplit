@@ -13,8 +13,28 @@ import * as notify from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import { funBoard } from "../wrapped.ts"
 
+// Trip-password attempts, keyed by trip + client address: 10 wrong tries per
+// 15 minutes. Without this the password is the only secret guarding a trip and
+// it can be sprayed at request speed. In-process like the email-code limiter.
+const PW_WINDOW_MS = 15 * 60 * 1000
+const PW_MAX_ATTEMPTS = 10
+const pwAttempts = new Map<string, number[]>()
+function pwThrottled(key: string): boolean {
+  const nowMs = Date.now()
+  const hits = (pwAttempts.get(key) ?? []).filter((t) => nowMs - t < PW_WINDOW_MS)
+  if (hits.length >= PW_MAX_ATTEMPTS) {
+    pwAttempts.set(key, hits)
+    return true
+  }
+  hits.push(nowMs)
+  pwAttempts.set(key, hits)
+  return false
+}
+// a successful unlock clears the counter for that trip+address
+const pwClear = (key: string) => pwAttempts.delete(key)
+
 export function routes(ctx: RouteCtx): Route[] {
-  const { json, err, now, baseUrl, qTrip, qMember, paymentOfMember, memberIsUsed } = ctx
+  const { json, err, now, baseUrl, clientAddress, qTrip, qMember, paymentOfMember, memberIsUsed } = ctx
   return [
     [
       /^\/api\/trips$/,
@@ -172,9 +192,12 @@ export function routes(ctx: RouteCtx): Route[] {
     [
       /^\/api\/trips\/([A-Za-z0-9]+)\/password$/,
       "POST",
-      async (_req, m, body, s) => {
+      async (req, m, body, s) => {
         const trip = qTrip.get(m[1] ?? "")
         if (!trip) return err(404, "trip_not_found")
+        // the only secret guarding a trip: bound guessing per (trip, address)
+        const key = `${trip.token}|${clientAddress(req)}`
+        if (pwThrottled(key)) return err(429, "too_many_passwords")
         let ok = false
         try {
           ok = await Bun.password.verify(String(body.password ?? ""), trip.password_hash ?? "$invalid$")
@@ -182,6 +205,7 @@ export function routes(ctx: RouteCtx): Route[] {
           ok = false
         }
         if (!ok) return err(403, "wrong_password")
+        pwClear(key)
         grantConsent(s, trip)
         return json({ ok: true })
       },

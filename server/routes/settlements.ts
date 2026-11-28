@@ -1,6 +1,7 @@
 // Settlement routes: create + delete.
 
 import { resolveTrip } from "../access.ts"
+import { minorUnits } from "../currencies.ts"
 import { db } from "../db.ts"
 import { logChange, mutateTrip } from "../mutate.ts"
 import type { Route, RouteCtx } from "../routes.ts"
@@ -19,8 +20,8 @@ export function routes(ctx: RouteCtx): Route[] {
         const to = qMember.get(String(body.to_member ?? ""))
         if (!from || !to || from.trip_token !== t.token || to.trip_token !== t.token || from.id === to.id)
           return err(400, "bad_members")
-        const amount = Number(body.amount_minor)
-        if (!Number.isFinite(amount) || amount <= 0) return err(400, "bad_amount")
+        const amount = minorUnits(body.amount_minor)
+        if (amount === null || amount <= 0) return err(400, "bad_amount")
         const id = crypto.randomUUID()
         const sName = `${from.name} paid ${to.name}`
         return mutateTrip(t.token, () => {

@@ -28,6 +28,14 @@ const THREE: Record<string, true> = {
   TND: true,
 }
 
+/** Money on the wire is minor units: a safe integer. Floats (1.5), 1e30, and
+ * NaN otherwise reach SQLite INTEGER columns un-checked and corrupt balance
+ * math past 2^53. Callers map null to their own bad_* error. */
+export function minorUnits(v: unknown): number | null {
+  const n = Number(v)
+  return Number.isSafeInteger(n) ? n : null
+}
+
 export function decimals(code: string): number {
   const c = code.toUpperCase()
   if (ZERO[c]) return 0

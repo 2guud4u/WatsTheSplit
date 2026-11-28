@@ -136,6 +136,56 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   check("signout clears user", me2.data.user === null)
 }
 
+// ---- session rotation at sign-in (anti-fixation) ----
+{
+  const { app, sent } = newApp()
+  const d = new Dev(app)
+  await d.post("/api/auth/email", { email: "rot@x.co" })
+  const code = codeOf(sent.at(-1)?.text ?? "")
+  const before = d.cookie
+  const v = await d.post("/api/auth/email/verify", { email: "rot@x.co", code })
+  check("verify ok", v.status === 200)
+  check("token rotates at sign-in", d.cookie !== before, d.cookie)
+  // the pre-auth cookie is dead: a browser with only the old token is anonymous
+  const old = new Dev(app)
+  old.cookie = before
+  const meOld = await old.get("/api/me")
+  check("old token not authenticated", meOld.data.user === null, meOld.data)
+  const meNew = await d.get("/api/me")
+  const u = meNew.data.user
+  check("new token authenticated", !!u && typeof u === "object" && "email" in u && u.email === "rot@x.co")
+}
+
+// ---- security headers ----
+{
+  const { app } = newApp()
+  const r = await app(new Request("http://test/api/config"))
+  check("CSP on API responses", (r.headers.get("content-security-policy") ?? "").includes("frame-ancestors 'none'"))
+  check("nosniff on API responses", r.headers.get("x-content-type-options") === "nosniff")
+  const html = await app(new Request("http://test/"))
+  check("CSP on SPA fallback", (html.headers.get("content-security-policy") ?? "").includes("default-src 'self'"))
+}
+
+// ---- trip-password throttle ----
+{
+  const { app } = newApp()
+  const d = new Dev(app)
+  const t = await d.post("/api/trips", { name: "Th", trip_currency: "USD", settle_currency: "USD", password: "pw" })
+  const token = str(t.data.token)
+  for (let i = 0; i < 10; i++) await d.post(`/api/trips/${token}/password`, { password: "guess" })
+  const blocked = await d.post(`/api/trips/${token}/password`, { password: "pw" })
+  check("11th attempt throttled even if right", blocked.status === 429 && blocked.data.error === "too_many_passwords")
+}
+
+// ---- oversize JSON body rejected ----
+{
+  const { app } = newApp()
+  const d = new Dev(app)
+  const big = { name: "x", pad: "a".repeat(2 * 1024 * 1024) }
+  const r = await d.post("/api/trips", big)
+  check("oversize JSON 413", r.status === 413 && r.data.error === "too_large")
+}
+
 // ---- rate limit: 3 sends per email per hour ----
 {
   const { app } = newApp()
@@ -256,8 +306,14 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   })
   check("expense created", ex.status === 200, ex.data)
   const expenseId = str(ex.data.id)
-  const ph = await owner.postRaw(`/api/expenses/${expenseId}/photos`, new Uint8Array([1, 2, 3]), "image/png")
+  // real PNG magic — uploads are accepted on bytes, not the declared type
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+  const ph = await owner.postRaw(`/api/expenses/${expenseId}/photos`, png, "image/png")
   check("photo uploaded", ph.status === 200, ph.data)
+  // SVG masquerading as image/png is stored bytes-decided → rejected
+  const svg = new TextEncoder().encode("<svg onload=alert(1)></svg>")
+  const phBad = await owner.postRaw(`/api/expenses/${expenseId}/photos`, svg, "image/png")
+  check("non-image bytes rejected", phBad.status === 400 && phBad.data.error === "not_image", phBad.data)
   const photoId = str(ph.data.id)
 
   // before join: viewer has no access anywhere

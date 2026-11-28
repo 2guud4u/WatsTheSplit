@@ -33,6 +33,8 @@ const COPY: Partial<Record<ErrorCode | "network" | "bad_response", string>> = {
   wrong_code: "Wrong code — check the email",
   password_required: "This trip is locked — enter its password",
   password_empty: "Trips must keep a password",
+  wrong_password: "Wrong password — try again",
+  too_many_passwords: "Too many tries — wait a bit before trying again",
   end_date_required: "Set an end date first — Wrapped unlocks when the trip ends",
   no_access: "You don't have access to this journey",
   name_taken: "Name taken — pick another",

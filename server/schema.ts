@@ -27,7 +27,10 @@ CREATE TABLE IF NOT EXISTS email_codes (
 CREATE TABLE IF NOT EXISTS sessions (
   token      TEXT PRIMARY KEY,
   user_sub   TEXT REFERENCES users(google_sub),
-  created_at TEXT NOT NULL
+  created_at TEXT NOT NULL,
+  -- expires_at is set at creation (90-day TTL); qSession compares it and
+  -- ensureSession reaps expired rows opportunistically.
+  expires_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS trips (

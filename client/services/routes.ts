@@ -55,7 +55,11 @@ interface Routes {
   "GET /api/trips/:trip": R<{}, TripView, TripGate>
   "GET /api/trips/:trip/history": R<{}, { history: HistoryEntry[] }, TripGate>
   "DELETE /api/trips/:trip": R<{ name: string }, Ok, TripGate | "name_mismatch">
-  "POST /api/trips/:trip/password": R<{ password: string }, Ok, "trip_not_found" | "wrong_password">
+  "POST /api/trips/:trip/password": R<
+    { password: string },
+    Ok,
+    "trip_not_found" | "wrong_password" | "too_many_passwords"
+  >
   "PATCH /api/trips/:trip/settings": R<
     TripSettingsPatch,
     Ok,
@@ -102,20 +106,20 @@ interface Routes {
   "PUT /api/expenses/:expense/shares": R<
     { member_id: string; share_minor: number | null },
     Ok,
-    "expense_not_found" | "password_required" | "member_not_found"
+    "expense_not_found" | "password_required" | "member_not_found" | "bad_amount"
   >
   "POST /api/expenses/:expense/split": R<SplitInput, Ok, "expense_not_found" | "password_required" | "bad_split_type">
   "POST /api/expenses/:expense/items": R<
     NewItem,
     { id: string },
-    "expense_not_found" | "password_required" | "member_not_found"
+    "expense_not_found" | "password_required" | "member_not_found" | "bad_amount"
   >
   "POST /api/expenses/:expense/photos": R<
     Blob,
     { id: string },
     "expense_not_found" | "password_required" | "not_image" | "empty" | "too_large"
   >
-  "PATCH /api/items/:item": R<ItemPatch, Ok, "item_not_found" | "password_required" | "member_not_found">
+  "PATCH /api/items/:item": R<ItemPatch, Ok, "item_not_found" | "password_required" | "member_not_found" | "bad_amount">
   "DELETE /api/items/:item": R<{}, Ok, "item_not_found" | "password_required">
   "DELETE /api/photos/:photo": R<{}, Ok, "photo_not_found" | "password_required">
   "DELETE /api/settlements/:settlement": R<{}, Ok, "settlement_not_found" | "password_required">

@@ -1,9 +1,24 @@
 // Photo routes: upload + read + delete expense photos.
 
 import { resolveTrip } from "../access.ts"
+import { readBodyWithLimit } from "../body.ts"
 import { db } from "../db.ts"
 import { edited, logChange, mutateTrip } from "../mutate.ts"
 import type { Route, RouteCtx } from "../routes.ts"
+
+// The declared content-type is attacker-chosen, so trust only the magic bytes:
+// a stored SVG or HTML file served from the app's own origin would run script
+// against every trip member who views the expense. Returns the real MIME or
+// null when the bytes are not one of the accepted raster formats.
+const sniffImage = (b: Uint8Array): string | null => {
+  const at = (o: number, ...sig: number[]) => sig.every((v, i) => b[o + i] === v)
+  if (b.byteLength >= 8 && at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png"
+  if (b.byteLength >= 3 && at(0, 0xff, 0xd8, 0xff)) return "image/jpeg"
+  if (b.byteLength >= 6 && (at(0, 0x47, 0x49, 0x46, 0x38, 0x37, 0x61) || at(0, 0x47, 0x49, 0x46, 0x38, 0x39, 0x61)))
+    return "image/gif"
+  if (b.byteLength >= 12 && at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp"
+  return null
+}
 
 export function routes(ctx: RouteCtx): Route[] {
   const { json, err, now, qExpense, qPhoto } = ctx
@@ -17,11 +32,15 @@ export function routes(ctx: RouteCtx): Route[] {
         const o = resolveTrip(s, { expense: e.id }, "edit")
         if (o instanceof Response) return o
         const me = o.me
-        const mime = req.headers.get("content-type") ?? "application/octet-stream"
-        if (!mime.startsWith("image/")) return err(400, "not_image")
-        const buf = new Uint8Array(await req.arrayBuffer())
+        const declared = req.headers.get("content-type") ?? "application/octet-stream"
+        if (!declared.startsWith("image/")) return err(400, "not_image")
+        const buf = await readBodyWithLimit(req, 10 * 1024 * 1024)
+        if (buf === null) return err(413, "too_large")
         if (buf.byteLength === 0) return err(400, "empty")
-        if (buf.byteLength > 10 * 1024 * 1024) return err(413, "too_large")
+        // store the sniffed type, never the declared one (SVG/XHTML masquerades
+        // as image/* in the header; the bytes decide)
+        const mime = sniffImage(buf)
+        if (!mime) return err(400, "not_image")
         const id = crypto.randomUUID()
         return mutateTrip(o.trip.token, () => {
           db.run("INSERT INTO expense_photos (id, expense_id, mime, data, created_at) VALUES (?,?,?,?,?)", [
@@ -56,7 +75,14 @@ export function routes(ctx: RouteCtx): Route[] {
         const o = resolveTrip(s, { expense: p.expense_id }, "view")
         if (o instanceof Response) return o
         return new Response(Buffer.from(p.data), {
-          headers: { "content-type": p.mime, "cache-control": "private, max-age=3600" },
+          headers: {
+            "content-type": p.mime,
+            "cache-control": "private, max-age=3600",
+            // stored bytes are public-facing content: never let the browser
+            // re-sniff them into an active type
+            "x-content-type-options": "nosniff",
+            "content-security-policy": "default-src 'none'; img-src 'self'",
+          },
         })
       },
     ],

@@ -1,7 +1,7 @@
 // Expense routes: CRUD, paid toggle, participants, shares, split.
 
 import { resolveTrip } from "../access.ts"
-import { decimals, isCurrency } from "../currencies.ts"
+import { decimals, isCurrency, minorUnits } from "../currencies.ts"
 import { db } from "../db.ts"
 import { effectiveShares, expensePayload, loadTripRows } from "../ledger.ts"
 import { abort, edited, lockRate, logChange, logField, mutateTrip } from "../mutate.ts"
@@ -22,8 +22,8 @@ export function routes(ctx: RouteCtx): Route[] {
         if (!name) return err(400, "name_required")
         const currency = String(body.currency ?? t.trip_currency).toUpperCase()
         if (!isCurrency(currency)) return err(400, "bad_currency")
-        const totalMinor = Number(body.total_minor)
-        if (!Number.isFinite(totalMinor) || totalMinor < 0) return err(400, "bad_total")
+        const totalMinor = minorUnits(body.total_minor)
+        if (totalMinor === null || totalMinor < 0) return err(400, "bad_total")
         const payer = body.payer_member_id ? qMember.get(String(body.payer_member_id)) : null
         if (body.payer_member_id && (!payer || payer.trip_token !== t.token)) return err(400, "bad_payer")
         const id = crypto.randomUUID()
@@ -121,8 +121,8 @@ export function routes(ctx: RouteCtx): Route[] {
           const entity = { type: "expense" as const, id: e.id, name: e.name }
           if (body.name !== undefined) db.run("UPDATE expenses SET name = ? WHERE id = ?", [String(body.name), e.id])
           if (body.total_minor !== undefined) {
-            const v = Number(body.total_minor)
-            if (!Number.isFinite(v) || v < 0) abort(err(400, "bad_total"))
+            const v = minorUnits(body.total_minor)
+            if (v === null || v < 0) abort(err(400, "bad_total"))
             db.run("UPDATE expenses SET total_minor = ? WHERE id = ?", [v, e.id])
           }
           if (body.payer_member_id !== undefined) {
@@ -358,7 +358,8 @@ export function routes(ctx: RouteCtx): Route[] {
         if (g instanceof Response) return g
         const { trip: t, me } = g
         const memberId = String(body.member_id ?? "")
-        const value = body.share_minor === null ? null : Number(body.share_minor)
+        const value = body.share_minor === null ? null : minorUnits(body.share_minor)
+        if (body.share_minor !== null && value === null) return err(400, "bad_amount")
         const mem = qMember.get(memberId)
         if (!mem || mem.trip_token !== t.token) return err(404, "member_not_found")
         const before =

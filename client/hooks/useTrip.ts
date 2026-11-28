@@ -55,12 +55,20 @@ export function useTrip(token: string) {
   useTripEvents([token], load)
 
   const actions = {
-    // Password form: "bad" → show wrong-password error; "ok" → unlock + reload.
-    unlock: async (password: string): Promise<"ok" | "bad"> => {
+    // Password form: "bad" → wrong-password error; "wait" → throttle message;
+    // "ok" → unlock + reload.
+    unlock: async (password: string): Promise<"ok" | "bad" | "wait"> => {
       const r = await api
-        .call("POST /api/trips/:trip/password", { trip: token, password }, { wrong_password: () => "bad" as const })
+        .call(
+          "POST /api/trips/:trip/password",
+          { trip: token, password },
+          {
+            wrong_password: () => "bad" as const,
+            too_many_passwords: () => "wait" as const,
+          }
+        )
         .catch(() => "bad" as const)
-      if (r === "bad") return "bad"
+      if (typeof r === "string") return r
       setNeedsPassword(false)
       void load()
       return "ok"
@@ -128,7 +136,7 @@ export interface TripModel {
   needsPassword: boolean
   load: () => Promise<void>
   actions: {
-    unlock: (password: string) => Promise<"ok" | "bad">
+    unlock: (password: string) => Promise<"ok" | "bad" | "wait">
     claim: (input: ClaimInput) => Promise<void>
     optOutFun: (memberId: string) => Promise<void>
     detailView: () => void

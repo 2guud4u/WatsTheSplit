@@ -16,6 +16,7 @@ export type ErrorCode =
   | "password_required"
   | "password_empty"
   | "wrong_password"
+  | "too_many_passwords"
   | "no_access"
   | "no_trip_access"
   | "not_signed_in"

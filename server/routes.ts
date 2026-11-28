@@ -18,6 +18,8 @@ export type RouteCtx = {
   err: (status: number, error: ErrorCode, extra?: object) => Response
   now: () => string
   baseUrl: string
+  /** Best-effort client address (CF header → requestIP → "unknown"). */
+  clientAddress: (req: Request) => string
   qMember: { get: (id: string) => Member | null }
   qTrip: { get: (t: string) => Trip | null }
   qJourney: { get: (t: string) => Journey | null }

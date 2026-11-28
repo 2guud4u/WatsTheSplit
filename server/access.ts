@@ -9,12 +9,36 @@ import type { Journey, Member, Session, Trip } from "./types.ts"
 const COOKIE = "wts_session"
 const now = () => new Date().toISOString()
 
+// Sessions used to have no expiry — a stolen token stayed valid forever.
+// 90 days is long enough for a per-device cookie to survive a trip, short
+// enough that a leaked token is not immortal. The cookie Max-Age and the
+// row's expires_at use the same window so the browser and the server agree.
+const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000
+const SESSION_MAX_AGE_S = Math.floor(SESSION_TTL_MS / 1000)
+const expiry = () => new Date(Date.now() + SESSION_TTL_MS).toISOString()
+
+// expires_at is compared in WHERE only — the returned session stays the
+// shape handlers expect (token, user_sub).
 const qSession = {
-  get: (t: string) => stmt<Session, [string]>("SELECT token, user_sub FROM sessions WHERE token = ?").get(t),
+  get: (t: string) =>
+    stmt<Session, [string, string]>("SELECT token, user_sub FROM sessions WHERE token = ? AND expires_at > ?").get(
+      t,
+      now()
+    ),
 }
 const qTrip = { get: (t: string) => stmt<Trip, [string]>("SELECT * FROM trips WHERE token = ?").get(t) }
 const qJourney = { get: (t: string) => stmt<Journey, [string]>("SELECT * FROM journeys WHERE token = ?").get(t) }
 const qMember = { get: (id: string) => stmt<Member, [string]>("SELECT * FROM members WHERE id = ?").get(id) }
+
+// Cookie builder shared by ensureSession and the sign-in rotation so the
+// flags live in exactly one place. `secure` is decided from BASE_URL at boot:
+// over plain http (localhost dev) the Secure flag would drop the cookie.
+let COOKIE_SECURE = false
+export function setCookieSecure(secure: boolean): void {
+  COOKIE_SECURE = secure
+}
+export const sessionCookie = (token: string): string =>
+  `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_S}${COOKIE_SECURE ? "; Secure" : ""}`
 
 /** Cookie session → session row, or a fresh anonymous session (+ cookie headers). */
 export function ensureSession(req: Request): { session: Session; headers: HeadersInit } {
@@ -23,14 +47,45 @@ export function ensureSession(req: Request): { session: Session; headers: Header
     const s = qSession.get(decodeURIComponent(m[1] ?? ""))
     if (s) return { session: s, headers: {} }
   }
+  // Opportunistic reap: expired rows are inert (qSession filters them out),
+  // but leaving them behind grows the table forever.
+  db.run("DELETE FROM sessions WHERE expires_at <= ?", [now()])
   const token = crypto.randomUUID()
-  db.run("INSERT INTO sessions (token, user_sub, created_at) VALUES (?, NULL, ?)", [token, now()])
+  db.run("INSERT INTO sessions (token, user_sub, created_at, expires_at) VALUES (?, NULL, ?, ?)", [
+    token,
+    now(),
+    expiry(),
+  ])
   return {
     session: { token, user_sub: null },
-    headers: {
-      "set-cookie": `${COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=31536000`,
-    },
+    headers: { "set-cookie": sessionCookie(token) },
   }
+}
+
+/**
+ * Mint a new session token and move every session-keyed row (claims, consents,
+ * journey grants, trip-creator markers) onto it. Call at privilege change —
+ * anonymous → signed-in — so a token an attacker could have planted before
+ * sign-in never becomes an authenticated session (session fixation, OWASP
+ * A07). Returns the new token; the caller sets the cookie on the response.
+ */
+export function rotateSession(old: Session, userSub: string | null): string {
+  const token = crypto.randomUUID()
+  db.run("INSERT INTO sessions (token, user_sub, created_at, expires_at) VALUES (?,?,?,?)", [
+    token,
+    userSub,
+    now(),
+    expiry(),
+  ])
+  db.run("UPDATE OR IGNORE claims SET session_token = ? WHERE session_token = ?", [token, old.token])
+  db.run("DELETE FROM claims WHERE session_token = ?", [old.token])
+  db.run("UPDATE OR IGNORE consents SET session_token = ? WHERE session_token = ?", [token, old.token])
+  db.run("DELETE FROM consents WHERE session_token = ?", [old.token])
+  db.run("UPDATE OR IGNORE journey_access SET session_token = ? WHERE session_token = ?", [token, old.token])
+  db.run("DELETE FROM journey_access WHERE session_token = ?", [old.token])
+  db.run("UPDATE trips SET created_by_token = ? WHERE created_by_token = ?", [token, old.token])
+  db.run("DELETE FROM sessions WHERE token = ?", [old.token])
+  return token
 }
 
 // ---------- access ----------

@@ -12,9 +12,11 @@ import {
   resolveJourney,
   resolveTrip,
   revokeConsents,
+  setCookieSecure,
   type TripAccess,
 } from "./access.ts"
 import { createAuth, type Mailer } from "./auth.ts"
+import { readBodyWithLimit } from "./body.ts"
 import { db, stmt } from "./db.ts"
 import { routes as authRoutes } from "./routes/auth.ts"
 import { routes as expenseRoutes } from "./routes/expenses.ts"
@@ -34,9 +36,34 @@ export type AppDeps = {
   dist: string
 }
 
+// Headers on every response: this app stores member financials behind a
+// session cookie, so clickjacking and MIME-sniffing both have to be closed on
+// the server, not by convention. The CSP allows exactly what the client
+// actually uses: the bundled module (self), QR data: images, React inline
+// style attributes, same-origin EventSource/SSE.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join("; ")
+
+// JSON bodies are plain mutations (no file uploads on this path); the 10 MB
+// photo route reads its own body after this cap, so a small limit here stops
+// unbounded memory use on cheap endpoints.
+const MAX_JSON_BYTES = 1024 * 1024
+
 export function createApp(deps: AppDeps) {
   const auth = createAuth({ mailer: deps.mailer, baseUrl: deps.baseUrl })
   const BASE_URL = deps.baseUrl.replace(/\/$/, "")
+  // Secure cookie whenever the app is served over https (prod via the tunnel);
+  // localhost dev over http would otherwise drop the session cookie.
+  setCookieSecure(BASE_URL.startsWith("https://"))
   const BASE_PATH = (deps.basePath ?? "").replace(/\/$/, "")
   const DIST = deps.dist
   const COOKIE = "wts_session"
@@ -131,11 +158,21 @@ export function createApp(deps: AppDeps) {
 
   type Body = Record<string, unknown>
 
+  // Bun.serve hands every fetch the same Server object; capture it so
+  // clientAddress can fall back to requestIP. Tests call handle(req) with no
+  // server → the fallback key "unknown".
+  let srv: { requestIP(request: Request): { address: string } | null } | undefined
+  // Behind a Cloudflare tunnel every TCP peer is the tunnel; the real client
+  // is only recoverable from the header CF injects.
+  const clientAddress = (req: Request): string =>
+    req.headers.get("cf-connecting-ip") ?? srv?.requestIP(req)?.address ?? "unknown"
+
   const ctx: RouteCtx = {
     json,
     err,
     now,
     baseUrl: BASE_URL,
+    clientAddress,
     qMember,
     qTrip,
     qJourney,
@@ -161,15 +198,32 @@ export function createApp(deps: AppDeps) {
   ]
 
   // ---------- server ----------
-  async function handle(req: Request): Promise<Response> {
+  // Security headers in one place. A route may set its own CSP (photos serve a
+  // stricter one); the app CSP only fills in when absent.
+  async function handle(
+    req: Request,
+    server?: { requestIP(request: Request): { address: string } | null }
+  ): Promise<Response> {
+    if (server) srv = server
+    const res = await route(req)
+    if (!res.headers.has("content-security-policy")) res.headers.set("content-security-policy", CSP)
+    res.headers.set("x-content-type-options", "nosniff")
+    res.headers.set("x-frame-options", "DENY")
+    res.headers.set("referrer-policy", "no-referrer")
+    return res
+  }
+
+  async function route(req: Request): Promise<Response> {
     if (req.method !== "GET" && !req.headers.get("x-wts")) {
       return err(403, "missing_header") // cheap CSRF guard for cookie auth
     }
 
     let body: Body = {}
     if (req.method !== "GET" && req.headers.get("content-type")?.includes("json")) {
+      const buf = await readBodyWithLimit(req, MAX_JSON_BYTES)
+      if (buf === null) return err(413, "too_large")
       try {
-        body = await req.json()
+        body = JSON.parse(new TextDecoder().decode(buf))
       } catch {
         return err(400, "bad_json")
       }

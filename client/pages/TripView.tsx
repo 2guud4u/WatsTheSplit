@@ -182,7 +182,9 @@ export default function TripView({
               id="pwgo"
               className="primary"
               onClick={async () => {
-                if ((await actions.unlock(password)) === "bad") setPwErr("Wrong password")
+                const r = await actions.unlock(password)
+                if (r === "bad") setPwErr("Wrong password")
+                else if (r === "wait") setPwErr("Too many tries — wait a bit before trying again")
               }}
             >
               Open

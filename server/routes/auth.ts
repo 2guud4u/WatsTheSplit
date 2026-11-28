@@ -1,5 +1,6 @@
 // Auth routes: config, me, email-code sign-in, signout, my-trips.
 
+import { rotateSession, sessionCookie } from "../access.ts"
 import { CURRENCIES } from "../currencies.ts"
 import { db, stmt } from "../db.ts"
 import { mutate } from "../mutate.ts"
@@ -102,9 +103,8 @@ export function routes(ctx: RouteCtx): Route[] {
         if (r === "code_expired") return err(400, "code_expired")
         if (r === "too_many_attempts") return err(429, "too_many_attempts")
         if (r === "wrong_code") return err(403, "wrong_code")
-        const linked = mutate(() => {
+        const result = mutate(() => {
           db.run("INSERT INTO users (email) VALUES (?) ON CONFLICT(email) DO NOTHING", [email])
-          db.run("UPDATE sessions SET user_sub = ? WHERE token = ?", [email, s.token])
           // Signing in locks the names this device already picked: each unlinked
           // claimed Member becomes a Linked Member, unless the account already has
           // a different Linked Member in that trip.
@@ -145,13 +145,24 @@ export function routes(ctx: RouteCtx): Route[] {
             }
           }
           if (pairs.length) db.run(`UPDATE users SET ${pairs.join(", ")} WHERE email = ?`, [...vals, email])
-          return db
+          const trips = db
             .query<{ trip_token: string }, [string]>("SELECT trip_token FROM claims WHERE session_token = ?")
             .all(s.token)
+          // Session rotation at the privilege boundary (anon → signed-in): the
+          // pre-auth token never becomes an authenticated session, so a planted
+          // cookie can't be fixed onto the victim's account (OWASP A07).
+          const newToken = rotateSession(s, email)
+          return { trips, newToken }
         })
-        if (linked instanceof Response) return linked
-        for (const { trip_token } of linked) notify.trip(trip_token)
-        return json({ ok: true })
+        if (result instanceof Response) return result
+        for (const { trip_token } of result.trips) notify.trip(trip_token)
+        // the rotated token rides out on this response's cookie
+        return new Response(JSON.stringify({ ok: true }), {
+          headers: {
+            "content-type": "application/json",
+            "set-cookie": sessionCookie(result.newToken),
+          },
+        })
       },
     ],
 

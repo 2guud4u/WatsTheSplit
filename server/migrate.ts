@@ -106,6 +106,16 @@ CREATE TABLE IF NOT EXISTS journey_history (
     db.exec(`UPDATE expense_participants SET paid = 1 WHERE expense_id IN (SELECT id FROM expenses WHERE paid_out = 1)`)
   }
 
+  // sessions gains expires_at (created at insert, 90-day TTL). Existing rows
+  // get a NULL-safe backfill: one TTL from now, so a legacy session is given
+  // a bounded life rather than either immortality or a hard cutoff.
+  if (!db.query("SELECT 1 FROM pragma_table_info('sessions') WHERE name='expires_at'").get()) {
+    db.exec("ALTER TABLE sessions ADD COLUMN expires_at TEXT")
+    db.exec(
+      `UPDATE sessions SET expires_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+90 days') WHERE expires_at IS NULL`
+    )
+  }
+
   // migrate: users table keyed by email instead of google_sub; sessions/members
   // .user_sub carries the email going forward. FK off so DROP TABLE isn't blocked
   // by references; each step drops its staging table first so a crash mid-migration
@@ -138,9 +148,10 @@ CREATE TABLE IF NOT EXISTS journey_history (
         CREATE TABLE sessions_new (
           token      TEXT PRIMARY KEY,
           user_sub   TEXT,
-          created_at TEXT NOT NULL
+          created_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL
         );
-        INSERT INTO sessions_new SELECT token, user_sub, created_at FROM sessions;
+        INSERT INTO sessions_new SELECT token, user_sub, created_at, expires_at FROM sessions;
         DROP TABLE sessions;
         ALTER TABLE sessions_new RENAME TO sessions;
       `)

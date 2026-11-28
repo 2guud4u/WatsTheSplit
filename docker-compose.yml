@@ -16,6 +16,7 @@ services:
       - PORT=8081
       - DB_PATH=/data/data.db
       - BASE_PATH=/watsthesplit
+      - WTS_DEMO=0
     volumes:
       # SQLite data.db lives on the host at ~/wts/data/data.db.
       - /home/jia/wts/data:/data
