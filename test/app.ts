@@ -1,6 +1,6 @@
 // In-process app tests: :memory: db + captured mailer. No process spawn,
 // no sleeps. Covers what smoke.ts can't reach: the email-code sign-in flow
-// (rate limit, wrong code, claim→Linked promotion) and BASE_PATH stripping.
+// (rate limit, wrong code, claim→Linked promotion) and the legacy-path redirect.
 
 import { createApp } from "../server/app.ts"
 import { captureMailer } from "../server/auth.ts"
@@ -17,10 +17,10 @@ const check = (name: string, cond: boolean, extra?: unknown) => {
 
 const DIST = new URL("../dist", import.meta.url).pathname
 
-function newApp(basePath = "") {
+function newApp() {
   openDb(":memory:")
   const { mailer, sent } = captureMailer()
-  const app = createApp({ mailer, baseUrl: "http://test", basePath, dist: DIST })
+  const app = createApp({ mailer, baseUrl: "http://test", dist: DIST })
   return { app, sent }
 }
 
@@ -72,7 +72,7 @@ class Dev {
 const codeOf = (text: string) => /code is ([A-Z0-9]{4})/.exec(text)?.[1] ?? ""
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 
-// ---- config + BASE_PATH ----
+// ---- config + legacy-path redirect ----
 {
   const { app } = newApp()
   const r = await app(new Request("http://test/api/config"))

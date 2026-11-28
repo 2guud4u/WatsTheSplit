@@ -20,7 +20,6 @@ const app = createApp({
     ? resendMailer(resendKey, process.env.EMAIL_FROM ?? "WatsTheSplit <onboarding@resend.dev>")
     : consoleMailer,
   baseUrl: BASE_URL,
-  basePath: process.env.BASE_PATH ?? "",
   dist: DIST,
 })
 

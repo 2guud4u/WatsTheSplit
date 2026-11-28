@@ -32,7 +32,6 @@ import type { ExpenseRow, Journey, Member, Session, Trip } from "./types.ts"
 export type AppDeps = {
   mailer: Mailer
   baseUrl: string
-  basePath?: string
   dist: string
 }
 
@@ -64,7 +63,6 @@ export function createApp(deps: AppDeps) {
   // Secure cookie whenever the app is served over https (prod via the tunnel);
   // localhost dev over http would otherwise drop the session cookie.
   setCookieSecure(BASE_URL.startsWith("https://"))
-  const BASE_PATH = (deps.basePath ?? "").replace(/\/$/, "")
   const DIST = deps.dist
   const COOKIE = "wts_session"
 

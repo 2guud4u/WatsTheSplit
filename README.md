@@ -17,7 +17,7 @@ bun run dev:server   # terminal 1
 bun run dev:client   # terminal 2 → http://localhost:5173
 ```
 
-Demo trip: a seeded trip with token `demo` and password `demo` (THB, settles in USD) — open `http://localhost:5173/#/t/demo?pw=demo`, or `https://jiathe.dev/watsthesplit/#/t/demo?pw=demo` on the public URL.
+Demo trip: a seeded trip with token `demo` and password `demo` (THB, settles in USD) — open `http://localhost:5173/#/t/demo?pw=demo`, or `https://watsthesplit.jiathe.dev/#/t/demo?pw=demo` on the public URL.
 
 ## Environment variables
 
@@ -72,6 +72,6 @@ server wts public on # start cloudflared (needs TUNNEL_TOKEN in ~/wts/.env)
 
 Layout: repo at `~/wts`, SQLite at `~/wts/data/data.db` (bind-mounted into the container), backups in `~/wts/data/backups/` (keeps 10). Ports: `127.0.0.1`, tailnet `100.127.5.96`, LAN `192.168.8.208` — all on `:8081`.
 
-Going public needs one-time Cloudflare steps: create a tunnel, add a public hostname pointing at `http://wts-server:8081`, paste `TUNNEL_TOKEN` into `~/wts/.env`, set `BASE_URL=https://<hostname>` in the same file, then `server wts public on`.
+Going public needs one-time Cloudflare steps: create a tunnel, add a public hostname pointing at `http://wts-server:8081`, add a Workers-route bypass (`<hostname>/*`, script = None) so the zone's catch-all `*.jiathe.dev/*` Worker route doesn't swallow it, paste `TUNNEL_TOKEN` into `~/wts/.env`, set `BASE_URL=https://<hostname>` in the same file, then `server wts public on`.
 
-Public URL: `https://jiathe.dev/watsthesplit` — client built with `VITE_BASE=/watsthesplit/` (`--build-arg` in `wts_build`), server strips `BASE_PATH` in `server/index.ts`. Tunnel: point the hostname/path at `http://wts-server:8081`.
+Public URL: `https://watsthesplit.jiathe.dev` — client built at root (`VITE_BASE=/`, the Dockerfile default), server serves at root. The old URL `https://jiathe.dev/watsthesplit` is a permanent redirect surface: the server answers anything under `/watsthesplit` with a JS page that forwards to `BASE_URL` keeping the hash (deep links with `?pw=` survive). Tunnel: both hostnames point at `http://wts-server:8081`.
