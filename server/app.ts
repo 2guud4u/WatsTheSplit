@@ -35,6 +35,21 @@ export type AppDeps = {
   dist: string
 }
 
+// Old public path (https://jiathe.dev/watsthesplit) — every request under it
+// gets the moved page. Hash routes carry the trip token and password, so the
+// redirect must run in JS: a 301 would drop the fragment and land deep links
+// at the home page.
+const LEGACY_PREFIX = "/watsthesplit"
+
+/** Tiny page that JS-forwards to `dest`, carrying the URL fragment over. */
+function movedPage(dest: string): string {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>WatsTheSplit has moved</title></head><body><p>WatsTheSplit moved to <a id="l" href="${escapeHtml(dest)}">a new address</a>.</p><script>location.replace(${JSON.stringify(dest)} + location.hash)</script></body></html>`
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+}
+
 // Headers on every response: this app stores member financials behind a
 // session cookie, so clickjacking and MIME-sniffing both have to be closed on
 // the server, not by convention. The CSP allows exactly what the client
@@ -228,11 +243,20 @@ export function createApp(deps: AppDeps) {
     }
 
     const url = new URL(req.url)
-    let path = url.pathname
-    if (BASE_PATH) {
-      if (path === BASE_PATH) path = "/"
-      else if (path.startsWith(BASE_PATH + "/")) path = path.slice(BASE_PATH.length)
-      else return err(404, "not_found")
+    const path = url.pathname
+    // The old public path is a pure redirect surface: a JS page, because the
+    // app is hash-routed and only the browser can carry the fragment (#/t/…?pw=…)
+    // across hostnames. Runs before dispatch and before the SPA fallback.
+    if (path === LEGACY_PREFIX || path.startsWith(LEGACY_PREFIX + "/")) {
+      const dest = BASE_URL + (path === LEGACY_PREFIX ? "/" : path.slice(LEGACY_PREFIX.length)) + url.search
+      return new Response(movedPage(dest), {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          // inline redirect script is this page's only content
+          "content-security-policy":
+            "default-src 'none'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        },
+      })
     }
     const isApi = path.startsWith("/api/")
     // Session resolved once: handlers receive `s`; the cookie rides out on any response.

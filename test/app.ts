@@ -81,11 +81,20 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   check("config baseUrl", cfg.baseUrl === "http://test")
 }
 {
-  const { app } = newApp("/watsthesplit")
-  const r = await app(new Request("http://test/watsthesplit/api/config"))
-  check("BASE_PATH route served", r.status === 200)
-  const r2 = await app(new Request("http://test/api/config"))
-  check("unprefixed path 404s under BASE_PATH", r2.status === 404)
+  const { app } = newApp()
+  const r = await app(new Request("http://test/watsthesplit"))
+  const html = await r.text()
+  check("legacy prefix serves redirect page", r.status === 200 && html.includes("location.replace"))
+  check("redirect targets baseUrl root", html.includes(JSON.stringify("http://test/")))
+  const r2 = await app(new Request("http://test/watsthesplit/api/config"))
+  const html2 = await r2.text()
+  check(
+    "legacy prefix shadows even API paths",
+    r2.status === 200 && !html2.includes('"baseUrl"') && html2.includes("location.replace")
+  )
+  const r3 = await app(new Request("http://test/watsthesplit/anything?x=1"))
+  const html3 = await r3.text()
+  check("redirect keeps path tail and query", html3.includes(JSON.stringify("http://test/anything?x=1")))
 }
 
 // ---- CSRF ----
