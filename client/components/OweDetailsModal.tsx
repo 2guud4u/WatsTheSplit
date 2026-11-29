@@ -6,14 +6,17 @@ import { decimals, fmt, fmtUnits } from "../utils/format.ts"
 // entries (one per expense — share -> converted amount, optionally the rate
 // calculation — and one per settlement), plus a net line. Names are resolved
 // through `labelFor` so the caller can look them up in whatever member list it
-// has (one trip's, or across several trips). `tabs` (one per trip, on the
-// journey page) lets the caller switch which trip's entries are shown;
-// switching tabs resets the rate toggle.
+// has (one trip's, or across several trips). `hrefFor` turns an expense entry
+// into that Expense page's hash route (trip- or journey-scoped, depending on
+// the caller); entries it returns null for stay plain text. `tabs` (one per
+// trip, on the journey page) lets the caller switch which trip's entries are
+// shown; switching tabs resets the rate toggle.
 export function OweDetailsModal({
   title,
   currency,
   entries,
   labelFor,
+  hrefFor,
   showRate,
   onShowRate,
   footer,
@@ -26,6 +29,7 @@ export function OweDetailsModal({
   currency: string
   entries: SignedBalanceLogEntry[]
   labelFor: (en: SignedBalanceLogEntry) => string
+  hrefFor?: (en: SignedBalanceLogEntry) => string | null
   showRate: boolean
   onShowRate: () => void
   footer: React.ReactNode
@@ -74,10 +78,11 @@ export function OweDetailsModal({
                       : `${fmt(en.share_minor ?? 0, en.currency ?? "USD")} → `
                     : ""
                 const amtText = en.kind === "expense" ? `${prefix}${result}` : result
+                const href = en.kind === "expense" && en.expense_id ? (hrefFor?.(en) ?? null) : null
                 return (
                   <>
                     <span>
-                      {signChar} {labelFor(en)}
+                      {signChar} {href ? <a href={href}>{labelFor(en)}</a> : labelFor(en)}
                     </span>
                     <span className="amt muted">{amtText}</span>
                   </>

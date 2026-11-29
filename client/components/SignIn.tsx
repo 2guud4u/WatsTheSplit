@@ -47,7 +47,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
 
   if (!sent) {
     return (
-      <div className={compact ? "" : "card"}>
+      <div>
         <div className="inline-row">
           <input
             className="full-width"

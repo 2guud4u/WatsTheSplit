@@ -1,4 +1,5 @@
-import React, { useState } from "react"
+import type React from "react"
+import { useState } from "react"
 import { showSnack } from "./Snack.tsx"
 
 // The "How to pay you?" form: three optional slots (phone, Venmo, Cash App).
@@ -13,11 +14,14 @@ export function PaymentForm({
   onSaved,
   onSave,
   saveLabel = "Save",
+  extraAction,
 }: {
   initial?: PaymentValues | null
   onSaved?: () => void
   onSave: (p: PaymentValues) => Promise<void>
   saveLabel?: string
+  /** optional sibling rendered beside the Save button, same flush (e.g. "Skip") */
+  extraAction?: React.ReactNode
 }) {
   const [phone, setPhone] = useState(initial?.phone ?? "")
   const [venmo, setVenmo] = useState(initial?.venmo ?? "")
@@ -66,7 +70,8 @@ export function PaymentForm({
           onChange={(e) => setCashApp(e.target.value)}
         />
       </div>
-      <div className="inline-row">
+      <div className="modal-btns">
+        {extraAction}
         <button className="primary" disabled={busy} onClick={save}>
           {busy ? "…" : saveLabel}
         </button>
@@ -95,12 +100,16 @@ export function PaymentPromptModal({
         <p className="muted">
           Others in the trip use this to send you their balance. Leave blank to skip — you can add it later in Settings.
         </p>
-        <PaymentForm initial={initial} onSaved={onSaved} onSave={onSave} />
-        <div className="inline-row" style={{ marginTop: 12 }}>
-          <button className="link" onClick={onClose}>
-            Skip
-          </button>
-        </div>
+        <PaymentForm
+          initial={initial}
+          onSaved={onSaved}
+          onSave={onSave}
+          extraAction={
+            <button className="link" onClick={onClose}>
+              Skip
+            </button>
+          }
+        />
       </div>
     </div>
   )

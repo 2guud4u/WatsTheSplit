@@ -3,7 +3,7 @@ import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
 import { PageHead } from "../components/PageHead.tsx"
 import { useExpense } from "../hooks/useExpense.ts"
 import type { ExpenseView as ExpenseData } from "../services/api.ts"
-import { api } from "../services/api.ts"
+import { api, describeError, isApiError } from "../services/api.ts"
 import { CATEGORIES, CURRENCY_COUNTRIES, decimals, fmt, toMinor } from "../utils/format.ts"
 
 const COLORS = ["#b56a4c", "#7a9b6d", "#c9a25e", "#8f7fae", "#b07575", "#7d9aa8", "#c9b458", "#a08a6e"]
@@ -85,9 +85,12 @@ export default function ExpenseView({
   expenseId: string
   journeyToken?: string
 }) {
-  const { data, load, actions } = useExpense(token, expenseId, journeyToken ?? null)
+  const { data, load, loadError, actions } = useExpense(token, expenseId, journeyToken ?? null)
   const [itemDraft, setItemDraft] = useState({ name: "", price: "", sharers: [] as string[] })
   const [journeyName, setJourneyName] = useState("")
+  const [journeyOpening, setJourneyOpening] = useState(false)
+  const [journeyOpened, setJourneyOpened] = useState(false)
+  const [journeyOpenError, setJourneyOpenError] = useState("")
 
   // When opened from a journey, the back link points to the journey — fetch its
   // name for the label (the expense payload only carries the trip, not the
@@ -102,10 +105,48 @@ export default function ExpenseView({
 
   const backHash = journeyToken ? `#/j/${journeyToken}` : `#/t/${token}`
 
-  if (!data) return <p className="muted">Loading…</p>
+  const back = { href: backHash, label: journeyToken ? journeyName || "journey" : (data?.trip.name ?? "trip") }
+
+  if (!data) {
+    if (!loadError) return <p className="muted">Loading…</p>
+    const canOpenReadOnly = journeyToken && !journeyOpened && isApiError(loadError, "password_required")
+    return (
+      <>
+        <PageHead title="Expense" back={back} />
+        <div className="card">
+          <p>
+            {canOpenReadOnly
+              ? "Open the Journey for read-only access to this expense and the other Trips in it."
+              : describeError(loadError)}
+          </p>
+          {canOpenReadOnly && (
+            <button
+              className="primary"
+              disabled={journeyOpening}
+              onClick={async () => {
+                setJourneyOpening(true)
+                setJourneyOpenError("")
+                try {
+                  await api.call("POST /api/journeys/:journey/join", { journey: journeyToken })
+                  setJourneyOpened(true)
+                  await load()
+                } catch (error) {
+                  setJourneyOpenError(describeError(error))
+                } finally {
+                  setJourneyOpening(false)
+                }
+              }}
+            >
+              {journeyOpening ? "Opening…" : "Open expense read-only"}
+            </button>
+          )}
+          {journeyOpenError && <p role="alert">{journeyOpenError}</p>}
+        </div>
+      </>
+    )
+  }
   const e = data.expense
   const t = data.trip
-  const back = journeyToken ? { href: backHash, label: journeyName || "journey" } : { href: backHash, label: t.name }
   const dec = decimals(e.currency)
   const partIds = new Set((e.participants ?? []).map((p) => p.member_id))
   const readOnly = data.access === "view"

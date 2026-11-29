@@ -304,6 +304,11 @@ details.card > .card-body {
 .modal-wide .inline-row > .field {
   flex: 1 1 140px;
 }
+/* rows ending in an action button: keep the button flush right even when the
+   input wraps onto its own line — every settings-modal button is right-flush */
+.inline-row.end {
+  justify-content: flex-end;
+}
 
 .list-row {
   display: flex;

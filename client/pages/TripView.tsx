@@ -85,6 +85,7 @@ function Owe({
           title={`${m?.name ?? "?"} · ${fmtUnits(p.amount, data.trip.settle_currency)}`}
           currency={data.trip.settle_currency}
           entries={entries}
+          hrefFor={(en) => `#/t/${data.trip.token}/e/${en.expense_id}`}
           labelFor={(en) =>
             en.kind === "settlement"
               ? `${memberName(data.members, en.sign > 0 ? p.from : p.to)} paid ${memberName(data.members, en.sign > 0 ? p.to : p.from)}`

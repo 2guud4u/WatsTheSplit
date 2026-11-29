@@ -184,6 +184,8 @@ export type BalancePair = { from: string; to: string; amount: number }
 export type BalanceLogEntry = {
   kind: "expense" | "settlement"
   label: string
+  // present on expense entries so the client can link to the Expense page
+  expense_id?: string
   share_minor?: number
   currency?: string
   rate?: number | null

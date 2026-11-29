@@ -4,21 +4,24 @@ import { api } from "../services/api.ts"
 import { useTripEvents } from "./useTripEvents.ts"
 
 // Expense screen model: fetches the ExpenseView, live-reloads off the trip's
-// event stream, and wraps every mutation the view can trigger. A failed fetch
-// means the expense is gone — the model bounces back to the trip, same as the
-// old view did. When the expense is opened from a journey (journeyToken set),
-// the fallback bounces back to that journey instead.
+// event stream, and wraps every mutation the view can trigger.
 export function useExpense(token: string, expenseId: string, journeyToken: string | null = null) {
   const [data, setData] = useState<ExpenseView | null>(null)
-  const fallbackHash = journeyToken ? `#/j/${journeyToken}` : `#/t/${token}`
+  const [loadError, setLoadError] = useState<unknown>(null)
 
   const load = useCallback(async () => {
     try {
       setData(await api.call("GET /api/expenses/:expense", { expense: expenseId }))
-    } catch {
-      location.hash = fallbackHash
+      setLoadError(null)
+    } catch (error) {
+      if (!journeyToken) {
+        location.hash = `#/t/${token}`
+        return
+      }
+      setData(null)
+      setLoadError(error)
     }
-  }, [expenseId, fallbackHash])
+  }, [expenseId, journeyToken, token])
 
   useEffect(() => {
     void load()
@@ -71,7 +74,7 @@ export function useExpense(token: string, expenseId: string, journeyToken: strin
     destroy: () => api.call("DELETE /api/expenses/:expense", { expense: id }),
   }
 
-  return { data, load, actions }
+  return { data, load, loadError, actions }
 }
 
 export interface ExpenseModel {

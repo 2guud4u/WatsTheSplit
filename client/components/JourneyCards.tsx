@@ -167,11 +167,13 @@ export function DetailModal({
   transfer,
   currency,
   members,
+  journeyToken,
   onClose,
 }: {
   transfer: Transfer
   currency: string
   members: { token: string; members: { id: string; name: string }[] }[]
+  journeyToken: string
   onClose: () => void
 }) {
   const { from, to, parts } = transfer
@@ -192,6 +194,7 @@ export function DetailModal({
       title={`${from} · ${fmtUnits(transfer.amount, currency)}`}
       currency={currency}
       entries={entries}
+      hrefFor={(en) => (activePart ? `#/j/${journeyToken}/t/${activePart.trip_token}/e/${en.expense_id}` : null)}
       labelFor={(en) =>
         en.kind === "settlement"
           ? `${nameOf(en.sign > 0 ? (activePart?.from_member ?? "") : (activePart?.to_member ?? ""))} paid ${nameOf(en.sign > 0 ? (activePart?.to_member ?? "") : (activePart?.from_member ?? ""))}`
@@ -464,7 +467,7 @@ export function JourneySettings({
       </div>
       <div className="field">
         <label className="field-label error">Danger zone</label>
-        <div className="inline-row">
+        <div className="inline-row end">
           <input
             className="full-width"
             value={delName}

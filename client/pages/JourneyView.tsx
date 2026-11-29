@@ -333,7 +333,13 @@ export default function JourneyView({
                 />
               )}
               {detail && (
-                <DetailModal transfer={detail} currency={cur} members={data.trips} onClose={() => setDetail(null)} />
+                <DetailModal
+                  transfer={detail}
+                  currency={cur}
+                  members={data.trips}
+                  journeyToken={token}
+                  onClose={() => setDetail(null)}
+                />
               )}
             </div>
           )

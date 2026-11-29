@@ -191,6 +191,7 @@ export function tripBalances(rows: TripRows) {
     {
       kind: "expense" | "settlement"
       label: string
+      expense_id?: string
       share_minor?: number
       currency?: string
       rate?: number | null
@@ -213,6 +214,7 @@ export function tripBalances(rows: TripRows) {
       logArr.push({
         kind: "expense",
         label: e.name,
+        expense_id: e.id,
         share_minor: s.minor,
         currency: e.currency,
         rate,

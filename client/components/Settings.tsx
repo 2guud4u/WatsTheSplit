@@ -26,15 +26,17 @@ function SettingsDates({
     <div>
       <RangePicker value={range} onChange={setRange} onCommit={save} />
       {(range?.from || range?.to) && (
-        <button
-          className="link"
-          onClick={async () => {
-            setRange(undefined)
-            await save(undefined)
-          }}
-        >
-          Clear dates
-        </button>
+        <div className="modal-btns">
+          <button
+            className="link"
+            onClick={async () => {
+              setRange(undefined)
+              await save(undefined)
+            }}
+          >
+            Clear dates
+          </button>
+        </div>
       )}
     </div>
   )
@@ -188,7 +190,7 @@ export function Settings({
 
       <div className="field">
         <label className="field-label">Trip password</label>
-        <div className="inline-row">
+        <div className="inline-row end">
           <input
             type="password"
             className="full-width"
@@ -238,7 +240,7 @@ export function Settings({
             </span>
           </div>
         ))}
-        <div className="inline-row">
+        <div className="inline-row end">
           <input
             className="full-width"
             value={newMember}
@@ -268,7 +270,7 @@ export function Settings({
 
       <div className="field">
         <label className="field-label error">Danger zone</label>
-        <div className="inline-row">
+        <div className="inline-row end">
           <input
             className="full-width"
             value={delName}
