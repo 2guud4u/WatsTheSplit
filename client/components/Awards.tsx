@@ -409,9 +409,8 @@ function SpendRow({
 
 const awardSlideTitles = ["And the award goes to…", "Make room on the shelf", "One last trophy"]
 
-function recapCards({ personal, review, awards }: FunBoard): RecapCard[] {
+function recapCards({ personal, review, recap_award: featured }: FunBoard): RecapCard[] {
   const cards: RecapCard[] = []
-  const featured = awards[0]
   const groupAward = featured ? { title: "Cue the applause", content: <AwardCard award={featured} /> } : null
   const groupHighlight =
     review && (review.biggest || review.biggestDay)

@@ -97,9 +97,14 @@ export type WrappedPersonal = WrappedBreakdown & {
   count: number
   category: { name: string; amount: string } | null
   day: { date: string; total: string } | null
-  awards: Award[]
+  awards: Award[] // personal recap highlights; titles absent from the page come first
 }
-export type FunBoard = { awards: Award[]; review?: TripReview; personal?: WrappedPersonal }
+export type FunBoard = {
+  awards: Award[]
+  review?: TripReview
+  personal?: WrappedPersonal
+  recap_award?: Award // group recap highlight when there are no personal awards
+}
 
 // "Trip in Review": the Wrapped stats layer, in settle-currency units.
 export type TripReview = WrappedBreakdown & {

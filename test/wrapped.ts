@@ -142,15 +142,6 @@ const expense = (
     "A Member with no Shares receives no personal highlights",
     funBoard(emptyTrip, "empty-member").personal === undefined
   )
-  const unique = funBoard(second, "alex2")
-  const earned = unique.awards.filter((a) => a.members.includes("Alex"))
-  check(
-    "Personal highlights include every earned board award in order, and no other awards",
-    earned.length > 1 &&
-      unique.personal?.awards.length === earned.length &&
-      unique.personal.awards.every((award, index) => award === earned[index])
-  )
-
   const jr: JourneyRows = {
     journey: { token: "journey", name: "Journey", created_at: first.trip.created_at, settle_currency: "USD" },
     trips: [first, second],
@@ -229,6 +220,44 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
   )
   check("Selected awards are shown strongest first", money !== undefined && awards[0] === money)
   check("Settlements alone do not earn Clean Sweep", !awards.some((a) => a.title === "Clean Sweep"))
+}
+
+{
+  const rows = wrappedTrip("recap-spotlights", [
+    ["a", "A"],
+    ["b", "B"],
+    ["c", "C"],
+    ["d", "D"],
+  ])
+  for (let i = 0; i < 4; i++) {
+    settle(rows, "a", "b", 2500)
+    settle(rows, "b", "a", 2500)
+  }
+  settle(rows, "c", "d", 9900)
+  settle(rows, "d", "c", 9900)
+  const jr = journey([rows])
+  for (const [withViewer, withoutViewer] of [
+    [funBoard(rows, "a"), funBoard(rows)],
+    [journeyBoard(jr, ["a"]), journeyBoard(jr)],
+  ] as const) {
+    const page = withViewer.awards.find((a) => a.title === "Transactional Couple")
+    const personalAwards = withViewer.personal?.awards ?? []
+    const personal = personalAwards[0]
+    const featured = withoutViewer.recap_award
+    check("The page still chooses the reciprocal pair that covers more people", pairNames(page?.members) === "C/D")
+    check(
+      "Personal recap can spotlight the viewer's own award even when the page credits someone else",
+      personal?.title === "Transactional Couple" && pairNames(personal.members) === "A/B"
+    )
+    check(
+      "With no new titles, the personal recap keeps both qualifying awards",
+      personalAwards.map((award) => award.title).join("/") === "Transactional Couple/Money Couple"
+    )
+    check(
+      "Group recap can spotlight the strongest award even when the page doesn't select it",
+      featured?.title === "Transactional Couple" && pairNames(featured.members) === "A/B"
+    )
+  }
 }
 
 {
@@ -372,12 +401,30 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
       date
     )
   })
-  for (const { awards } of [funBoard(rows), journeyBoard(journey([rows]))]) {
+  for (const { awards, personal } of [funBoard(rows, "a"), journeyBoard(journey([rows]), ["a"])]) {
     check(
       "A busy board shows at most seven cards and fills them with distinct titles",
       awards.length === 7 && new Set(awards.map((a) => a.title)).size === 7
     )
+    const pageTitles = new Set(awards.map((award) => award.title))
+    const recapTitles = new Set(personal?.awards.map((award) => award.title))
+    check(
+      "A personal recap with enough choices shows three distinct titles not on the page",
+      recapTitles.size === 3 && [...recapTitles].every((title) => !pageTitles.has(title))
+    )
   }
+}
+
+{
+  const rows = wrappedTrip("recap-fallback", [["a", "A"]])
+  expense(rows, "breakfast", "a", [["a", 100]], "Food", date)
+  expense(rows, "dinner", "a", [["a", 100]], "Food", date)
+  const { awards, personal } = funBoard(rows, "a")
+  const pageTitles = new Set(awards.map((award) => award.title))
+  check(
+    "When only two recap titles are new, a page award fills the third slot",
+    personal?.awards.map((award) => pageTitles.has(award.title)).join("/") === "false/false/true"
+  )
 }
 
 {

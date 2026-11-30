@@ -1,5 +1,5 @@
 import type { Award, BalancePair, FunBoard, Transfer } from "../shared/wire.ts"
-import { selectAwards } from "./awardSelection.ts"
+import { type AwardCandidate, selectAwards, selectRecapAwards } from "./awardSelection.ts"
 import { buildAwards } from "./awards.ts"
 import { decimals } from "./currencies.ts"
 import { type JourneyRows, journeyBalance, journeyPeople, type TripRows, tripBalances } from "./ledger.ts"
@@ -17,27 +17,30 @@ function board(
 ): FunBoard {
   const precision = decimals(currency)
   const format = (units: number) => `${units.toFixed(precision)} ${currency}`
-  const selected = selectAwards(buildAwards(st, format, 10 ** precision, outgoing, hasOpenBalances, journey))
-  const awards: Award[] = []
-  const earned: Award[] = []
-  for (const { rule, key, value, members } of selected) {
+  const candidates = buildAwards(st, format, 10 ** precision, outgoing, hasOpenBalances, journey)
+  const page = selectAwards(candidates)
+  const toAward = ({ rule, key, value, members }: AwardCandidate): Award => {
     const labels: string[] = []
     for (const key of members) {
       const person = st.people.get(key)
       if (person) labels.push(person.name)
     }
-    const award = {
+    return {
       emoji: rule.emoji,
       title: typeof rule.title === "string" ? rule.title : rule.title(key),
       members: labels,
       detail: rule.detail(value, key),
     }
-    awards.push(award)
-    if (viewerKey !== null && members.includes(viewerKey)) earned.push(award)
   }
   const viewer = viewerKey === null ? undefined : st.people.get(viewerKey)
-  const personal = viewer && personalReview(viewer, format, earned)
-  return { awards, review: review(st, format), ...(personal ? { personal } : {}) }
+  const recap = selectRecapAwards(candidates, page, viewerKey)
+  const personal = viewer && personalReview(viewer, format, recap.personal.map(toAward))
+  return {
+    awards: page.map(toAward),
+    review: review(st, format),
+    ...(personal ? { personal } : {}),
+    ...(recap.group ? { recap_award: toAward(recap.group) } : {}),
+  }
 }
 
 /** Build the Trip recap using the same Balances as the Trip view. */

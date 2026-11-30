@@ -58,6 +58,40 @@ const MAX_TRANSITIONS = 100_000
 const awardOrder = (a: AwardCandidate, b: AwardCandidate) =>
   b.strength - a.strength || byKey(a.rule.id, b.rule.id) || byKey(a.key, b.key)
 
+const PERSONAL_AWARD_LIMIT = 3
+
+/** Prefer personal titles absent from the page, then fill any remaining slots by strength. */
+export function selectRecapAwards(
+  awards: readonly AwardCandidate[],
+  page: readonly AwardCandidate[],
+  viewerKey: string | null
+) {
+  const pageRules = new Set<string>()
+  if (viewerKey !== null) for (const award of page) pageRules.add(award.rule.id)
+  const personalOrder = (a: AwardCandidate, b: AwardCandidate) =>
+    Number(pageRules.has(a.rule.id)) - Number(pageRules.has(b.rule.id)) || awardOrder(a, b)
+  const personal: AwardCandidate[] = []
+  let group: AwardCandidate | undefined
+  for (const award of awards) {
+    if (viewerKey === null || !award.members.includes(viewerKey)) {
+      if (personal.length === 0 && (!group || awardOrder(award, group) < 0)) group = award
+      continue
+    }
+    let slot = personal.findIndex((other) => other.rule.id === award.rule.id)
+    if (slot < 0) slot = Math.min(personal.length, PERSONAL_AWARD_LIMIT - 1)
+    const replaced = personal[slot]
+    if (replaced && personalOrder(award, replaced) >= 0) continue
+    // Move the new candidate up from the replaced title or the last slot.
+    while (slot > 0) {
+      const previous = personal[slot - 1]
+      if (!previous || personalOrder(award, previous) >= 0) break
+      personal[slot--] = previous
+    }
+    personal[slot] = award
+  }
+  return { personal, group: personal.length === 0 ? group : undefined }
+}
+
 type Option = { award: AwardCandidate; mask: bigint; size: number }
 type Slate = {
   mask: bigint
