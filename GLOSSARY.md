@@ -140,11 +140,14 @@ _Avoid_: Overdue notice, delinquency report
 ## Wrapped
 
 **Trip Wrapped**:
-A Trip's end-of-trip recap: silly awards (🎁) plus a stats review, computed from its Expenses, Shares, and Settlements. Enabling it requires an end date on the Trip — the recap unlocks at the end of that day. With Wrapped enabled, the person who created an Expense is prompted to pick a category for it (they can skip). A Journey has a Journey Wrapped, merged across its member Trips and unlocked at the last member Trip's end date.
+A Trip's end-of-trip recap of spending and awards, drawn from its Expenses, Shares, and Settlements. Enabling it requires an end date; it unlocks at the end of that day.
 _Avoid_: Fun board, leaderboard
 
+**Journey Wrapped**:
+A Journey's recap of spending and awards across its Trips, available once the last Trip ends.
+
 **Trip in Review**:
-The swipeable card-story presentation of a Trip Wrapped: one stat or award per card, opened from the 🎁 prompt or replayed from the Wrapped tab.
+The optional tap-through highlights of Trip Wrapped or Journey Wrapped. It centers on the viewer's own Shares, payments, and standout moments when they can be attributed to a single Member or Person, and on group highlights otherwise.
 _Avoid_: Story, carousel
 
 ## Interface

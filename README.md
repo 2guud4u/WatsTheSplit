@@ -48,6 +48,7 @@ Email deliverability notes: `docs/research/email-sign-in.md`.
 - **Locked rate** — stored per expense at creation (rate, provider timestamp); re-fetched only if the currency changes.
 - **Balances** — pairwise nets in settlement currency; settlements recorded in settlement currency.
 - **Live updates** — Server-Sent Events per trip.
+- **Wrapped** — After a Trip or Journey ends, its Wrapped tab shows spending highlights, awards, and a detailed breakdown. **Play recap** opens a tap-through reel with personal highlights and up to three earned awards when the viewer can be matched to one Member or Person; otherwise it shows group highlights. Tap the card to advance or its left edge to go back. The **Award privacy** panel lets you opt out of awards or dismiss the panel without opting out.
 - **History** — The History tab shows Expense and Settlement changes for a Trip, or changes to the Journey itself. It loads when opened and shows new changes without a refresh.
 - **Trip password** — required at creation. The invite link carries it in the URL fragment (`#/t/<token>?pw=…`), so the link unlocks the trip seamlessly; a bare link (no `?pw=`) still prompts. Changing it re-prompts every device except signed-in members. Stored in plaintext alongside the hash so the invite URL can embed it — consistent with link = access.
 

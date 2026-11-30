@@ -94,3 +94,23 @@ Render: extend `Awards.tsx` to take `{ review }` — a stat card + category bars
 | `server/wrapped.ts`              | `collectStats` adds `daily` bucket; `funBoard`/`journeyBoard` emit `review` |
 | `client/ui/Awards.tsx`           | render review section above awards                                          |
 | `test/app.ts` or `test/smoke.ts` | pin `review` presence + one stat (e.g. totalSpend)                          |
+
+## Follow-up: make the tap-through recap personal
+
+[Spotify’s 2025 Wrapped walkthrough](https://newsroom.spotify.com/2025-12-03/2025-wrapped-user-experience/)
+distinguishes familiar personal totals, ranked favorites, memorable days, and playful
+identity reveals. It also lets listeners revisit specific moments without restarting.
+[Spotify’s methodology](https://newsroom.spotify.com/2025-12-05/wrapped-methodology-explained/)
+explains why the metrics differ between stories and which listening data is excluded.
+The useful pattern for Wrapped here is a specific fact about **you** per card, with
+clear labels and no filler card when the underlying data is absent.
+
+The current WatsTheSplit implementation has per-Member and per-Person totals in
+`server/stats.ts`, but `TripReview` exposes those rows by display name only. Resolve
+personal cards by stable Member ID or existing Journey Person identity, never by
+name. For an unclaimed viewer, an ambiguous Journey identity, or a viewer excluded
+from Wrapped, show group highlights without personal cards. Useful first cards:
+total of your Shares, number of Expenses you split, and amount you paid as Payer
+(which is separate from your Shares and is not a Balance). More distinctive cards
+like your top category or biggest day need their own correctly scoped stats; don't
+substitute the group's category or day and call it yours.

@@ -87,12 +87,21 @@ export type MemberSuggestions = { suggestions: string[] }
 // ---------- trip view ----------
 
 export type Award = { emoji: string; title: string; members: string[]; detail: string }
-export type FunBoard = { awards: Award[]; review?: TripReview }
+export type WrappedPersonal = {
+  share: string | null
+  paid: string | null
+  count: number
+  category: { name: string; amount: string } | null
+  day: { date: string; total: string } | null
+  awards: Award[]
+}
+export type FunBoard = { awards: Award[]; review?: TripReview; personal?: WrappedPersonal }
 
 // "Trip in Review": the Wrapped stats layer, in settle-currency units.
 export type TripReview = {
   total: string // formatted total spend
   expenseCount: number
+  missingRateCount: number // expenses excluded because their locked rate is unavailable
   currencies: string[] // every currency expenses were recorded in
   biggest: { name: string; total: string } | null // biggest single expense
   biggestDay: { date: string; total: string } | null // highest-spend day

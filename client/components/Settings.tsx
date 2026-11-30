@@ -130,7 +130,7 @@ export function Settings({
                   }
                 }}
               />
-              Show the Trip Wrapped tab with silly awards
+              Show spending highlights and awards after the Trip ends
             </label>
             {funErr && (
               <p className="error" style={{ margin: "6px 0 0" }}>

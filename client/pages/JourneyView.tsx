@@ -1,12 +1,10 @@
 import React, { useState } from "react"
 import { Awards } from "../components/Awards.tsx"
 import { PickChip, SelfChip } from "../components/Chips.tsx"
-import { FunNotice } from "../components/FunNotice.tsx"
 import { HistoryCard } from "../components/HistoryCard.tsx"
 import { DetailModal, JourneySettings, MarkPaidModal, TripsTab } from "../components/JourneyCards.tsx"
 import { OweCard } from "../components/OweCard.tsx"
 import { PageHead, Tabs } from "../components/PageHead.tsx"
-import { GiftPrompt, markGiftSeen, Review, wantsGift } from "../components/Review.tsx"
 import { ShareLink } from "../components/ShareLink.tsx"
 import { SignInButton } from "../components/SignIn.tsx"
 import { useJourney } from "../hooks/useJourney.ts"
@@ -39,7 +37,6 @@ export default function JourneyView({
   const [expandedTrips, setExpandedTrips] = useState<Set<string>>(new Set())
   const [showInvite, setShowInvite] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [showReview, setShowReview] = useState(false)
   const [pendingClaim, setPendingClaim] = useState<{
     t: JTrip
     input: { member_id: string } | { name: string }
@@ -52,12 +49,12 @@ export default function JourneyView({
   const [newNameFor, setNewNameFor] = useState<JTrip | null>(null)
   const [newNameDraft, setNewNameDraft] = useState("")
 
-  // Trip Wrapped unlocks at trip end — or 5 days after creation when no end date is set.
+  // Journey Wrapped unlocks after every member Trip has ended.
   const wrappedLive = data
     ? !!(data.journey.fun_leaderboard && data.wrapped_at && Date.now() >= Date.parse(data.wrapped_at))
     : false
-  const { tab, setTab } = useTabMemory<"trips" | "owed" | "youowe" | "people" | "fun" | "history">(
-    token,
+  const { tab, setTab, wrappedUnread } = useTabMemory<"trips" | "owed" | "youowe" | "people" | "fun" | "history">(
+    `j:${token}`,
     ["trips", "owed", "youowe", "people", "fun", "history"],
     "trips",
     wrappedLive
@@ -207,19 +204,10 @@ export default function JourneyView({
         </div>
       )}
 
-      {wrappedLive && (
-        <FunNotice
-          storageKey={`wts_fun_notice_j${token}`}
-          hidden={allHidden}
-          onHide={() => actions.optOutFunAll(myMembers.map((m) => m.id))}
-        >
-          🎁 <b>Journey Wrapped</b> is on — silly awards computed across all {data.trips.length} trips in this journey.
-        </FunNotice>
-      )}
-
       <Tabs
         value={tab}
         onChange={setTab}
+        highlight={wrappedUnread ? "fun" : undefined}
         tabs={[
           ["trips", "Trips"],
           ["owed", "Who owes you"],
@@ -233,39 +221,14 @@ export default function JourneyView({
       {tab === "fun" && (
         <Awards
           title="Journey Wrapped"
-          awards={data.fun?.awards ?? null}
-          review={data.fun?.review}
+          scope="journey"
+          board={data.fun}
           currency={cur}
-          onReplay={
-            data.fun?.review
-              ? () => {
-                  markGiftSeen(`wts_reviewed_j${token}`)
-                  setShowReview(true)
-                }
+          awardPrivacy={
+            myMembers.length > 0
+              ? { token, hidden: allHidden, onHide: () => actions.optOutFunAll(myMembers.map((m) => m.id)) }
               : undefined
           }
-        />
-      )}
-
-      {wrappedLive && wantsGift(`wts_reviewed_j${token}`) && !showReview && (
-        <GiftPrompt
-          title="Journey Wrapped"
-          onOpen={() => {
-            markGiftSeen(`wts_reviewed_j${token}`)
-            setShowReview(true)
-          }}
-        />
-      )}
-      {showReview && data.fun && (
-        <Review
-          title={`${j.name} Wrapped`}
-          subtitle={`${data.trips.length} trip${data.trips.length === 1 ? "" : "s"} in this journey`}
-          review={data.fun.review}
-          awards={data.fun.awards}
-          onClose={() => {
-            setShowReview(false)
-            setTab("fun")
-          }}
         />
       )}
 

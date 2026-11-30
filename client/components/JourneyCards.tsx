@@ -412,9 +412,9 @@ export function JourneySettings({
               }
             }}
           />
-          Show the Journey Wrapped tab with silly awards
+          Show spending highlights and awards
         </label>
-        <p className="muted">Awards unlock after the last trip ends.</p>
+        <p className="muted">Journey Wrapped unlocks after the last Trip ends.</p>
         {funErr && (
           <p className="error" style={{ margin: "6px 0 0" }}>
             {funErr}

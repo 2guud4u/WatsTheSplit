@@ -110,6 +110,14 @@ export function routes(ctx: RouteCtx): Route[] {
         const { persons, keyOf } = journeyPeople(jr)
         const hints: { name: string; member_ids: string[]; trips: string[] }[] = []
         const allM = trips.flatMap((tr) => tr.members.map((mm) => ({ ...mm, trip_name: tr.trip.name })))
+        // Member ids belonging to this session, for Wrapped and shared transfers.
+        const myMemberIds = allM
+          .filter(
+            (mm) =>
+              (s.user_sub && mm.user_sub === s.user_sub) ||
+              !!db.query("SELECT 1 FROM claims WHERE session_token = ? AND member_id = ?").get(s.token, mm.id)
+          )
+          .map((mm) => mm.id)
         const byName = new Map<string, JourneyMember[]>()
         for (const mm of allM) {
           const k = mm.name.toLowerCase()
@@ -152,7 +160,7 @@ export function routes(ctx: RouteCtx): Route[] {
           },
           signed_in: !!s.user_sub,
           wrapped_at: wrappedAt,
-          fun: j.fun_leaderboard ? journeyBoard(jr) : null,
+          fun: j.fun_leaderboard ? journeyBoard(jr, myMemberIds) : null,
           trips: trips.map((tr) => ({
             token: tr.trip.token,
             name: tr.trip.name,
@@ -178,15 +186,7 @@ export function routes(ctx: RouteCtx): Route[] {
             payment: paymentOfMember(mm),
           })),
           mergeHints: hints,
-          // member ids belonging to this session, so the client can tell
-          // "who owes you" from "who you owe" inside shared transfers
-          my_member_ids: allM
-            .filter(
-              (mm) =>
-                (s.user_sub && mm.user_sub === s.user_sub) ||
-                !!db.query("SELECT 1 FROM claims WHERE session_token = ? AND member_id = ?").get(s.token, mm.id)
-            )
-            .map((mm) => mm.id),
+          my_member_ids: myMemberIds,
           transfers,
           // trips this session could add; mismatched currencies listed but blocked
           mergeableTrips: accessibleTrips(s)

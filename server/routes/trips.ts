@@ -175,7 +175,7 @@ export function routes(ctx: RouteCtx): Route[] {
             t.trip_currency === t.settle_currency
               ? { rate: 1, providerTimestamp: null }
               : crossRate(t.trip_currency, t.settle_currency),
-          fun: t.fun_leaderboard ? funBoard(rows) : null,
+          fun: t.fun_leaderboard ? funBoard(rows, me?.id) : null,
         })
       },
     ],

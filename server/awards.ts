@@ -1,6 +1,17 @@
+import type { FunBoard } from "../shared/wire.ts"
 import { decimals } from "./currencies.ts"
-import { type JourneyMember, type JourneyRows, journeyPeople, type TripRows } from "./ledger.ts"
-import { add, collectStats, type Entity, emptyStats, mergeInto, review, type TripStats, top } from "./stats.ts"
+import { type JourneyRows, journeyPeople, type TripRows } from "./ledger.ts"
+import {
+  add,
+  collectStats,
+  type Entity,
+  emptyStats,
+  mergeInto,
+  personalReview,
+  review,
+  type TripStats,
+  top,
+} from "./stats.ts"
 import type { Member } from "./types.ts"
 
 // The Wrapped award menu: every award is built over collected TripStats,
@@ -193,7 +204,7 @@ export function buildAwards(entities: Entity[], st: TripStats, fmtU: (v: number)
       emoji: "💞",
       title: "Transactional Couple",
       members: txTop.key.split(">").map(name),
-      detail: `${txTop.v} payments between them`,
+      detail: `${txTop.v} payment${txTop.v === 1 ? "" : "s"} between them`,
       score: 12 + Math.min(txTop.v / 3, 1),
     })
   const duoTop = top(st.pairShare)
@@ -499,7 +510,26 @@ export function buildAwards(entities: Entity[], st: TripStats, fmtU: (v: number)
   return awards
 }
 
-export function funBoard(rows: TripRows) {
+function board(
+  st: TripStats,
+  entities: Entity[],
+  fmtU: (v: number) => string,
+  candidates: Award[],
+  viewerKey: string | null
+): FunBoard {
+  const awards = pick(candidates, entities.length).map(({ score: _s, ...a }) => a)
+  const viewer = entities.find((e) => e.key === viewerKey)
+  // Awards keep display labels for picking. Only attribute an award when the
+  // label resolves to this viewer alone and isn't the missing-recipient label.
+  const hasUniqueLabel =
+    viewer && viewer.name !== "?" && !entities.some((e) => e.key !== viewer.key && e.name === viewer.name)
+  const personal =
+    viewer &&
+    personalReview(st, viewer.key, fmtU, hasUniqueLabel ? awards.filter((a) => a.members.includes(viewer.name)) : [])
+  return { awards, review: review(st, entities, fmtU), ...(personal && { personal }) }
+}
+
+export function funBoard(rows: TripRows, viewerMemberId: string | null = null): FunBoard {
   const { trip: t, members } = rows
   if (members.length === 0) return { awards: [] }
   const out = new Set(members.filter((m) => m.opted_out_fun).map((m) => m.id))
@@ -509,20 +539,25 @@ export function funBoard(rows: TripRows) {
   const entities: Entity[] = members
     .filter((m) => !out.has(m.id))
     .map((m) => ({ key: m.id, name: m.name, views: m.detail_views ?? 0 }))
-  const awards = pick(buildAwards(entities, st, fmtU), entities.length)
-  return { awards: awards.map(({ score: _s, ...a }) => a), review: review(st, entities, fmtU) }
+  return board(st, entities, fmtU, buildAwards(entities, st, fmtU), viewerMemberId)
 }
 
-export function journeyBoard(jr: JourneyRows) {
+export function journeyBoard(jr: JourneyRows, myMemberIds: readonly string[] = []): FunBoard {
   const { journey: j, trips } = jr
   if (trips.length === 0) return { awards: [] }
   const { persons, keyOf } = journeyPeople(jr)
   const memberById = new Map<string, Member>()
   for (const tr of trips) for (const m of tr.members) memberById.set(m.id, m)
   const kOf = (id: string) => {
-    const m = memberById.get(id) as JourneyMember | undefined
+    const m = memberById.get(id)
     return m ? keyOf(m) : id
   }
+  const viewerKeys = new Set<string>()
+  for (const id of myMemberIds) {
+    const m = memberById.get(id)
+    if (m) viewerKeys.add(keyOf(m))
+  }
+  const viewerKey = viewerKeys.size === 1 ? (viewerKeys.values().next().value ?? null) : null
   // a person is opted out if ANY of their member rows opted out
   const optedOut = new Set([...memberById.values()].filter((m) => m.opted_out_fun).map((m) => kOf(m.id)))
   const entities: Entity[] = [...persons.entries()]
@@ -622,6 +657,5 @@ export function journeyBoard(jr: JourneyRows) {
       score: 16 + st.biggestExp.units / totalSpend,
     })
 
-  const picked = pick(awards, entities.length)
-  return { awards: picked.map(({ score: _s, ...a }) => a), review: review(st, entities, fmtU) }
+  return board(st, entities, fmtU, awards, viewerKey)
 }

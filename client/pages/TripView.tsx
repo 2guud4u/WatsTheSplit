@@ -5,7 +5,6 @@ import { PickChip, SelfChip } from "../components/Chips.tsx"
 import { ClaimCard } from "../components/ClaimCard.tsx"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
 import { ExpenseListRow } from "../components/ExpenseListRow.tsx"
-import { FunNotice } from "../components/FunNotice.tsx"
 import { HistoryCard } from "../components/HistoryCard.tsx"
 import { memberName, OweCard } from "../components/OweCard.tsx"
 import { OweDetailsModal } from "../components/OweDetailsModal.tsx"
@@ -18,7 +17,6 @@ import {
   paymentPromptSeen,
 } from "../components/PaymentForm.tsx"
 import { RangePicker } from "../components/RangePicker.tsx"
-import { GiftPrompt, markGiftSeen, Review, wantsGift } from "../components/Review.tsx"
 import { Settings } from "../components/Settings.tsx"
 import { SettleCard } from "../components/SettleCard.tsx"
 import { ShareLink } from "../components/ShareLink.tsx"
@@ -136,7 +134,6 @@ export default function TripView({
   const [showInvite, setShowInvite] = useState(false)
   const [switching, setSwitching] = useState(false)
   const [pendingSwitch, setPendingSwitch] = useState<{ input: ClaimInput; label: string } | null>(null)
-  const [showReview, setShowReview] = useState(false)
   // Post-create category prompt: when Wrapped is enabled (the fun_leaderboard
   // setting), ask for a category after an expense is created. The expense is
   // already saved; the prompt only sets its category. Skip (button or backdrop)
@@ -150,7 +147,7 @@ export default function TripView({
       : new Date(new Date(data.trip.created_at).getTime() + 5 * 86400e3).toISOString()
     : ""
   const wrappedLive = data ? data.trip.fun_leaderboard && Date.now() >= Date.parse(wrappedAt) : false
-  const { tab, setTab } = useTabMemory<"expenses" | "owed" | "youowe" | "fun" | "history">(
+  const { tab, setTab, wrappedUnread } = useTabMemory<"expenses" | "owed" | "youowe" | "fun" | "history">(
     token,
     ["expenses", "owed", "youowe", "fun", "history"],
     "owed",
@@ -447,20 +444,10 @@ export default function TripView({
           </div>
         </div>
       )}
-      {wrappedLive && (
-        <FunNotice
-          storageKey={`wts_fun_notice_${token}`}
-          hidden={me?.opted_out_fun}
-          onHide={() => actions.optOutFun(me!.id)}
-        >
-          🎁 <b>Trip Wrapped</b> is on — the trip creator enabled silly awards from this trip's expense data (who pays,
-          owes, drinks, eats).
-        </FunNotice>
-      )}
-
       <Tabs
         value={tab}
         onChange={setTab}
+        highlight={wrappedUnread ? "fun" : undefined}
         tabs={[
           ["expenses", "Expenses"],
           ["owed", "Who owes you"],
@@ -604,43 +591,16 @@ export default function TripView({
       {tab === "fun" && (
         <Awards
           title="Trip Wrapped"
-          awards={data.fun?.awards ?? null}
-          review={data.fun?.review}
+          scope="trip"
+          board={data.fun}
           currency={t.settle_currency}
-          onReplay={
-            data.fun?.review
-              ? () => {
-                  markGiftSeen(`wts_reviewed_${token}`)
-                  setShowReview(true)
-                }
-              : undefined
+          awardPrivacy={
+            me && !readOnly ? { token, hidden: me.opted_out_fun, onHide: () => actions.optOutFun(me.id) } : undefined
           }
         />
       )}
 
       {tab === "history" && <HistoryCard trip={token} />}
-
-      {wrappedLive && wantsGift(`wts_reviewed_${token}`) && !showReview && (
-        <GiftPrompt
-          title="Trip Wrapped"
-          onOpen={() => {
-            markGiftSeen(`wts_reviewed_${token}`)
-            setShowReview(true)
-          }}
-        />
-      )}
-      {showReview && data.fun && (
-        <Review
-          title={`${t.name} Wrapped`}
-          subtitle={`${t.trip_currency} trip · ${data.expenses.length} expenses`}
-          review={data.fun.review}
-          awards={data.fun.awards}
-          onClose={() => {
-            setShowReview(false)
-            setTab("fun")
-          }}
-        />
-      )}
 
       {tab === "expenses" && (
         <>

@@ -1,4 +1,4 @@
-import type { TripReview } from "../shared/wire.ts"
+import type { Award, TripReview, WrappedPersonal } from "../shared/wire.ts"
 import { decimals } from "./currencies.ts"
 import { effectiveRate, effectiveShares, type TripRows } from "./ledger.ts"
 
@@ -41,6 +41,7 @@ export type TripStats = {
   daySpend: Record<string, number> // "YYYY-MM-DD" -> spend in settle units
   totalSpend: number
   nExp: number
+  missingRateCount: number
 }
 
 export function emptyStats(): TripStats {
@@ -78,6 +79,7 @@ export function emptyStats(): TripStats {
     biggestExp: null,
     totalSpend: 0,
     nExp: 0,
+    missingRateCount: 0,
   }
 }
 
@@ -112,7 +114,10 @@ export function collectStats(rows: TripRows): TripStats {
   for (const e of rows.expenses) {
     if (e.created_by_member_id && !out.has(e.created_by_member_id)) add(st.createdCount, e.created_by_member_id, 1)
     const rate = effectiveRate(e, t.settle_currency)
-    if (rate === null) continue
+    if (rate === null) {
+      st.missingRateCount += 1
+      continue
+    }
     const totalUnits = (e.total_minor / 10 ** decimals(e.currency)) * rate
     if (e.payer_member_id && !out.has(e.payer_member_id)) {
       add(st.paid, e.payer_member_id, totalUnits)
@@ -266,6 +271,7 @@ export function mergeInto(dst: TripStats, src: TripStats, keyOf: (id: string) =>
     }
   dst.totalSpend += src.totalSpend
   dst.nExp += src.nExp
+  dst.missingRateCount += src.missingRateCount
   for (const [k, v] of Object.entries(src.daySpend)) add(dst.daySpend, k, v)
 }
 
@@ -290,6 +296,7 @@ export function review(st: TripStats, entities: Entity[], fmtU: (v: number) => s
   return {
     total: fmtU(st.totalSpend),
     expenseCount: st.nExp,
+    missingRateCount: st.missingRateCount,
     currencies,
     biggest: st.biggestExp ? { name: st.biggestExp.name, total: fmtU(st.biggestExp.units) } : null,
     biggestDay: biggestDay ? { date: biggestDay.key, total: fmtU(biggestDay.v) } : null,
@@ -300,6 +307,53 @@ export function review(st: TripStats, entities: Entity[], fmtU: (v: number) => s
     daily,
   }
 }
+
+export function personalReview(
+  st: TripStats,
+  key: string,
+  fmtU: (v: number) => string,
+  awards: Award[]
+): WrappedPersonal | undefined {
+  const meaningfulAmount = (v: number) => {
+    if (v <= 0) return null
+    const amount = fmtU(v)
+    return Number.parseFloat(amount) > 0 ? amount : null
+  }
+  const share = meaningfulAmount(st.consumed[key] ?? 0)
+  const paid = meaningfulAmount(st.paid[key] ?? 0)
+  const count = st.partCount[key] ?? 0
+  if (!share && !paid && !count && awards.length === 0) return undefined
+
+  let bestCategory = ""
+  let bestCategoryUnits = 0
+  for (const name of Object.keys(st.catTotal)) {
+    const units = st.catShare[`${name}>${key}`] ?? 0
+    if (units > bestCategoryUnits) {
+      bestCategory = name
+      bestCategoryUnits = units
+    }
+  }
+  let bestDate = ""
+  let bestDayUnits = 0
+  for (const [memberDay, units] of Object.entries(st.memberDay)) {
+    const sep = memberDay.lastIndexOf(">")
+    if (units > bestDayUnits && memberDay.slice(0, sep) === key) {
+      bestDate = memberDay.slice(sep + 1)
+      bestDayUnits = units
+    }
+  }
+  const amount = meaningfulAmount(bestCategoryUnits)
+  const total = meaningfulAmount(bestDayUnits)
+  return {
+    share,
+    paid,
+    count,
+    category: amount ? { name: bestCategory, amount } : null,
+    day: total ? { date: bestDate, total } : null,
+    awards,
+  }
+}
+
 export type Entity = { key: string; name: string; views: number }
 
 export function top(rec: Record<string, number>, min = 0): { key: string; v: number } | null {
