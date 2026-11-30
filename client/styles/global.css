@@ -614,15 +614,57 @@ button.member-chip:hover:not(:disabled) {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- item rows ---------- */
-/* the day the expense was made, under the amount — smaller + fainter */
-.expense-date {
-  display: block;
+/* ---------- expense list rows ---------- */
+.expense-list-row {
+  --expense-meta-height: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(55%);
+  align-items: start;
+  row-gap: 2px;
+}
+.expense-list-row > a,
+.expense-list-amount {
+  align-self: baseline;
+  overflow-wrap: anywhere;
+}
+.expense-list-amount {
   text-align: right;
+}
+.expense-list-members {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+}
+.expense-list-members > span {
+  display: inline-flex;
+}
+.expense-list-members > span + span:not(.expense-list-more) {
+  margin-inline-start: -6px;
+}
+.expense-list-members .owe-avatar {
+  width: var(--expense-meta-height);
+  height: var(--expense-meta-height);
+  border: 1px solid var(--surface);
+  font-size: 10px;
+}
+.expense-list-more,
+.expense-date {
   font-size: 11px;
+  line-height: var(--expense-meta-height);
+}
+.expense-list-more {
+  margin-inline-start: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.expense-date {
+  text-align: right;
   color: color-mix(in srgb, var(--muted) 70%, transparent);
   font-variant-numeric: tabular-nums;
 }
+
+/* ---------- item rows ---------- */
 .item-row {
   display: flex;
   gap: 8px;
@@ -633,21 +675,61 @@ button.member-chip:hover:not(:disabled) {
 .item-row:last-child {
   border-bottom: none;
 }
+.expense-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+.expense-item-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.expense-item-fields input {
+  flex: 1;
+  min-width: 0;
+}
+.expense-item-fields input.amount {
+  flex: none;
+  width: clamp(5rem, 28%, 7rem);
+}
+.expense-item-fields .link {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+}
+.expense-item > .primary {
+  justify-self: end;
+}
+.expense-item legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
 .sharer-checks {
   display: flex;
-  gap: 4px 12px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 .sharer-checks label {
+  min-width: 0;
+  min-height: 32px;
+  overflow-wrap: anywhere;
   font-size: 13px;
-  color: var(--muted);
+}
+.sharer-checks label:has(input:not(:disabled)) {
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
 }
 .sharer-checks label:has(input:checked) {
-  color: var(--fg);
-  font-weight: 500;
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+.sharer-checks input {
+  flex: none;
+  margin: 0;
 }
 
 /* ---------- pie ---------- */
@@ -749,23 +831,12 @@ details summary {
     padding: 3px 8px;
   }
 
-  /* expense & item rows: stack */
+  /* participant rows: stack */
   .item-row {
     flex-wrap: wrap;
   }
-  .item-row .sharer-checks {
-    flex-basis: 100%;
-    padding-top: 4px;
-  }
-  .item-row input.full-width {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
   .item-row input.amount {
     flex: 0 1 100px;
-  }
-  .item-row .link {
-    margin-left: auto;
   }
 
   /* who-owes grid: 2 columns of compact cards */

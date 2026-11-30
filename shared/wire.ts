@@ -125,6 +125,7 @@ export type ExpenseSum = {
   total_minor: number
   recorded_at: string
   payer_member_id: string | null
+  participant_ids: string[]
   category: string | null
   rate: number | null
   unassigned_minor: number

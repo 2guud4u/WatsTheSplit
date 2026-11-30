@@ -151,6 +151,7 @@ export function expensePayload(rows: TripRows, e: ExpenseRow, detail: boolean) {
     currency: e.currency,
     total_minor: e.total_minor,
     payer_member_id: e.payer_member_id,
+    participant_ids: shares.map((s) => s.member_id),
     category: e.category,
     recorded_at: e.recorded_at,
     rate: e.rate,

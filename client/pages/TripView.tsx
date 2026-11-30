@@ -4,6 +4,7 @@ import { Awards } from "../components/Awards.tsx"
 import { PickChip, SelfChip } from "../components/Chips.tsx"
 import { ClaimCard } from "../components/ClaimCard.tsx"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
+import { ExpenseListRow } from "../components/ExpenseListRow.tsx"
 import { FunNotice } from "../components/FunNotice.tsx"
 import { HistoryCard } from "../components/HistoryCard.tsx"
 import { memberName, OweCard } from "../components/OweCard.tsx"
@@ -693,39 +694,36 @@ export default function TripView({
               </div>
             </details>
             {data.expenses.map((e) => (
-              <div key={e.id} className="list-row">
-                <a href={`#/t/${token}/e/${e.id}`}>
-                  {e.category ? `${CATEGORIES[e.category] ?? ""} ` : ""}
-                  {e.name}
-                </a>
-                <span>
-                  <span>
-                    {fmt(e.total_minor, e.currency)}{" "}
-                    {e.unassigned_minor === 0 ? (
-                      <span className="badge badge-done">✓ assigned</span>
-                    ) : e.over ? (
-                      <span className="badge badge-unassigned">over by {fmt(-e.unassigned_minor, e.currency)}</span>
-                    ) : (
-                      <span className="badge badge-unassigned">{fmt(e.unassigned_minor, e.currency)} unassigned</span>
-                    )}
-                    {e.rate === null && e.currency !== t.settle_currency && (
-                      <span className="badge badge-unassigned" title="Not counted in balances">
-                        no rate
-                      </span>
-                    )}
-                    {e.paid_out ? (
-                      <span className="badge badge-done">✓ paid</span>
-                    ) : (
-                      (e.paid_count ?? 0) > 0 && (
-                        <span className="badge badge-done">
-                          {e.paid_count}/{e.share_count} paid
-                        </span>
-                      )
-                    )}
+              <ExpenseListRow
+                key={e.id}
+                expense={e}
+                members={data.members}
+                href={`#/t/${token}/e/${e.id}`}
+                label={e.category ? `${CATEGORIES[e.category] ?? ""} ${e.name}` : e.name}
+              >
+                {fmt(e.total_minor, e.currency)}{" "}
+                {e.unassigned_minor === 0 ? (
+                  <span className="badge badge-done">✓ assigned</span>
+                ) : e.over ? (
+                  <span className="badge badge-unassigned">over by {fmt(-e.unassigned_minor, e.currency)}</span>
+                ) : (
+                  <span className="badge badge-unassigned">{fmt(e.unassigned_minor, e.currency)} unassigned</span>
+                )}
+                {e.rate === null && e.currency !== t.settle_currency && (
+                  <span className="badge badge-unassigned" title="Not counted in balances">
+                    no rate
                   </span>
-                  <span className="expense-date">{new Date(e.recorded_at).toLocaleDateString()}</span>
-                </span>
-              </div>
+                )}
+                {e.paid_out ? (
+                  <span className="badge badge-done">✓ paid</span>
+                ) : (
+                  (e.paid_count ?? 0) > 0 && (
+                    <span className="badge badge-done">
+                      {e.paid_count}/{e.share_count} paid
+                    </span>
+                  )
+                )}
+              </ExpenseListRow>
             ))}
             {data.expenses.length === 0 && <p className="muted">No expenses yet.</p>}
           </div>

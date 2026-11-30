@@ -9,6 +9,7 @@ import type {
 import { describeError } from "../services/api.ts"
 import { decimals, flag, fmt, fmtUnits } from "../utils/format.ts"
 import { PickChip, SelfChip } from "./Chips.tsx"
+import { ExpenseListRow } from "./ExpenseListRow.tsx"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { OweDetailsModal } from "./OweDetailsModal.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
@@ -84,21 +85,20 @@ export function TripsTab({
               return (
                 <>
                   {shown.map((e) => (
-                    <div key={e.id} className="list-row">
-                      <a href={`#/j/${data.journey.token}/t/${t.token}/e/${e.id}`}>{e.name}</a>
-                      <span>
-                        <span>
-                          {fmt(e.total_minor, e.currency)}
-                          {e.unassigned_minor > 0 && !e.over && (
-                            <span className="badge badge-unassigned">
-                              {" "}
-                              {fmt(e.unassigned_minor, e.currency)} unassigned
-                            </span>
-                          )}
+                    <ExpenseListRow
+                      key={e.id}
+                      expense={e}
+                      members={t.members}
+                      href={`#/j/${data.journey.token}/t/${t.token}/e/${e.id}`}
+                    >
+                      {fmt(e.total_minor, e.currency)}
+                      {e.unassigned_minor > 0 && !e.over && (
+                        <span className="badge badge-unassigned">
+                          {" "}
+                          {fmt(e.unassigned_minor, e.currency)} unassigned
                         </span>
-                        <span className="expense-date">{new Date(e.recorded_at).toLocaleDateString()}</span>
-                      </span>
-                    </div>
+                      )}
+                    </ExpenseListRow>
                   ))}
                   {hidden > 0 && !expanded && (
                     <button

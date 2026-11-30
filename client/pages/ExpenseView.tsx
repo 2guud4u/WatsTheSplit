@@ -76,6 +76,34 @@ function PieLegend({
   )
 }
 
+function ItemSharers({
+  members,
+  sharers,
+  onChange,
+}: {
+  members: { id: string; name: string }[]
+  sharers: string[]
+  onChange: (sharers: string[]) => void
+}) {
+  return (
+    <fieldset className="plain-fieldset">
+      <legend>Split this item with</legend>
+      <div className="sharer-checks">
+        {members.map((m) => (
+          <label key={m.id} className="member-chip">
+            <input
+              type="checkbox"
+              checked={sharers.includes(m.id)}
+              onChange={(ev) => onChange(ev.target.checked ? [...sharers, m.id] : sharers.filter((id) => id !== m.id))}
+            />
+            <span>{m.name}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
+
 export default function ExpenseView({
   token,
   expenseId,
@@ -371,64 +399,62 @@ export default function ExpenseView({
 
             <h3>Items</h3>
             {(e.items ?? []).map((it) => (
-              <div key={it.id} className="item-row" style={{ alignItems: "flex-start" }}>
-                <input
-                  className="full-width"
-                  defaultValue={it.name}
-                  key={it.id + "n"}
-                  onBlur={async (ev) =>
-                    ev.target.value !== it.name && (await actions.patchItem(it.id, { name: ev.target.value }))
-                  }
+              <div key={it.id} className="expense-item">
+                <div className="expense-item-fields">
+                  <input
+                    aria-label="Item name"
+                    defaultValue={it.name}
+                    key={it.id + "n"}
+                    onBlur={async (ev) =>
+                      ev.target.value !== it.name && (await actions.patchItem(it.id, { name: ev.target.value }))
+                    }
+                  />
+                  <input
+                    aria-label="Price"
+                    className="amount"
+                    inputMode="decimal"
+                    defaultValue={String(it.price_minor / 10 ** dec)}
+                    key={it.id + "p"}
+                    onBlur={async (ev) => {
+                      await actions.patchItem(it.id, { price_minor: toMinor(ev.target.value, e.currency) })
+                    }}
+                  />
+                  <button
+                    aria-label={`Remove ${it.name}`}
+                    className="link danger"
+                    onClick={() => actions.deleteItem(it.id)}
+                  >
+                    ✕
+                  </button>
+                </div>
+                <ItemSharers
+                  members={data.members}
+                  sharers={it.sharers}
+                  onChange={(sharers) => actions.patchItem(it.id, { sharers })}
                 />
-                <input
-                  className="amount"
-                  inputMode="decimal"
-                  defaultValue={String(it.price_minor / 10 ** dec)}
-                  key={it.id + "p"}
-                  onBlur={async (ev) => {
-                    await actions.patchItem(it.id, { price_minor: toMinor(ev.target.value, e.currency) })
-                  }}
-                />
-                <span className="sharer-checks">
-                  {data.members.map((m) => (
-                    <label key={m.id} className="pill" style={{ cursor: "pointer" }}>
-                      <input
-                        type="checkbox"
-                        checked={it.sharers.includes(m.id)}
-                        onChange={async (ev) => {
-                          const sharers = ev.target.checked
-                            ? [...it.sharers, m.id]
-                            : it.sharers.filter((x) => x !== m.id)
-                          await actions.patchItem(it.id, { sharers })
-                        }}
-                      />{" "}
-                      {m.name}
-                    </label>
-                  ))}
-                </span>
-                <button
-                  className="link danger"
-                  onClick={async () => {
-                    await actions.deleteItem(it.id)
-                  }}
-                >
-                  ✕
-                </button>
               </div>
             ))}
-            <div className="item-row">
-              <input
-                className="full-width"
-                placeholder="Item name"
-                value={itemDraft.name}
-                onChange={(ev) => setItemDraft({ ...itemDraft, name: ev.target.value })}
-              />
-              <input
-                className="amount"
-                inputMode="decimal"
-                placeholder="Price"
-                value={itemDraft.price}
-                onChange={(ev) => setItemDraft({ ...itemDraft, price: ev.target.value })}
+            <div className="expense-item">
+              <div className="expense-item-fields">
+                <input
+                  aria-label="Item name"
+                  placeholder="Item name"
+                  value={itemDraft.name}
+                  onChange={(ev) => setItemDraft({ ...itemDraft, name: ev.target.value })}
+                />
+                <input
+                  aria-label="Price"
+                  className="amount"
+                  inputMode="decimal"
+                  placeholder="Price"
+                  value={itemDraft.price}
+                  onChange={(ev) => setItemDraft({ ...itemDraft, price: ev.target.value })}
+                />
+              </div>
+              <ItemSharers
+                members={data.members}
+                sharers={itemDraft.sharers}
+                onChange={(sharers) => setItemDraft({ ...itemDraft, sharers })}
               />
               <button
                 className="primary"
@@ -444,25 +470,6 @@ export default function ExpenseView({
               >
                 Add item
               </button>
-            </div>
-            <div className="sharer-checks" style={{ marginTop: 4 }}>
-              {data.members.map((m) => (
-                <label key={m.id} className="pill" style={{ cursor: "pointer" }}>
-                  <input
-                    type="checkbox"
-                    checked={itemDraft.sharers.includes(m.id)}
-                    onChange={(ev) =>
-                      setItemDraft({
-                        ...itemDraft,
-                        sharers: ev.target.checked
-                          ? [...itemDraft.sharers, m.id]
-                          : itemDraft.sharers.filter((x) => x !== m.id),
-                      })
-                    }
-                  />{" "}
-                  {m.name}
-                </label>
-              ))}
             </div>
           </div>
         </details>
