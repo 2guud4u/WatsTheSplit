@@ -6,6 +6,7 @@ import { flag } from "../utils/format.ts"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
 import { RangePicker } from "./RangePicker.tsx"
+import { DangerZone, SettingsModal, SettingsSection } from "./SettingsModal.tsx"
 
 function SettingsDates({
   t,
@@ -26,7 +27,7 @@ function SettingsDates({
     <div>
       <RangePicker value={range} onChange={setRange} onCommit={save} />
       {(range?.from || range?.to) && (
-        <div className="modal-btns">
+        <div className="clear-row">
           <button
             className="link"
             onClick={async () => {
@@ -44,17 +45,13 @@ function SettingsDates({
 
 export function Settings({
   data,
-  token,
-  currencies,
   actions,
   account,
   onSwitch,
-  setShow,
+  onClose,
   reloadMe,
 }: {
   data: TripData
-  token: string
-  currencies: string[]
   actions: {
     patchSettings: (p: TripSettingsPatch) => Promise<void>
     addMember: (n: string) => Promise<void>
@@ -65,7 +62,7 @@ export function Settings({
   /** the signed-in account (email identity), for the nudge opt-out */
   account: Me
   onSwitch: (id: string, name: string) => void
-  setShow: (b: boolean) => void
+  onClose: () => void
   reloadMe: () => void
 }) {
   const t = data.trip
@@ -73,225 +70,217 @@ export function Settings({
   const [funErr, setFunErr] = useState("")
   const [nudgeErr, setNudgeErr] = useState("")
   const [newMember, setNewMember] = useState("")
-  const [delName, setDelName] = useState("")
 
   return (
-    <div>
-      <h2 style={{ marginTop: 0 }}>Settings</h2>
-      <NudgeOptOut account={account} reloadMe={reloadMe} />
-      <div className="field">
-        <label className="field-label">Name</label>
-        <input
-          className="full-width"
-          defaultValue={t.name}
-          onBlur={async (e) => {
-            if (e.target.value !== t.name) {
-              await actions.patchSettings({ name: e.target.value })
-            }
-          }}
-        />
-      </div>
-      <div className="field">
-        <label className="field-label">Dates</label>
-        <SettingsDates t={t} actions={actions} />
-      </div>
-      <div className="inline-row">
+    <SettingsModal onClose={onClose}>
+      <SettingsSection title="Trip">
         <div className="field">
-          <label className="field-label">Trip currency</label>
-          <div className="locked-field">
-            {flag(t.trip_currency)} {t.trip_currency}
-          </div>
+          <label className="field-label">Name</label>
+          <input
+            className="full-width"
+            defaultValue={t.name}
+            onBlur={async (e) => {
+              if (e.target.value !== t.name) {
+                await actions.patchSettings({ name: e.target.value })
+              }
+            }}
+          />
         </div>
         <div className="field">
-          <label className="field-label">Settlement currency</label>
-          <div className="locked-field">
-            {flag(t.settle_currency)} {t.settle_currency}
-          </div>
+          <label className="field-label">Dates</label>
+          <SettingsDates t={t} actions={actions} />
         </div>
-      </div>
-      <p className="muted" style={{ marginTop: -6 }}>
-        Currencies locked at creation
-      </p>
+      </SettingsSection>
 
-      <div className="field">
-        <label className="field-label">🎁 Trip Wrapped</label>
-        {data.is_creator ? (
-          <>
-            <label className="member-chip" style={{ cursor: "pointer" }}>
-              <input
-                type="checkbox"
-                checked={t.fun_leaderboard}
+      <SettingsSection title="Money">
+        <div className="inline-row">
+          <div className="field">
+            <label className="field-label">Trip currency</label>
+            <div className="locked-field">
+              {flag(t.trip_currency)} {t.trip_currency}
+            </div>
+          </div>
+          <div className="field">
+            <label className="field-label">Settlement currency</label>
+            <div className="locked-field">
+              {flag(t.settle_currency)} {t.settle_currency}
+            </div>
+          </div>
+        </div>
+        <p className="muted field-tight">Currencies locked at creation</p>
+      </SettingsSection>
+
+      <SettingsSection title="Sharing">
+        <div className="field">
+          <label className="field-label">Trip Wrapped</label>
+          {data.is_creator ? (
+            <>
+              <label className="switch-row">
+                <input
+                  type="checkbox"
+                  checked={t.fun_leaderboard}
+                  onChange={async (e) => {
+                    setFunErr("")
+                    try {
+                      await actions.patchSettings({ fun_leaderboard: e.target.checked })
+                    } catch (err) {
+                      setFunErr(describeError(err))
+                    }
+                  }}
+                />
+                <span>Show spending highlights and awards</span>
+              </label>
+              {funErr && <p className="error field-error">{funErr}</p>}
+            </>
+          ) : (
+            <p className="muted">Only the trip creator can toggle this.</p>
+          )}
+          <p className="muted">
+            Trip Wrapped unlocks at midnight UTC after the end date. Clearing the end date pauses it.
+          </p>
+        </div>
+
+        <div className="field">
+          <label className="field-label">Payment nudges</label>
+          {t.nudge_journey_owned ? (
+            <p className="muted">
+              This trip is in a journey — the journey owner controls nudges:{" "}
+              {data.journey?.nudge
+                ? `kind reminders ${data.journey.nudge} days after ${data.journey.name} ends`
+                : "currently off for this journey"}
+              .
+            </p>
+          ) : data.is_creator ? (
+            <>
+              <select
+                value={t.nudge}
                 onChange={async (e) => {
-                  setFunErr("")
+                  setNudgeErr("")
                   try {
-                    await actions.patchSettings({ fun_leaderboard: e.target.checked })
+                    await actions.patchSettings({ nudge: Number(e.target.value) })
                   } catch (err) {
-                    setFunErr(describeError(err))
+                    setNudgeErr(describeError(err))
                   }
                 }}
-              />
-              Show spending highlights and awards after the Trip ends
-            </label>
-            {funErr && (
-              <p className="error" style={{ margin: "6px 0 0" }}>
-                {funErr}
+              >
+                <option value={0}>Off — never email about open balances</option>
+                <option value={3}>Email kind reminders 3 days after the trip ends</option>
+                <option value={7}>Email kind reminders 7 days after the trip ends</option>
+              </select>
+              {nudgeErr && <p className="error field-error">{nudgeErr}</p>}
+              <p className="muted">
+                Signed-in members who still owe get one digest (who they owe, how much, how to pay), at most 3 nudges.
+                Needs an end date.
               </p>
-            )}
-          </>
-        ) : (
-          <p className="muted">Only the trip creator can toggle this.</p>
-        )}
-      </div>
+            </>
+          ) : (
+            <p className="muted">
+              {t.nudge === 0 ? "Off" : `Reminders ${t.nudge} days after the trip ends`} — only the trip creator can
+              change this.
+            </p>
+          )}
+        </div>
 
-      <div className="field">
-        <label className="field-label">✉️ Payment nudges</label>
-        {t.nudge_journey_owned ? (
-          <p className="muted">
-            This trip is in a journey — the journey owner controls nudges:{" "}
-            {data.journey?.nudge
-              ? `kind reminders ${data.journey.nudge} days after ${data.journey.name} ends`
-              : "currently off for this journey"}
-            .
-          </p>
-        ) : data.is_creator ? (
-          <>
-            <select
-              value={t.nudge}
-              onChange={async (e) => {
-                setNudgeErr("")
-                try {
-                  await actions.patchSettings({ nudge: Number(e.target.value) })
-                } catch (err) {
-                  setNudgeErr(describeError(err))
-                }
+        <div className="field">
+          <label className="field-label">Trip password</label>
+          <div className="inline-row end">
+            <input
+              type="password"
+              className="full-width"
+              value={pw}
+              placeholder="New trip password"
+              onChange={(e) => setPw(e.target.value)}
+            />
+            <button
+              disabled={!pw}
+              onClick={async () => {
+                await actions.patchSettings({ password: pw })
+                setPw("")
               }}
             >
-              <option value={0}>Off — never email about open balances</option>
-              <option value={3}>Email kind reminders 3 days after the trip ends</option>
-              <option value={7}>Email kind reminders 7 days after the trip ends</option>
-            </select>
-            {nudgeErr && (
-              <p className="error" style={{ margin: "6px 0 0" }}>
-                {nudgeErr}
-              </p>
-            )}
-            <p className="muted">
-              Signed-in members who still owe get one digest (who they owe, how much, how to pay), at most 3 nudges.
-              Needs an end date.
-            </p>
-          </>
-        ) : (
-          <p className="muted">
-            {t.nudge === 0 ? "Off" : `Reminders ${t.nudge} days after the trip ends`} — only the trip creator can change
-            this.
-          </p>
-        )}
-      </div>
-
-      <div className="field">
-        <label className="field-label">Trip password</label>
-        <div className="inline-row end">
-          <input
-            type="password"
-            className="full-width"
-            value={pw}
-            placeholder="New trip password"
-            onChange={(e) => setPw(e.target.value)}
-          />
-          <button
-            disabled={!pw}
-            onClick={async () => {
-              await actions.patchSettings({ password: pw })
-              setPw("")
-            }}
-          >
-            Change
-          </button>
-        </div>
-        <p className="muted">
-          Every trip keeps a password. Changing it re-prompts every device except signed-in members.
-        </p>
-      </div>
-
-      <div className="field">
-        <label className="field-label">Members</label>
-        {data.members.map((m) => (
-          <div key={m.id} className="list-row">
-            <span>
-              {m.name} {m.linked && <span className="pill">🔒 linked</span>}{" "}
-              {m.is_me && <span className="pill">(you)</span>}
-            </span>
-            <span>
-              {!m.is_me && !m.linked && (
-                <button className="link" onClick={() => onSwitch(m.id, m.name)}>
-                  this is me
-                </button>
-              )}
-              {!m.used && !m.is_me && (
-                <button
-                  className="link danger"
-                  onClick={async () => {
-                    await actions.removeMember(m.id)
-                  }}
-                >
-                  remove
-                </button>
-              )}
-            </span>
+              Change
+            </button>
           </div>
-        ))}
-        <div className="inline-row end">
-          <input
-            className="full-width"
-            value={newMember}
-            placeholder="Add a placeholder member"
-            onChange={(e) => setNewMember(e.target.value)}
-          />
-          <button
-            disabled={!newMember.trim()}
-            onClick={async () => {
-              await actions.addMember(newMember.trim())
-              setNewMember("")
-            }}
-          >
-            Add
-          </button>
+          <p className="muted">
+            Every trip keeps a password. Changing it re-prompts every device except signed-in members.
+          </p>
         </div>
-      </div>
+      </SettingsSection>
 
-      <div className="field">
-        <label className="field-label">How to pay you</label>
-        {data.me ? (
-          <PaymentForm initial={data.me.payment} onSaved={() => reloadMe()} onSave={(p) => actions.savePayment(p)} />
-        ) : (
-          <p className="muted">Pick your name first, then add how to pay you.</p>
-        )}
-      </div>
-
-      <div className="field">
-        <label className="field-label error">Danger zone</label>
-        <div className="inline-row end">
-          <input
-            className="full-width"
-            value={delName}
-            placeholder={`Type "${t.name}" to delete`}
-            onChange={(e) => setDelName(e.target.value)}
-          />
-          <button
-            className="danger"
-            disabled={delName !== t.name}
-            onClick={async () => {
-              await actions.deleteTrip(delName)
-              location.hash = "#/"
-            }}
-          >
-            Delete trip
-          </button>
+      <SettingsSection title="Members">
+        <div className="field">
+          {data.members.map((m) => (
+            <div key={m.id} className="list-row">
+              <span>
+                {m.name} {m.linked && <span className="pill">🔒 linked</span>}{" "}
+                {m.is_me && <span className="pill">(you)</span>}
+              </span>
+              <span>
+                {!m.is_me && !m.linked && (
+                  <button className="link" onClick={() => onSwitch(m.id, m.name)}>
+                    this is me
+                  </button>
+                )}
+                {!m.used && !m.is_me && (
+                  <button
+                    className="link danger"
+                    onClick={async () => {
+                      await actions.removeMember(m.id)
+                    }}
+                  >
+                    remove
+                  </button>
+                )}
+              </span>
+            </div>
+          ))}
+          <div className="inline-row end">
+            <input
+              className="full-width"
+              value={newMember}
+              placeholder="Add a placeholder member"
+              onChange={(e) => setNewMember(e.target.value)}
+            />
+            <button
+              disabled={!newMember.trim()}
+              onClick={async () => {
+                await actions.addMember(newMember.trim())
+                setNewMember("")
+              }}
+            >
+              Add
+            </button>
+          </div>
         </div>
-      </div>
-      <div className="modal-btns">
-        <button onClick={() => setShow(false)}>Close</button>
-      </div>
-    </div>
+      </SettingsSection>
+
+      <SettingsSection title="You">
+        <div className="field">
+          <label className="field-label">How to pay you</label>
+          {data.me ? (
+            <PaymentForm
+              autoSave
+              initial={data.me.payment}
+              onSaved={() => reloadMe()}
+              onSave={(p) => actions.savePayment(p)}
+            />
+          ) : (
+            <p className="muted">Pick your name first, then add how to pay you.</p>
+          )}
+        </div>
+        <NudgeOptOut account={account} reloadMe={reloadMe} />
+      </SettingsSection>
+
+      <DangerZone
+        trigger="Delete trip…"
+        verb="delete"
+        name={t.name}
+        confirmLabel="Delete trip"
+        onConfirm={async (typed) => {
+          await actions.deleteTrip(typed)
+          location.hash = "#/"
+        }}
+      />
+    </SettingsModal>
   )
 }

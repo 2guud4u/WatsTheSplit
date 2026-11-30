@@ -33,6 +33,7 @@ export type AppDeps = {
   mailer: Mailer
   baseUrl: string
   dist: string
+  now?: () => string
 }
 
 // Old public path (https://jiathe.dev/watsthesplit) — every request under it
@@ -87,7 +88,7 @@ export function createApp(deps: AppDeps) {
       headers: { "content-type": "application/json", ...(init.headers ?? {}) },
     })
   const err = (status: number, error: ErrorCode, extra: object = {}) => json({ error, ...extra }, { status })
-  const now = () => new Date().toISOString()
+  const now = deps.now ?? (() => new Date().toISOString())
 
   // Lazy prepared statements — getDb() isn't open until openDb() runs at boot.
   const qMember = { get: (id: string) => stmt<Member, [string]>("SELECT * FROM members WHERE id = ?").get(id) }

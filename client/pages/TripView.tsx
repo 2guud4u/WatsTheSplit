@@ -140,13 +140,7 @@ export default function TripView({
   // leaves it uncategorized.
   const [categoryPrompt, setCategoryPrompt] = useState<string | null>(null)
 
-  // Trip Wrapped unlocks at trip end — or 5 days after creation when no end date is set.
-  const wrappedAt = data
-    ? data.trip.end_date
-      ? `${data.trip.end_date}T23:59:59`
-      : new Date(new Date(data.trip.created_at).getTime() + 5 * 86400e3).toISOString()
-    : ""
-  const wrappedLive = data ? data.trip.fun_leaderboard && Date.now() >= Date.parse(wrappedAt) : false
+  const wrappedLive = !!data?.fun
   const { tab, setTab, wrappedUnread } = useTabMemory<"expenses" | "owed" | "youowe" | "fun" | "history">(
     token,
     ["expenses", "owed", "youowe", "fun", "history"],
@@ -369,20 +363,14 @@ export default function TripView({
       )}
 
       {showSettings && (
-        <div className="modal-bg" onClick={() => setShowSettings(false)}>
-          <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
-            <Settings
-              data={data}
-              token={token}
-              currencies={currencies}
-              actions={actions}
-              account={account}
-              onSwitch={(id, name) => requestSwitch({ member_id: id }, name)}
-              setShow={setShowSettings}
-              reloadMe={reloadMe}
-            />
-          </div>
-        </div>
+        <Settings
+          data={data}
+          actions={actions}
+          account={account}
+          onSwitch={(id, name) => requestSwitch({ member_id: id }, name)}
+          onClose={() => setShowSettings(false)}
+          reloadMe={reloadMe}
+        />
       )}
       {switchModal}
       {showPaymentPrompt && data.me && (
@@ -588,7 +576,7 @@ export default function TripView({
           )
         })()}
 
-      {tab === "fun" && (
+      {tab === "fun" && data.fun && (
         <Awards
           title="Trip Wrapped"
           scope="trip"

@@ -12,6 +12,10 @@ _Avoid_: Group, event
 A named group of Trips that share one "who owes who" view. Every Trip in it has the same Settlement Currency, which is also the Journey's. Reachable from inside any member Trip; a Trip belongs to at most one Journey.
 _Avoid_: Folder, collection
 
+**Dissolve**:
+Ending a Journey: its Trips go back to standing alone, each keeping its own data. A Trip is deleted; only a Journey is dissolved.
+_Avoid_: Delete (a journey), ungroup, disband
+
 **Journey Link**:
 A shareable link that opens a Journey. Whoever opens it becomes a Journey Viewer: they can read every member Trip and pick a Member name (or add one) in any of them, which upgrades them to full member access for that Trip.
 _Avoid_: Journey invite, share link
@@ -118,7 +122,7 @@ The net amount one Member owes another across the whole Trip, in the Settlement 
 _Avoid_: Debt, total owed
 
 **Settlement**:
-A recorded payment from one Member to another that reduces their Balance.
+A recorded payment or credit against what one Member owes another on a Trip. One net Journey payment can be recorded as separate Settlements across multiple Trips.
 _Avoid_: Settle-up, repayment, transfer
 
 **Payment Method**:
@@ -140,11 +144,15 @@ _Avoid_: Overdue notice, delinquency report
 ## Wrapped
 
 **Trip Wrapped**:
-A Trip's end-of-trip recap of spending and awards, drawn from its Expenses, Shares, and Settlements. Enabling it requires an end date; it unlocks at the end of that day.
+A Trip's recap of spending and awards, drawn from its Expenses, Shares, Balances, and Settlements. It needs an end date and opens at midnight UTC after that date.
 _Avoid_: Fun board, leaderboard
 
 **Journey Wrapped**:
-A Journey's recap of spending and awards across its Trips, available once the last Trip ends.
+A Journey's recap of spending and awards across its Trips. It opens after the latest Trip Wrapped cutoff and pauses if any member Trip has no end date.
+
+**Wrapped Award**:
+A recap recognition supported by a standout pattern in recorded activity. An award can credit one Member or Person, several together, or describe the group without naming recipients.
+_Avoid_: Trait, leaderboard entry
 
 **Trip in Review**:
 The optional tap-through highlights of Trip Wrapped or Journey Wrapped. It centers on the viewer's own Shares, payments, and standout moments when they can be attributed to a single Member or Person, and on group highlights otherwise.

@@ -12,6 +12,7 @@ import { abort, mutate, mutateTrip } from "../mutate.ts"
 import * as notify from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import { funBoard } from "../wrapped.ts"
+import { tripWrappedCutoff } from "../wrappedTime.ts"
 
 // Trip-password attempts, keyed by trip + client address: 10 wrong tries per
 // 15 minutes. Without this the password is the only secret guarding a trip and
@@ -102,6 +103,7 @@ export function routes(ctx: RouteCtx): Route[] {
         const me = o.me
         const rows = loadTripRows(t)
         const { members, pairs, log } = tripBalances(rows)
+        const wrappedAt = t.fun_leaderboard ? tripWrappedCutoff(t.end_date) : null
         const jrow = db
           .query<{ journey_token: string; name: string; nudge: number }, [string]>(
             "SELECT jt.journey_token, j.name, j.nudge FROM journey_trips jt JOIN journeys j ON j.token = jt.journey_token WHERE jt.trip_token = ?"
@@ -175,7 +177,7 @@ export function routes(ctx: RouteCtx): Route[] {
             t.trip_currency === t.settle_currency
               ? { rate: 1, providerTimestamp: null }
               : crossRate(t.trip_currency, t.settle_currency),
-          fun: t.fun_leaderboard ? funBoard(rows, me?.id) : null,
+          fun: wrappedAt !== null && Date.parse(now()) >= wrappedAt ? funBoard(rows, me?.id, pairs) : null,
         })
       },
     ],
@@ -242,9 +244,9 @@ export function routes(ctx: RouteCtx): Route[] {
             if (t.created_by_token === null || t.created_by_token !== s.token) {
               abort(err(403, "only_creator"))
             }
-            // Wrapped unlocks at end of the end date — enabling requires one.
+            // Enabling requires a valid end date; later date edits can pause Wrapped.
             const end = body.end_date !== undefined ? body.end_date : t.end_date
-            if (body.fun_leaderboard && !end) abort(err(400, "end_date_required"))
+            if (body.fun_leaderboard && tripWrappedCutoff(end) === null) abort(err(400, "end_date_required"))
             db.run("UPDATE trips SET fun_leaderboard = ? WHERE token = ?", [body.fun_leaderboard ? 1 : 0, t.token])
           }
           if (body.nudge !== undefined) {

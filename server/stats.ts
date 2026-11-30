@@ -1,373 +1,303 @@
-import type { Award, TripReview, WrappedPersonal } from "../shared/wire.ts"
 import { decimals } from "./currencies.ts"
 import { effectiveRate, effectiveShares, type TripRows } from "./ledger.ts"
 
-// Wrapped: silly awards computed from expense data, in settle-currency units.
-// Stats are collected per trip keyed by member id; awards are then built over
-// member ids (Trip Wrapped) or merged person keys (Journey Wrapped).
-// Pure read: rows in -> awards out.
+export type Amount = { units: number; count: number }
+
+export function add<K>(map: Map<K, number>, key: K, value: number) {
+  map.set(key, (map.get(key) ?? 0) + value)
+}
+
+export function tally<K>(map: Map<K, Amount>, key: K, units: number, count = 1) {
+  const current = map.get(key)
+  if (current) {
+    current.units += units
+    current.count += count
+  } else map.set(key, { units, count })
+}
+
+export type PersonStats = {
+  name: string
+  views: number
+  paid: Amount
+  spent: Amount
+  paidCount: number
+  splitCount: number
+  created: number
+  typed: number
+  biggestShare: number
+  itemLines: number
+  paidTrips: number
+  coveredTrips: number
+  currencies: Set<string>
+  covered: Set<string>
+  categories: Map<string, Amount>
+  daily: Map<string, number>
+}
+
+/** Start attribution for an eligible Member or Person. */
+export function personStats(name: string, views: number): PersonStats {
+  return {
+    name,
+    views,
+    paid: { units: 0, count: 0 },
+    spent: { units: 0, count: 0 },
+    paidCount: 0,
+    splitCount: 0,
+    created: 0,
+    typed: 0,
+    biggestShare: 0,
+    itemLines: 0,
+    paidTrips: 0,
+    coveredTrips: 0,
+    currencies: new Set<string>(),
+    covered: new Set<string>(),
+    categories: new Map<string, Amount>(),
+    daily: new Map<string, number>(),
+  }
+}
+type ExpenseFact = {
+  name: string
+  category: string | null
+  units: number | null
+  sharers: string[]
+}
+
+type SettlementPair = { minor: number; count: number; matched: number; reciprocalTrips: number }
 
 export type TripStats = {
-  paid: Record<string, number> // settle units paid
-  consumed: Record<string, number> // settle units owed
-  payerCount: Record<string, number> // expenses paid
-  partCount: Record<string, number> // expenses shared in
-  owed: Record<string, number> // consumed minus settled
-  createdCount: Record<string, number>
-  typedCount: Record<string, number>
-  biggestShare: Record<string, number>
-  catShare: Record<string, number> // "cat>member" -> share units
-  catTotal: Record<string, number>
-  pairShare: Record<string, number> // "a>b" -> co-share count
-  tripleShare: Record<string, number>
-  quadShare: Record<string, number> // "a>b>c>d" -> co-share count
-  settlePair: Record<string, number>
-  settleSum: Record<string, number> // "a>b" -> settle units moved
-  catCombo: Record<string, number> // "cat>a>b[>c[>d]]" -> combo members' share units
-  duoOnly: Record<string, number> // "a>b" -> expenses shared by exactly the two
-  trioOnly: Record<string, number> // same for exactly three
-  hourPair: Record<string, number> // "am|pm>a>b" -> co-shares before 9am / after 9pm
-  coverPair: Record<string, number> // "payer>sharer" -> times payer fronted for sharer
-  coveredBy: Record<string, Set<string>> // payer -> distinct people they covered
-  itemLines: Record<string, number> // member -> itemized lines under their name
-  memberDay: Record<string, number> // "member>YYYY-MM-DD" -> share units
-  currencies: Record<string, Set<string>>
-  paidTrip: Set<string> // paid at least one expense (this trip)
-  coveredTrip: Set<string> // paid an expense someone else shared (this trip)
-  biggestExp: { name: string; units: number; sharers: string[] } | null
-  crowdExp: { name: string; units: number; sharers: string[] } | null // most people on one expense
-  dinnerExp: { name: string; units: number; sharers: string[] } | null // biggest expense with a full-ish table
-  allIn: number // expenses every eligible member shared
-  daySpend: Record<string, number> // "YYYY-MM-DD" -> spend in settle units
+  people: Map<string, PersonStats>
+  audienceSize: number
+  expenses: Map<string, ExpenseFact>
   totalSpend: number
-  nExp: number
+  totalShares: number
   missingRateCount: number
+  currencies: Set<string>
+  daily: Map<string, number>
+  categories: Map<string, Amount>
+  groups: Map<string, string[]>
+  categoryGroups: Map<string, Map<string, Amount>>
+  two: Map<string, number>
+  three: Map<string, number>
+  diners: Map<string, number>
+  sharedItems: Map<string, number>
+  early: Map<string, number>
+  late: Map<string, number>
+  cover: Map<string, number>
+  settlements: Map<string, SettlementPair>
+  cleared: Set<string>
+  allIn: number
 }
 
-export function emptyStats(): TripStats {
+/** Start a recap for the full roster, with attribution limited to eligible People. */
+export function emptyStats(people: Map<string, PersonStats>, audienceSize: number): TripStats {
   return {
-    paid: {},
-    consumed: {},
-    payerCount: {},
-    partCount: {},
-    owed: {},
-    createdCount: {},
-    typedCount: {},
-    biggestShare: {},
-    catShare: {},
-    catTotal: {},
-    pairShare: {},
-    tripleShare: {},
-    quadShare: {},
-    settlePair: {},
-    settleSum: {},
-    catCombo: {},
-    duoOnly: {},
-    trioOnly: {},
-    hourPair: {},
-    coverPair: {},
-    coveredBy: {},
-    itemLines: {},
-    memberDay: {},
-    currencies: {},
-    paidTrip: new Set(),
-    coveredTrip: new Set(),
-    crowdExp: null,
-    dinnerExp: null,
-    allIn: 0,
-    daySpend: {},
-    biggestExp: null,
+    people,
+    audienceSize,
+    expenses: new Map<string, ExpenseFact>(),
     totalSpend: 0,
-    nExp: 0,
+    totalShares: 0,
     missingRateCount: 0,
+    currencies: new Set<string>(),
+    daily: new Map<string, number>(),
+    categories: new Map<string, Amount>(),
+    groups: new Map<string, string[]>(),
+    categoryGroups: new Map<string, Map<string, Amount>>(),
+    two: new Map<string, number>(),
+    three: new Map<string, number>(),
+    diners: new Map<string, number>(),
+    sharedItems: new Map<string, number>(),
+    early: new Map<string, number>(),
+    late: new Map<string, number>(),
+    cover: new Map<string, number>(),
+    settlements: new Map<string, SettlementPair>(),
+    cleared: new Set<string>(),
+    allIn: 0,
   }
 }
 
-export const add = (rec: Record<string, number>, k: string, v: number) => {
-  rec[k] = (rec[k] ?? 0) + v
-}
-
-// All sorted-size subsets of sorted ids. Bounded by caller (combo loops only
-// run when ids.length <= 10 to keep the stats maps small).
-function* subsets(ids: string[], size: number): Generator<string[]> {
-  const idx: number[] = []
-  function* rec(start: number): Generator<string[]> {
-    if (idx.length === size) {
-      yield idx.map((i) => ids[i] ?? "")
-      return
-    }
-    for (let i = start; i <= ids.length - (size - idx.length); i++) {
-      idx.push(i)
-      yield* rec(i + 1)
-      idx.pop()
-    }
-  }
-  yield* rec(0)
-}
-
-export function collectStats(rows: TripRows): TripStats {
-  const { trip: t, members } = rows
-  const out = new Set(members.filter((m) => m.opted_out_fun).map((m) => m.id))
-  const dec = decimals(t.settle_currency)
-  const st = emptyStats()
-
+/** Collect one Trip into a recap. Member keys already resolve to People in a Journey. */
+export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<string, string>) {
+  const { people } = st
+  const paidOnTrip = new Set<PersonStats>()
+  const coveredOnTrip = new Set<PersonStats>()
+  const debt = new Map<string, number>()
+  const paidShares = new Map<string, number>()
   for (const e of rows.expenses) {
-    if (e.created_by_member_id && !out.has(e.created_by_member_id)) add(st.createdCount, e.created_by_member_id, 1)
-    const rate = effectiveRate(e, t.settle_currency)
-    if (rate === null) {
-      st.missingRateCount += 1
-      continue
-    }
-    const totalUnits = (e.total_minor / 10 ** decimals(e.currency)) * rate
-    if (e.payer_member_id && !out.has(e.payer_member_id)) {
-      add(st.paid, e.payer_member_id, totalUnits)
-      add(st.payerCount, e.payer_member_id, 1)
-      st.paidTrip.add(e.payer_member_id)
-      const cur = st.currencies[e.payer_member_id] ?? new Set()
-      cur.add(e.currency)
-      st.currencies[e.payer_member_id] = cur
-    }
-    const sharers = effectiveShares(rows, e).filter((s) => (s.minor ?? 0) > 0)
-    const sharerIds = sharers.map((s) => s.member_id)
-    if (e.payer_member_id && sharerIds.some((id) => id !== e.payer_member_id)) st.coveredTrip.add(e.payer_member_id)
-    st.nExp += 1
-    for (const s of sharers) {
-      if (out.has(s.member_id)) continue
-      const units = (s.minor! / 10 ** decimals(e.currency)) * rate
-      add(st.consumed, s.member_id, units)
+    const category = e.category || null
+    const day = e.recorded_at.slice(0, 10) // The recorded timestamp is UTC, not viewer-local.
+    const rate = effectiveRate(e, rows.trip.settle_currency)
+    const factor = rate === null ? null : rate / 10 ** decimals(e.currency)
+    const units = factor === null ? null : e.total_minor * factor
+    st.currencies.add(e.currency)
+    if (units === null) st.missingRateCount++
+    else {
       st.totalSpend += units
-      add(st.daySpend, e.recorded_at.slice(0, 10), units)
-      add(st.partCount, s.member_id, 1)
-      st.biggestShare[s.member_id] = Math.max(st.biggestShare[s.member_id] ?? 0, units)
-      add(st.memberDay, `${s.member_id}>${e.recorded_at.slice(0, 10)}`, units)
-      if (e.payer_member_id && !out.has(e.payer_member_id) && s.member_id !== e.payer_member_id) {
-        add(st.coverPair, `${e.payer_member_id}>${s.member_id}`, 1)
-        const cov = st.coveredBy[e.payer_member_id] ?? new Set()
-        cov.add(s.member_id)
-        st.coveredBy[e.payer_member_id] = cov
-      }
-      const cur2 = st.currencies[s.member_id] ?? new Set()
-      cur2.add(e.currency)
-      st.currencies[s.member_id] = cur2
-      if (s.member_id !== e.payer_member_id) add(st.owed, s.member_id, units)
-      if (e.category) {
-        add(st.catShare, `${e.category}>${s.member_id}`, units)
-        add(st.catTotal, e.category, units)
+      if (units > 0) {
+        add(st.daily, day, units)
+        tally(st.categories, category ?? "Uncategorized", units)
       }
     }
-    if (!st.biggestExp || totalUnits > st.biggestExp.units)
-      st.biggestExp = { name: e.name, units: totalUnits, sharers: sharerIds.filter((id) => !out.has(id)) }
-    for (const it of rows.items[e.id] ?? []) for (const mid of it.sharers) if (!out.has(mid)) add(st.itemLines, mid, 1)
-    for (const p of rows.participants[e.id] ?? [])
-      if (p.share_minor !== null && !out.has(p.member_id)) add(st.typedCount, p.member_id, 1)
-    const ids = sharerIds.filter((id) => !out.has(id)).sort()
-    const eligible = members.length - out.size
-    if (ids.length === eligible && eligible >= 3) st.allIn += 1
-    if (!st.crowdExp || ids.length > st.crowdExp.sharers.length)
-      st.crowdExp = { name: e.name, units: totalUnits, sharers: ids }
-    if (ids.length >= Math.min(4, eligible) && (!st.dinnerExp || totalUnits > st.dinnerExp.units))
-      st.dinnerExp = { name: e.name, units: totalUnits, sharers: ids }
-    // time-of-day buckets are whatever clock stamped recorded_at — good
-    // enough for silly "early birds / last call" awards
-    const hour = Number(e.recorded_at.slice(11, 13))
-    const daypart = hour < 9 ? "am" : hour >= 21 ? "pm" : null
-    if (ids.length <= 10) {
-      const comboUnits = sharers
-        .filter((s) => !out.has(s.member_id))
-        .reduce((sum, s) => sum + (s.minor! / 10 ** decimals(e.currency)) * rate, 0)
-      for (const c of subsets(ids, 2)) {
-        const k = c.join(">")
-        add(st.pairShare, k, 1)
-        if (daypart) add(st.hourPair, `${daypart}>${k}`, 1)
-        if (e.category) add(st.catCombo, `${e.category}>${k}`, comboUnits)
+
+    const creator = e.created_by_member_id ? people.get(keys.get(e.created_by_member_id) ?? "") : undefined
+    if (creator) creator.created++
+    const payerKey = e.payer_member_id ? keys.get(e.payer_member_id) : undefined
+    const payer = payerKey ? people.get(payerKey) : undefined
+    if (payer && e.total_minor > 0) {
+      payer.paidCount++
+      paidOnTrip.add(payer)
+      payer.currencies.add(e.currency)
+      if (units !== null) {
+        payer.paid.units += units
+        payer.paid.count++
       }
-      for (const c of subsets(ids, 3)) {
-        const k = c.join(">")
-        add(st.tripleShare, k, 1)
-        if (e.category) add(st.catCombo, `${e.category}>${k}`, comboUnits)
+    }
+
+    const paid = new Set<string>()
+    for (const part of rows.participants[e.id] ?? []) {
+      if (part.paid) paid.add(part.member_id)
+      if (part.share_minor === null) continue
+      const person = people.get(keys.get(part.member_id) ?? "")
+      if (person) person.typed++
+    }
+    const shares = new Map<string, number>()
+    for (const s of effectiveShares(rows, e)) {
+      const key = keys.get(s.member_id)
+      const minor = s.minor ?? 0
+      if (!key || minor <= 0) continue
+      add(shares, key, minor)
+      if (payerKey && payerKey !== key && factor !== null) {
+        const pair = `${key}>${payerKey}`
+        const amount = minor * factor
+        add(debt, pair, amount)
+        if (paid.has(s.member_id)) add(paidShares, pair, amount)
       }
-      for (const c of subsets(ids, 4)) {
-        const k = c.join(">")
-        add(st.quadShare, k, 1)
-        if (e.category) add(st.catCombo, `${e.category}>${k}`, comboUnits)
+    }
+    let sharedUnits = 0
+    for (const [key, minor] of shares) {
+      const share = factor === null ? null : minor * factor
+      sharedUnits += share ?? 0
+      const person = people.get(key)
+      if (person) {
+        person.splitCount++
+        person.currencies.add(e.currency)
+        if (share !== null && share > 0) {
+          person.spent.units += share
+          person.spent.count++
+          person.biggestShare = Math.max(person.biggestShare, share)
+          add(person.daily, day, share)
+          tally(person.categories, category ?? "Uncategorized", share)
+        }
       }
-      if (ids.length === 2) add(st.duoOnly, ids.join(">"), 1)
-      if (ids.length === 3) add(st.trioOnly, ids.join(">"), 1)
+      if (payer && payerKey !== key && e.total_minor > 0) {
+        coveredOnTrip.add(payer)
+        payer.covered.add(key)
+        if (person) add(st.cover, `${payerKey}>${key}`, 1)
+      }
+    }
+    st.totalShares += sharedUnits
+    const sharers = [...shares.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+    st.expenses.set(e.id, { name: e.name, category, units, sharers })
+    if (sharers.length >= 2) {
+      const group = sharers.join(">")
+      if (!st.groups.has(group)) st.groups.set(group, sharers)
+      if (sharers.length === st.audienceSize && sharers.length >= 3) st.allIn++
+      // Keep the actual group size. Opting out can't turn a group bill into a duo bill.
+      if (sharers.length <= 4 && sharers.every((key) => people.has(key))) {
+        if (sharers.length === 2) {
+          add(st.two, group, 1)
+          if (category === "Food") add(st.diners, group, 1)
+          const hour = Number(e.recorded_at.slice(11, 13))
+          if (hour < 9) add(st.early, group, 1)
+          else if (hour >= 21) add(st.late, group, 1)
+        } else if (sharers.length === 3) add(st.three, group, 1)
+        if (category && sharedUnits > 0) {
+          let categoryGroups = st.categoryGroups.get(category)
+          if (!categoryGroups) {
+            categoryGroups = new Map()
+            st.categoryGroups.set(category, categoryGroups)
+          }
+          tally(categoryGroups, group, sharedUnits)
+        }
+      }
+    }
+    for (const item of rows.items[e.id] ?? []) {
+      const sharers = new Set<string>()
+      for (const id of item.sharers) {
+        const key = keys.get(id)
+        if (key) sharers.add(key)
+      }
+      let allVisible = true
+      for (const key of sharers) {
+        const person = people.get(key)
+        if (person) person.itemLines++
+        else allVisible = false
+      }
+      if (allVisible && sharers.size === 3)
+        add(st.sharedItems, [...sharers].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(">"), 1)
     }
   }
+  for (const person of paidOnTrip) person.paidTrips++
+  for (const person of coveredOnTrip) person.coveredTrips++
+
+  const halfMinor = 0.5 / 10 ** decimals(rows.trip.settle_currency)
+  const recordCleared = (pair: string) => {
+    for (const key of pair.split(">")) if (people.has(key)) st.cleared.add(key)
+  }
+  for (const [pair, amount] of paidShares) if (amount >= halfMinor) recordCleared(pair)
+  const directions = new Map<string, number>()
   for (const s of rows.settlements) {
-    if (out.has(s.from_member) || out.has(s.to_member)) continue
-    const pk = [s.from_member, s.to_member].sort().join(">")
-    add(st.settlePair, pk, 1)
-    add(st.settleSum, pk, s.amount_minor / 10 ** dec)
-    add(st.owed, s.from_member, -s.amount_minor / 10 ** dec)
-  }
-  return st
-}
-
-// Re-key member stats onto person keys (journey merges / linked sign-ins).
-export function mergeInto(dst: TripStats, src: TripStats, keyOf: (id: string) => string) {
-  for (const f of ["paid", "consumed", "payerCount", "partCount", "owed", "createdCount", "typedCount"] as const)
-    for (const [k, v] of Object.entries(src[f])) add(dst[f], keyOf(k), v)
-  for (const [k, v] of Object.entries(src.biggestShare)) {
-    const nk = keyOf(k)
-    dst.biggestShare[nk] = Math.max(dst.biggestShare[nk] ?? 0, v)
-  }
-  for (const [k, v] of Object.entries(src.catShare)) {
-    const [cat, mid] = k.split(">")
-    add(dst.catShare, `${cat}>${keyOf(mid ?? "")}`, v)
-  }
-  for (const [k, v] of Object.entries(src.catTotal)) add(dst.catTotal, k, v)
-  for (const f of ["pairShare", "tripleShare", "quadShare", "settlePair", "settleSum", "duoOnly", "trioOnly"] as const)
-    for (const [k, v] of Object.entries(src[f])) {
-      const orig = k.split(">")
-      const parts = [...new Set(orig.map(keyOf))].sort()
-      if (parts.length !== orig.length) continue // collapses onto one person
-      add(dst[f], parts.join(">"), v)
+    const from = keys.get(s.from_member)
+    const to = keys.get(s.to_member)
+    if (!from || !to || from === to || s.amount_minor <= 0) continue
+    const directed = `${from}>${to}`
+    if ((debt.get(directed) ?? 0) >= halfMinor) recordCleared(directed)
+    if (!people.has(from) || !people.has(to)) continue
+    const pair = from < to ? directed : `${to}>${from}`
+    let entry = st.settlements.get(pair)
+    if (!entry) {
+      entry = { minor: 0, count: 0, matched: 0, reciprocalTrips: 0 }
+      st.settlements.set(pair, entry)
     }
-  for (const [k, v] of Object.entries(src.catCombo)) {
-    const [cat, ...orig] = k.split(">")
-    const parts = [...new Set(orig.map(keyOf))].sort()
-    if (parts.length !== orig.length) continue
-    add(dst.catCombo, `${cat}>${parts.join(">")}`, v)
+    entry.minor += s.amount_minor
+    entry.count++
+    add(directions, directed, 1)
   }
-  for (const [k, v] of Object.entries(src.hourPair)) {
-    const [bucket, ...orig] = k.split(">")
-    const parts = [...new Set(orig.map(keyOf))].sort()
-    if (parts.length !== orig.length) continue
-    add(dst.hourPair, `${bucket}>${parts.join(">")}`, v)
-  }
-  for (const [k, v] of Object.entries(src.coverPair)) {
-    const [payer, sharer] = k.split(">").map(keyOf)
-    if (payer === sharer) continue
-    add(dst.coverPair, `${payer}>${sharer}`, v)
-  }
-  for (const [k, set] of Object.entries(src.coveredBy)) {
-    const d = dst.coveredBy[keyOf(k)] ?? new Set()
-    dst.coveredBy[keyOf(k)] = d
-    for (const id of set) {
-      const nk = keyOf(id)
-      if (nk !== keyOf(k)) d.add(nk)
+  // A Journey settle-up can write opposite directions on different Trips for one net payment.
+  for (const [pair, count] of mutualCounts(directions)) {
+    const entry = st.settlements.get(pair)
+    if (entry) {
+      entry.matched += count
+      entry.reciprocalTrips++
     }
-  }
-  for (const [k, v] of Object.entries(src.itemLines)) add(dst.itemLines, keyOf(k), v)
-  for (const [k, v] of Object.entries(src.memberDay)) {
-    const [mid, day] = k.split(">")
-    add(dst.memberDay, `${keyOf(mid ?? "")}>${day}`, v)
-  }
-  for (const [k, set] of Object.entries(src.currencies)) {
-    const nk = keyOf(k)
-    const d = dst.currencies[nk] ?? new Set()
-    dst.currencies[nk] = d
-    for (const c of set) d.add(c)
-  }
-  for (const id of src.paidTrip) dst.paidTrip.add(keyOf(id))
-  for (const id of src.coveredTrip) dst.coveredTrip.add(keyOf(id))
-  if (src.biggestExp && (!dst.biggestExp || src.biggestExp.units > dst.biggestExp.units))
-    dst.biggestExp = {
-      name: src.biggestExp.name,
-      units: src.biggestExp.units,
-      sharers: [...new Set(src.biggestExp.sharers.map(keyOf))],
-    }
-  dst.totalSpend += src.totalSpend
-  dst.nExp += src.nExp
-  dst.missingRateCount += src.missingRateCount
-  for (const [k, v] of Object.entries(src.daySpend)) add(dst.daySpend, k, v)
-}
-
-// The "Trip in Review" stats layer: formatted totals + breakdowns, all in
-// settle-currency units. Entities carry the display names (member names for a
-// trip, person names for a journey).
-export function review(st: TripStats, entities: Entity[], fmtU: (v: number) => string): TripReview {
-  const currencies = [...new Set(Object.values(st.currencies).flatMap((s) => [...s]))].sort()
-  const daily = Object.entries(st.daySpend)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([day, units]) => ({ day, units }))
-  const biggestDay = top(st.daySpend)
-  const members = entities
-    .filter((e) => (st.consumed[e.key] ?? 0) > 0 || (st.paid[e.key] ?? 0) > 0)
-    .map((e) => ({
-      name: e.name,
-      consumed: fmtU(st.consumed[e.key] ?? 0),
-      covered: fmtU(st.paid[e.key] ?? 0),
-      count: st.partCount[e.key] ?? 0,
-    }))
-    .sort((a, b) => parseFloat(b.consumed) - parseFloat(a.consumed))
-  return {
-    total: fmtU(st.totalSpend),
-    expenseCount: st.nExp,
-    missingRateCount: st.missingRateCount,
-    currencies,
-    biggest: st.biggestExp ? { name: st.biggestExp.name, total: fmtU(st.biggestExp.units) } : null,
-    biggestDay: biggestDay ? { date: biggestDay.key, total: fmtU(biggestDay.v) } : null,
-    categories: Object.entries(st.catTotal)
-      .sort((a, b) => b[1] - a[1])
-      .map(([cat, units]) => ({ cat, units })),
-    members,
-    daily,
   }
 }
 
-export function personalReview(
-  st: TripStats,
-  key: string,
-  fmtU: (v: number) => string,
-  awards: Award[]
-): WrappedPersonal {
-  const meaningfulAmount = (v: number) => {
-    if (v <= 0) return null
-    const amount = fmtU(v)
-    return Number.parseFloat(amount) > 0 ? amount : null
-  }
-  const share = meaningfulAmount(st.consumed[key] ?? 0)
-  const paid = meaningfulAmount(st.paid[key] ?? 0)
-  const count = st.partCount[key] ?? 0
-
-  const categories: WrappedPersonal["categories"] = []
-  for (const cat of Object.keys(st.catTotal)) {
-    const units = st.catShare[`${cat}>${key}`] ?? 0
-    if (units > 0) categories.push({ cat, units })
-  }
-  categories.sort((a, b) => b.units - a.units)
-  const topCategory = categories[0]
-  const amount = topCategory && meaningfulAmount(topCategory.units)
-
-  const daily: WrappedPersonal["daily"] = []
-  let bestDate = ""
-  let bestDayUnits = 0
-  const prefix = `${key}>`
-  for (const memberDay in st.memberDay) {
-    if (memberDay.lastIndexOf(">") !== key.length || !memberDay.startsWith(prefix)) continue
-    const units = st.memberDay[memberDay] ?? 0
-    if (units <= 0) continue
-    const day = memberDay.slice(prefix.length)
-    daily.push({ day, units })
-    if (units > bestDayUnits) {
-      bestDate = day
-      bestDayUnits = units
-    }
-  }
-  daily.sort((a, b) => (a.day < b.day ? -1 : 1))
-  const total = meaningfulAmount(bestDayUnits)
-  return {
-    share,
-    paid,
-    count,
-    category: topCategory && amount ? { name: topCategory.cat, amount } : null,
-    categories,
-    daily,
-    day: total ? { date: bestDate, total } : null,
-    awards,
+/** Count matching records in both directions for each distinct pair. */
+export function* mutualCounts(directions: ReadonlyMap<string, number>) {
+  for (const [pair, count] of directions) {
+    const [from = "", to = ""] = pair.split(">")
+    if (from >= to) continue
+    const other = directions.get(`${to}>${from}`)
+    if (other) yield [pair, Math.min(count, other)] as const
   }
 }
 
-export type Entity = { key: string; name: string; views: number }
-
-export function top(rec: Record<string, number>, min = 0): { key: string; v: number } | null {
-  let best: { key: string; v: number } | null = null
-  for (const k of Object.keys(rec)) {
-    const v = rec[k] ?? 0
-    if (v > (best?.v ?? min)) best = { key: k, v }
+/** Count actual co-sharers, including people who opted out of being named. */
+export function partners(st: TripStats, cap = Infinity) {
+  const byPerson = new Map<string, Set<string>>()
+  for (const group of st.groups.values()) {
+    for (const key of group) {
+      let set = byPerson.get(key)
+      if (!set) {
+        set = new Set()
+        byPerson.set(key, set)
+      }
+      if (set.size >= cap) continue
+      for (const other of group) {
+        if (other !== key) set.add(other)
+        if (set.size >= cap) break
+      }
+    }
   }
-  return best
+  return byPerson
 }

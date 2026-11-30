@@ -171,6 +171,8 @@
   padding: 20px 24px;
   width: 100%;
   max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
   text-align: left;
 }
@@ -189,6 +191,79 @@
 }
 .modal-btns button {
   padding: 8px 16px;
+}
+
+/* ---------- settings modal ---------- */
+/* the flat list of labelled groups inside the Settings shell (SettingsModal);
+   the first group sits directly under the title, the rest are divided */
+.settings-section {
+  border-top: 1px solid var(--border);
+  margin-top: 20px;
+  padding-top: 16px;
+}
+h3 + .settings-section {
+  border-top: none;
+  margin-top: 2px;
+  padding-top: 0;
+}
+/* the app's section-heading look (h2) — group label above its fields */
+.settings-heading {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 10px;
+}
+.settings-heading.danger {
+  color: var(--error);
+}
+/* the shell's own Close: a footer bar bled to the modal edges, so it never
+   reads as one more field action (in-section .modal-btns stay plain) */
+.settings-modal > .modal-btns {
+  border-top: 1px solid var(--border);
+  margin: 20px -24px -20px;
+  padding: 14px 24px 0;
+}
+/* rows inside a settings group: the label grows, the controls stay right and
+   on one line (members rows, journey trip-dates rows) */
+.settings-section .list-row > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.settings-section .list-row > :last-child {
+  white-space: nowrap;
+}
+/* selects stretch to the field column so the group's right edge stays clean */
+.settings-section select {
+  width: 100%;
+}
+/* checkbox setting rows: the checkbox aligns to the first text line */
+.switch-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+.switch-row input[type="checkbox"] {
+  margin-top: 3px;
+}
+/* right-flush "Clear dates" under a date picker */
+.clear-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+/* note/error hugging the field directly above it */
+.field-tight {
+  margin: 2px 0 0;
+}
+.field-error {
+  margin: 6px 0 0;
 }
 * {
   box-sizing: border-box;
@@ -955,10 +1030,6 @@ details summary {
 }
 .rdp-day_button:hover {
   background: var(--chip);
-}
-.modal {
-  max-height: 90vh;
-  overflow-y: auto;
 }
 
 /* wrapper that disables all expense edit controls for view-only visitors */

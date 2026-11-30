@@ -15,44 +15,60 @@ import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { OweDetailsModal } from "./OweDetailsModal.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
 import { RangePicker } from "./RangePicker.tsx"
+import { DangerZone, SettingsModal, SettingsSection } from "./SettingsModal.tsx"
+import { showSnack } from "./Snack.tsx"
 
-// One member trip's date range: shown as text; on edit access a calendar
-// opens to pick (or clear) the range. Dates live on the Trip — the journey
-// page writes through that trip's Settings.
-function TripDates({
-  trip,
-  open,
-  onToggle,
-  onSetDates,
+// Journey Settings "Trip dates": every member trip's range as a row; one shared
+// calendar fills the selected trip's range. Dates live on the Trip — each row
+// writes through that trip's own Settings (same gate as editing it on the trip page).
+function TripDatesSettings({
+  trips,
+  setTripDates,
 }: {
-  trip: Pick<JTrip, "start_date" | "end_date">
-  open: boolean
-  onToggle: () => void
-  onSetDates?: (start: string | null, end: string | null) => Promise<void>
+  trips: JTrip[]
+  setTripDates: (tripToken: string, start: string | null, end: string | null) => Promise<void>
 }) {
+  const [openFor, setOpenFor] = useState<string | null>(null)
   const [range, setRange] = useState<DateRange | undefined>()
+  const [err, setErr] = useState("")
   const parse = (s: string | null) => (s ? new Date(s + "T00:00:00") : undefined)
-  // seed the calendar from the trip's saved dates when opening
-  const toggle = () => {
-    setRange({ from: parse(trip.start_date), to: parse(trip.end_date) })
-    onToggle()
+  const openTrip = trips.find((t) => t.token === openFor) ?? null
+  // seed the calendar from the trip's saved dates when switching to it
+  const toggle = (t: JTrip) => {
+    // view-only (Journey Viewer who hasn't joined this trip): the row still
+    // offers the button, but say so in a snack instead of opening the calendar.
+    if (t.access !== "edit") {
+      showSnack(`You don't have access to ${t.name} — join it to set its dates`, { kind: "error" })
+      return
+    }
+    if (openFor !== t.token) setRange({ from: parse(t.start_date), to: parse(t.end_date) })
+    setErr("")
+    setOpenFor(openFor === t.token ? null : t.token)
   }
   const save = async (r: DateRange | undefined) => {
-    await onSetDates?.(r?.from ? dayISO(r.from) : null, r?.to ? dayISO(r.to) : null)
+    if (!openTrip) return
+    try {
+      await setTripDates(openTrip.token, r?.from ? dayISO(r.from) : null, r?.to ? dayISO(r.to) : null)
+    } catch (e) {
+      setErr(describeError(e))
+    }
   }
-  const dates = trip.start_date
-    ? `${fmtDay(trip.start_date)}${trip.end_date ? ` → ${fmtDay(trip.end_date)}` : " → …"}`
-    : "No dates"
   return (
-    <div style={{ margin: "2px 0 8px" }}>
-      <span className={trip.start_date ? "muted" : "warn"}>📅 {dates}</span>
-      {onSetDates && (
-        <button className="link" style={{ marginLeft: 8 }} onClick={toggle}>
-          {open ? "done" : trip.start_date ? "edit dates" : "add dates"}
-        </button>
-      )}
-      {open && onSetDates && (
-        <div style={{ marginTop: 6 }}>
+    <div>
+      {trips.map((t) => (
+        <div key={t.token} className="list-row">
+          <span>{t.name}</span>
+          <span className={t.start_date ? "muted" : "warn"}>
+            📅{" "}
+            {t.start_date ? `${fmtDay(t.start_date)}${t.end_date ? ` → ${fmtDay(t.end_date)}` : " → …"}` : "No dates"}
+          </span>
+          <button className="link" onClick={() => toggle(t)}>
+            {openFor === t.token ? "done" : t.start_date ? "edit dates" : "add dates"}
+          </button>
+        </div>
+      ))}
+      {openTrip && (
+        <div className="field">
           <RangePicker
             value={range}
             onChange={setRange}
@@ -61,7 +77,7 @@ function TripDates({
             }}
           />
           {(range?.from || range?.to) && (
-            <div className="modal-btns">
+            <div className="clear-row">
               <button
                 className="link"
                 onClick={async () => {
@@ -73,6 +89,7 @@ function TripDates({
               </button>
             </div>
           )}
+          {err && <p className="error field-error">{err}</p>}
         </div>
       )}
     </div>
@@ -95,10 +112,7 @@ export function TripsTab({
 }: {
   data: JourneyData
   cur: string
-  actions: {
-    removeTrip: (token: string) => Promise<void>
-    setTripDates: (tripToken: string, start: string | null, end: string | null) => Promise<void>
-  }
+  actions: { removeTrip: (token: string) => Promise<void> }
   requestClaim: (t: JTrip, input: { member_id: string } | { name: string }, label: string) => void
   openNewName: (t: JTrip) => void
   expandedTrips: Set<string>
@@ -107,8 +121,6 @@ export function TripsTab({
   setAddOpen: (b: boolean) => void
   addTrip: (token: string) => Promise<void>
 }) {
-  // at most one trip's calendar is open on the page at a time
-  const [datesOpenFor, setDatesOpenFor] = useState<string | null>(null)
   return (
     <>
       {data.trips.map((t) => (
@@ -128,12 +140,6 @@ export function TripsTab({
               )}
             </span>
           </div>
-          <TripDates
-            trip={t}
-            open={datesOpenFor === t.token}
-            onToggle={() => setDatesOpenFor(datesOpenFor === t.token ? null : t.token)}
-            onSetDates={t.access === "edit" ? (start, end) => actions.setTripDates(t.token, start, end) : undefined}
-          />
           <div className="inline-row" style={{ flexWrap: "wrap", margin: "8px 0" }}>
             {t.members.map((mm) =>
               data.my_member_ids.includes(mm.id) ? (
@@ -417,28 +423,30 @@ export function MarkPaidModal({
   )
 }
 
-// Journey settings: rename, read-only shared currency (inherited from the
-// trips), and dissolve. Removing trips / merging people lives on the tabs.
+// Journey settings: rename, per-Trip date ranges, the read-only shared
+// currency (inherited from the trips), and dissolve. Removing trips / merging
+// people lives on the tabs.
 export function JourneySettings({
   data,
   patchSettings,
+  setTripDates,
   dissolve,
   savePayment,
   account,
   reloadMe,
-  setShow,
+  onClose,
 }: {
   data: JourneyData
   patchSettings: (p: JourneySettingsPatch) => Promise<void>
+  setTripDates: (tripToken: string, start: string | null, end: string | null) => Promise<void>
   dissolve: (name: string) => Promise<unknown>
   savePayment: (p: { phone: string | null; venmo: string | null; cash_app: string | null }) => Promise<void>
   /** the signed-in account (email identity), for the nudge opt-out */
   account: Me
   reloadMe: () => void
-  setShow: (b: boolean) => void
+  onClose: () => void
 }) {
   const j = data.journey
-  const [delName, setDelName] = useState("")
   const [funErr, setFunErr] = useState("")
   const [nudgeErr, setNudgeErr] = useState("")
   // This session's own members (one per trip). The Payment Method is per Member,
@@ -451,121 +459,118 @@ export function JourneySettings({
     cash_app: myMembers.find((m) => m.payment?.cash_app)?.payment?.cash_app ?? null,
   }
   return (
-    <div>
-      <h2 style={{ marginTop: 0 }}>Settings</h2>
-      <NudgeOptOut account={account} reloadMe={reloadMe} />
-      <div className="field">
-        <label className="field-label">Name</label>
-        <input
-          className="full-width"
-          defaultValue={j.name}
-          onBlur={async (e) => {
-            if (e.target.value.trim() && e.target.value !== j.name) {
-              await patchSettings({ name: e.target.value.trim() })
-            }
-          }}
-        />
-      </div>
-      <div className="field">
-        <label className="field-label">Settlement currency</label>
-        <div className="locked-field">
-          {flag(j.settle_currency)} {j.settle_currency}
-        </div>
-        <p className="muted">Shared by every trip in the journey</p>
-      </div>
-      <div className="field">
-        <label className="field-label">🎁 Journey Wrapped</label>
-        <label className="member-chip" style={{ cursor: "pointer" }}>
+    <SettingsModal onClose={onClose}>
+      <SettingsSection title="Journey">
+        <div className="field">
+          <label className="field-label">Name</label>
           <input
-            type="checkbox"
-            checked={j.fun_leaderboard}
-            onChange={async (e) => {
-              setFunErr("")
-              try {
-                await patchSettings({ fun_leaderboard: e.target.checked })
-              } catch (err) {
-                setFunErr(describeError(err))
+            className="full-width"
+            defaultValue={j.name}
+            onBlur={async (e) => {
+              if (e.target.value.trim() && e.target.value !== j.name) {
+                await patchSettings({ name: e.target.value.trim() })
               }
             }}
           />
-          Show spending highlights and awards
-        </label>
-        <p className="muted">Journey Wrapped unlocks after the last Trip ends.</p>
-        {funErr && (
-          <p className="error" style={{ margin: "6px 0 0" }}>
-            {funErr}
-          </p>
-        )}
-      </div>
-      <div className="field">
-        <label className="field-label">✉️ Payment nudges</label>
-        {j.is_creator ? (
-          <>
-            <select
-              value={j.nudge}
+        </div>
+        <div className="field">
+          <label className="field-label">Trip dates</label>
+          <TripDatesSettings trips={data.trips} setTripDates={setTripDates} />
+          <p className="muted">Each trip's own range; pick a trip, then drag or click across the calendar.</p>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title="Money">
+        <div className="field">
+          <label className="field-label">Settlement currency</label>
+          <div className="locked-field">
+            {flag(j.settle_currency)} {j.settle_currency}
+          </div>
+          <p className="muted field-tight">Shared by every trip in the journey</p>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title="Sharing">
+        <div className="field">
+          <label className="field-label">Journey Wrapped</label>
+          <label className="switch-row">
+            <input
+              type="checkbox"
+              checked={j.fun_leaderboard}
               onChange={async (e) => {
-                setNudgeErr("")
+                setFunErr("")
                 try {
-                  await patchSettings({ nudge: Number(e.target.value) })
+                  await patchSettings({ fun_leaderboard: e.target.checked })
                 } catch (err) {
-                  setNudgeErr(describeError(err))
+                  setFunErr(describeError(err))
                 }
               }}
-            >
-              <option value={0}>Off — never email about open balances</option>
-              <option value={3}>Email kind reminders 3 days after the journey ends</option>
-              <option value={7}>Email kind reminders 7 days after the journey ends</option>
-            </select>
-            {nudgeErr && (
-              <p className="error" style={{ margin: "6px 0 0" }}>
-                {nudgeErr}
-              </p>
-            )}
-            <p className="muted">
-              Every member trip needs an end date — nudges wait for the last trip to end. Trips without one pause the
-              whole journey until dated.
-            </p>
-          </>
-        ) : (
+            />
+            <span>Show spending highlights and awards</span>
+          </label>
           <p className="muted">
-            {j.nudge === 0 ? "Off" : `Kind reminders ${j.nudge} days after the journey ends`} — only the journey creator
-            can change this.
+            Journey Wrapped unlocks at midnight UTC after the latest Trip end date. It pauses if any Trip has no end
+            date.
           </p>
-        )}
-      </div>
-      <div className="field">
-        <label className="field-label">How to pay you</label>
-        {myMembers.length > 0 ? (
-          <PaymentForm initial={initial} onSaved={() => reloadMe()} onSave={(p) => savePayment(p)} />
-        ) : (
-          <p className="muted">Pick your name first, then add how to pay you.</p>
-        )}
-      </div>
-      <div className="field">
-        <label className="field-label error">Danger zone</label>
-        <div className="inline-row end">
-          <input
-            className="full-width"
-            value={delName}
-            placeholder={`Type "${j.name}" to dissolve`}
-            onChange={(e) => setDelName(e.target.value)}
-          />
-          <button
-            className="danger"
-            disabled={delName !== j.name}
-            onClick={async () => {
-              await dissolve(delName)
-              location.hash = "#/"
-            }}
-          >
-            Dissolve journey
-          </button>
+          {funErr && <p className="error field-error">{funErr}</p>}
         </div>
-        <p className="muted">Dissolving ungroups the trips — they keep their own data.</p>
-      </div>
-      <div className="modal-btns">
-        <button onClick={() => setShow(false)}>Close</button>
-      </div>
-    </div>
+        <div className="field">
+          <label className="field-label">Payment nudges</label>
+          {j.is_creator ? (
+            <>
+              <select
+                value={j.nudge}
+                onChange={async (e) => {
+                  setNudgeErr("")
+                  try {
+                    await patchSettings({ nudge: Number(e.target.value) })
+                  } catch (err) {
+                    setNudgeErr(describeError(err))
+                  }
+                }}
+              >
+                <option value={0}>Off — never email about open balances</option>
+                <option value={3}>Email kind reminders 3 days after the journey ends</option>
+                <option value={7}>Email kind reminders 7 days after the journey ends</option>
+              </select>
+              {nudgeErr && <p className="error field-error">{nudgeErr}</p>}
+              <p className="muted">
+                Every member trip needs an end date — nudges wait for the last trip to end. Trips without one pause the
+                whole journey until dated.
+              </p>
+            </>
+          ) : (
+            <p className="muted">
+              {j.nudge === 0 ? "Off" : `Kind reminders ${j.nudge} days after the journey ends`} — only the journey
+              creator can change this.
+            </p>
+          )}
+        </div>
+      </SettingsSection>
+
+      <SettingsSection title="You">
+        <div className="field">
+          <label className="field-label">How to pay you</label>
+          {myMembers.length > 0 ? (
+            <PaymentForm autoSave initial={initial} onSaved={() => reloadMe()} onSave={(p) => savePayment(p)} />
+          ) : (
+            <p className="muted">Pick your name first, then add how to pay you.</p>
+          )}
+        </div>
+        <NudgeOptOut account={account} reloadMe={reloadMe} />
+      </SettingsSection>
+
+      <DangerZone
+        trigger="Dissolve journey…"
+        verb="dissolve"
+        name={j.name}
+        confirmLabel="Dissolve journey"
+        hint="Dissolving ungroups the trips — they keep their own data."
+        onConfirm={async (typed) => {
+          await dissolve(typed)
+          location.hash = "#/"
+        }}
+      />
+    </SettingsModal>
   )
 }

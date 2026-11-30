@@ -1,5 +1,5 @@
 import type React from "react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { showSnack } from "./Snack.tsx"
 
 // The "How to pay you?" form: three optional slots (phone, Venmo, Cash App).
@@ -15,6 +15,7 @@ export function PaymentForm({
   onSave,
   saveLabel = "Save",
   extraAction,
+  autoSave,
 }: {
   initial?: PaymentValues | null
   onSaved?: () => void
@@ -22,6 +23,8 @@ export function PaymentForm({
   saveLabel?: string
   /** optional sibling rendered beside the Save button, same flush (e.g. "Skip") */
   extraAction?: React.ReactNode
+  /** Settings: fields save on blur (like the Name field) — no Save button */
+  autoSave?: boolean
 }) {
   const [phone, setPhone] = useState(initial?.phone ?? "")
   const [venmo, setVenmo] = useState(initial?.venmo ?? "")
@@ -45,6 +48,22 @@ export function PaymentForm({
     setBusy(false)
   }
 
+  // blur-save fires only on a real edit since the last save, so tabbing
+  // through fields (or the parent's initial still being stale) never re-sends.
+  const saved = useRef({
+    phone: initial?.phone ?? "",
+    venmo: initial?.venmo ?? "",
+    cash_app: initial?.cash_app ?? "",
+  })
+  const blurSave = () => {
+    if (!autoSave || busy) return
+    const p = { phone: phone.trim(), venmo: venmo.trim(), cash_app: cash_app.trim() }
+    if (p.phone === saved.current.phone && p.venmo === saved.current.venmo && p.cash_app === saved.current.cash_app)
+      return
+    saved.current = p
+    void save()
+  }
+
   return (
     <div>
       <div className="field">
@@ -55,11 +74,18 @@ export function PaymentForm({
           value={phone}
           placeholder="555-0100"
           onChange={(e) => setPhone(e.target.value)}
+          onBlur={blurSave}
         />
       </div>
       <div className="field">
         <label className="field-label">Venmo</label>
-        <input className="full-width" value={venmo} placeholder="@you" onChange={(e) => setVenmo(e.target.value)} />
+        <input
+          className="full-width"
+          value={venmo}
+          placeholder="@you"
+          onChange={(e) => setVenmo(e.target.value)}
+          onBlur={blurSave}
+        />
       </div>
       <div className="field">
         <label className="field-label">Cash App</label>
@@ -68,14 +94,17 @@ export function PaymentForm({
           value={cash_app}
           placeholder="$you or 555-0100"
           onChange={(e) => setCashApp(e.target.value)}
+          onBlur={blurSave}
         />
       </div>
-      <div className="modal-btns">
-        {extraAction}
-        <button className="primary" disabled={busy} onClick={save}>
-          {busy ? "…" : saveLabel}
-        </button>
-      </div>
+      {!autoSave && (
+        <div className="modal-btns">
+          {extraAction}
+          <button className="primary" disabled={busy} onClick={save}>
+            {busy ? "…" : saveLabel}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -119,7 +119,7 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
       <div className="inline-row">
         {!dismissed &&
           (hidden ? (
-            <span>You’re hidden from awards.</span>
+            <span>You’re hidden from awards and personal highlights. Group totals still include your expenses.</span>
           ) : (
             <button type="button" disabled={saving} onClick={hide}>
               {saving ? "Hiding…" : "Hide me from awards"}
@@ -145,19 +145,17 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
 }
 
 function SpendingSummary({ review }: { review: TripReview }) {
-  if (review.expenseCount === 0) {
-    return (
-      <p className="muted">
-        {review.missingRateCount > 0 ? "No expenses could be converted yet." : "No expenses recorded yet."}
-      </p>
-    )
-  }
+  if (review.expenseCount === 0) return <p className="muted">No expenses recorded yet.</p>
   return (
     <div className="wrapped-summary">
-      <p>
-        <strong>{review.total}</strong> <span className="muted">in shares</span>
-      </p>
-      <p className="muted">{expenses(review.expenseCount)} included</p>
+      {review.expenseCount === review.missingRateCount ? (
+        <p className="muted">No expense totals could be converted yet.</p>
+      ) : (
+        <p>
+          <strong>{review.total}</strong> <span className="muted">in converted expense totals</span>
+        </p>
+      )}
+      <p className="muted">{expenses(review.expenseCount)} logged</p>
     </div>
   )
 }
@@ -166,7 +164,7 @@ function MissingRates({ count }: { count: number }) {
   if (count === 0) return null
   return (
     <p className="wrapped-rate-note">
-      {expenses(count)} not included in spending figures due to missing exchange rates.
+      {expenses(count)} excluded from converted amounts because their locked exchange rates are missing.
     </p>
   )
 }
@@ -189,7 +187,7 @@ function Highlights({ review }: { review: TripReview }) {
       )}
       {review.biggestDay && (
         <div>
-          <dt>Biggest day</dt>
+          <dt>Biggest day (UTC)</dt>
           <dd>
             <strong>
               <Day date={review.biggestDay.date} />
@@ -210,7 +208,7 @@ function AwardCard({ award }: { award: Award }) {
       </span>
       <div>
         <h4>{award.title}</h4>
-        <p className="wrapped-award-recipient">{award.members.join(" + ") || "Whole group"}</p>
+        {award.members.length > 0 && <p className="wrapped-award-recipient">{award.members.join(" + ")}</p>}
         <p>{award.detail}</p>
       </div>
     </div>
@@ -259,13 +257,13 @@ function SpendingDetails({
       )}
       {categories.length > 0 && (
         <div>
-          <h4>Spending by category</h4>
+          <h4>{personal ? "Your shares by category" : "Spending by category"}</h4>
           <CategoryPie categories={categories} currency={currency} />
         </div>
       )}
       {daily.length > 0 && (
         <div>
-          <h4>Daily spending</h4>
+          <h4>{personal ? "Daily shares (UTC)" : "Daily spending (UTC)"}</h4>
           <ul className="wrapped-rows" role="list">
             {daily.map(({ day, units }) => (
               <SpendRow key={day} units={units} max={dailyMax} currency={currency}>
@@ -425,7 +423,16 @@ function recapCards({ personal, review, awards }: FunBoard): RecapCard[] {
     !(personal.share || personal.paid || personal.count || personal.category || personal.day || personal.awards.length)
   ) {
     if (review && (review.expenseCount > 0 || groupHighlight || groupAward)) {
-      cards.push({ title: "The group tab", emoji: "💰", content: <SpendingSummary review={review} /> })
+      cards.push({
+        title: "The group tab",
+        emoji: "💰",
+        content: (
+          <>
+            <SpendingSummary review={review} />
+            <MissingRates count={review.missingRateCount} />
+          </>
+        ),
+      })
     }
     if (groupHighlight) cards.push(groupHighlight)
     if (groupAward) cards.push(groupAward)
@@ -452,6 +459,7 @@ function recapCards({ personal, review, awards }: FunBoard): RecapCard[] {
             You split <strong>{expenses(personal.count)}</strong>.
           </p>
         )}
+        {review && <MissingRates count={review.missingRateCount} />}
       </>
     ),
   })
@@ -469,7 +477,7 @@ function recapCards({ personal, review, awards }: FunBoard): RecapCard[] {
   }
   if (personal.day) {
     cards.push({
-      title: "One big spend day",
+      title: "One big spend day (UTC)",
       emoji: "📅",
       content: (
         <>

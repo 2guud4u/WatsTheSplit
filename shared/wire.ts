@@ -88,7 +88,7 @@ export type MemberSuggestions = { suggestions: string[] }
 
 export type Award = { emoji: string; title: string; members: string[]; detail: string }
 type WrappedBreakdown = {
-  categories: { cat: string; units: number }[] // descending Share amount
+  categories: { cat: string; units: number }[] // descending amount
   daily: { day: string; units: number }[] // chronological
 }
 export type WrappedPersonal = WrappedBreakdown & {
@@ -103,7 +103,7 @@ export type FunBoard = { awards: Award[]; review?: TripReview; personal?: Wrappe
 
 // "Trip in Review": the Wrapped stats layer, in settle-currency units.
 export type TripReview = WrappedBreakdown & {
-  total: string // formatted total spend
+  total: string // formatted total of converted Expense Totals
   expenseCount: number
   missingRateCount: number // expenses excluded because their locked rate is unavailable
   currencies: string[] // every currency expenses were recorded in

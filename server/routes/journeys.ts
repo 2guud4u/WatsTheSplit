@@ -24,6 +24,7 @@ import * as notify from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import type { Journey, Trip } from "../types.ts"
 import { journeyBoard } from "../wrapped.ts"
+import { tripWrappedCutoff } from "../wrappedTime.ts"
 
 export function routes(ctx: RouteCtx): Route[] {
   const { json, err, now, qTrip, qJourney, paymentOfMember, memberIsUsed } = ctx
@@ -133,21 +134,15 @@ export function routes(ctx: RouteCtx): Route[] {
             })
         }
         const { transfers } = journeyBalance(jr)
-        // Trip Wrapped waits for trip end (or 5 days after creation with no end
-        // date); the journey unlocks at the latest of all its trips' dates.
-        const wrappedAt = trips.length
-          ? new Date(
-              Math.max(
-                ...trips.map((tr) =>
-                  Date.parse(
-                    tr.trip.end_date
-                      ? `${tr.trip.end_date}T23:59:59`
-                      : new Date(Date.parse(tr.trip.created_at) + 5 * 86400e3).toISOString()
-                  )
-                )
-              )
-            ).toISOString()
-          : null
+        let wrappedAt: number | null = null
+        for (const { trip } of trips) {
+          const cutoff = tripWrappedCutoff(trip.end_date)
+          if (cutoff === null) {
+            wrappedAt = null
+            break
+          }
+          if (wrappedAt === null || cutoff > wrappedAt) wrappedAt = cutoff
+        }
         return json({
           journey: {
             token: j.token,
@@ -159,8 +154,11 @@ export function routes(ctx: RouteCtx): Route[] {
             is_creator: j.created_by_token == null || j.created_by_token === s.token,
           },
           signed_in: !!s.user_sub,
-          wrapped_at: wrappedAt,
-          fun: j.fun_leaderboard ? journeyBoard(jr, myMemberIds) : null,
+          wrapped_at: wrappedAt === null ? null : new Date(wrappedAt).toISOString(),
+          fun:
+            j.fun_leaderboard && wrappedAt !== null && Date.parse(now()) >= wrappedAt
+              ? journeyBoard(jr, myMemberIds, transfers)
+              : null,
           trips: trips.map((tr) => ({
             token: tr.trip.token,
             name: tr.trip.name,
@@ -385,16 +383,14 @@ export function routes(ctx: RouteCtx): Route[] {
             )
             db.run("UPDATE journeys SET name = ? WHERE token = ?", [name, j.token])
           }
-          // Journey Wrapped and Payment Nudge both wait for the journey's end —
-          // at the last member trip's end — so every member trip needs a date.
-          const undated = db
-            .query<{ name: string }, [string]>(
-              `SELECT t.name FROM journey_trips jt JOIN trips t ON t.token = jt.trip_token
-         WHERE jt.journey_token = ? AND t.end_date IS NULL`
-            )
-            .all(j.token)
           if (body.fun_leaderboard) {
-            if (undated.length) abort(err(400, "end_date_required"))
+            const dates = stmt<{ end_date: string | null }, [string]>(
+              `SELECT t.end_date FROM journey_trips jt JOIN trips t ON t.token = jt.trip_token
+               WHERE jt.journey_token = ?`
+            ).all(j.token)
+            if (!dates.length || dates.some((t) => tripWrappedCutoff(t.end_date) === null)) {
+              abort(err(400, "end_date_required"))
+            }
           }
           if (body.fun_leaderboard !== undefined) {
             logJourneyChange(
@@ -417,8 +413,16 @@ export function routes(ctx: RouteCtx): Route[] {
               db.run("UPDATE journeys SET created_by_token = ? WHERE token = ?", [s.token, j.token])
             const n = Number(body.nudge)
             if (n !== 0 && n !== 3 && n !== 7) abort(err(400, "bad_nudge"))
-            // nudging means there is an "over" to wait for — every member trip dated
-            if (n && undated.length) abort(err(400, "end_date_required"))
+            // Nudging means there is an "over" to wait for — every member trip dated.
+            if (
+              n &&
+              stmt<{ found: number }, [string]>(
+                `SELECT 1 AS found FROM journey_trips jt JOIN trips t ON t.token = jt.trip_token
+                 WHERE jt.journey_token = ? AND t.end_date IS NULL LIMIT 1`
+              ).get(j.token)
+            ) {
+              abort(err(400, "end_date_required"))
+            }
             db.run("UPDATE journeys SET nudge = ? WHERE token = ?", [n, j.token])
           }
           return json({ ok: true })

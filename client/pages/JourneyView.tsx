@@ -49,10 +49,7 @@ export default function JourneyView({
   const [newNameFor, setNewNameFor] = useState<JTrip | null>(null)
   const [newNameDraft, setNewNameDraft] = useState("")
 
-  // Journey Wrapped unlocks after every member Trip has ended.
-  const wrappedLive = data
-    ? !!(data.journey.fun_leaderboard && data.wrapped_at && Date.now() >= Date.parse(data.wrapped_at))
-    : false
+  const wrappedLive = !!data?.fun
   const { tab, setTab, wrappedUnread } = useTabMemory<"trips" | "owed" | "youowe" | "people" | "fun" | "history">(
     `j:${token}`,
     ["trips", "owed", "youowe", "people", "fun", "history"],
@@ -97,7 +94,11 @@ export default function JourneyView({
   const cur = j.settle_currency
   const link = `${location.origin}${BASE}/#/j/${j.token}`
   const myMembers = data.members.filter((m) => data.my_member_ids.includes(m.id))
-  const allHidden = myMembers.length > 0 && myMembers.every((m) => m.opted_out_fun)
+  const hiddenPeople = new Set<string>()
+  for (const m of data.members) {
+    if (m.opted_out_fun) hiddenPeople.add(m.key)
+  }
+  const allHidden = myMembers.length > 0 && myMembers.every((m) => hiddenPeople.has(m.key))
   const addTrip = async (tt: string) => {
     await actions.addTrip(tt)
     setAddOpen(false)
@@ -189,19 +190,16 @@ export default function JourneyView({
       )}
 
       {showSettings && (
-        <div className="modal-bg" onClick={() => setShowSettings(false)}>
-          <div className="modal modal-wide" onClick={(e) => e.stopPropagation()}>
-            <JourneySettings
-              data={data}
-              patchSettings={actions.patchSettings}
-              dissolve={actions.dissolve}
-              savePayment={actions.savePayment}
-              account={account}
-              reloadMe={reloadMe}
-              setShow={setShowSettings}
-            />
-          </div>
-        </div>
+        <JourneySettings
+          data={data}
+          patchSettings={actions.patchSettings}
+          setTripDates={actions.setTripDates}
+          dissolve={actions.dissolve}
+          savePayment={actions.savePayment}
+          account={account}
+          reloadMe={reloadMe}
+          onClose={() => setShowSettings(false)}
+        />
       )}
 
       <Tabs
@@ -218,7 +216,7 @@ export default function JourneyView({
         ]}
       />
 
-      {tab === "fun" && (
+      {tab === "fun" && data.fun && (
         <Awards
           title="Journey Wrapped"
           scope="journey"

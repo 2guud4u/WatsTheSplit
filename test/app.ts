@@ -17,10 +17,10 @@ const check = (name: string, cond: boolean, extra?: unknown) => {
 
 const DIST = new URL("../dist", import.meta.url).pathname
 
-function newApp() {
+function newApp(now?: () => string) {
   openDb(":memory:")
   const { mailer, sent } = captureMailer()
-  const app = createApp({ mailer, baseUrl: "http://test", dist: DIST })
+  const app = createApp({ mailer, baseUrl: "http://test", dist: DIST, ...(now ? { now } : {}) })
   return { app, sent }
 }
 
@@ -494,6 +494,92 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
     "picked range shows on the journey",
     tokyo2?.start_date === "2026-06-01" && tokyo2?.end_date === "2026-06-12",
     tokyo2
+  )
+}
+
+// ---- Wrapped is gated by the server clock and the current Trip end dates ----
+{
+  let instant = "2026-05-09T23:59:59.999Z"
+  const { app } = newApp(() => instant)
+  const d = new Dev(app)
+  const makeTrip = async (name: string, end_date: string) => {
+    const created = await d.post("/api/trips", {
+      name,
+      trip_currency: "USD",
+      settle_currency: "USD",
+      password: "pw",
+      end_date,
+    })
+    const path = `/api/trips/${str(created.data.token)}`
+    const payer = await d.post(`${path}/members`, { name: "Alice" })
+    await d.post(`${path}/members`, { name: "Bob" })
+    const expense = await d.post(`${path}/expenses`, {
+      name: "Dinner",
+      currency: "USD",
+      total_minor: 1000,
+      payer_member_id: str(payer.data.id),
+    })
+    check(`${name} expense created`, expense.status === 200, expense.data)
+    const enabled = await d.patch(`${path}/settings`, { fun_leaderboard: true })
+    check(`${name} Wrapped enabled`, enabled.status === 200, enabled.data)
+    return { token: str(created.data.token), path }
+  }
+  const earlier = await makeTrip("Earlier Trip", "2026-05-09")
+  const later = await makeTrip("Later Trip", "2026-05-12")
+  const created = await d.post("/api/journeys", { name: "Journey", trip_tokens: [later.token, earlier.token] })
+  const journeyPath = `/api/journeys/${str(created.data.token)}`
+  const enabled = await d.patch(`${journeyPath}/settings`, { fun_leaderboard: true })
+  check("Journey Wrapped enabled", enabled.status === 200, enabled.data)
+
+  const hasReview = (view: { status: number; data: Record<string, unknown> }, expenseCount: number) => {
+    const fun = view.data.fun as { review?: { expenseCount?: number } } | null | undefined
+    return view.status === 200 && fun?.review?.expenseCount === expenseCount
+  }
+  const tripBefore = await d.get(earlier.path)
+  check("Trip Wrapped is hidden 1 ms before UTC midnight", tripBefore.status === 200 && tripBefore.data.fun === null)
+  instant = "2026-05-10T00:00:00.000Z"
+  check("Trip Wrapped unlocks at UTC midnight with a review", hasReview(await d.get(earlier.path), 1))
+
+  instant = "2026-05-12T23:59:59.999Z"
+  const journeyBefore = await d.get(journeyPath)
+  check(
+    "Journey Wrapped waits for the latest Trip's UTC midnight",
+    journeyBefore.status === 200 &&
+      journeyBefore.data.wrapped_at === "2026-05-13T00:00:00.000Z" &&
+      journeyBefore.data.fun === null,
+    journeyBefore.data
+  )
+  instant = "2026-05-13T00:00:00.000Z"
+  check("Journey Wrapped unlocks with both Trips in review", hasReview(await d.get(journeyPath), 2))
+
+  for (const end_date of [null, "2026-02-30", "2026-05-12T00:00:00Z"]) {
+    const saved = await d.patch(`${later.path}/settings`, { end_date })
+    const trip = await d.get(later.path)
+    const journey = await d.get(journeyPath)
+    check(
+      `Clearing or invalidating a date pauses enabled Wrapped (end_date: ${end_date})`,
+      saved.status === 200 &&
+        trip.status === 200 &&
+        trip.data.fun === null &&
+        journey.status === 200 &&
+        journey.data.wrapped_at === null &&
+        journey.data.fun === null
+    )
+  }
+  await d.patch(`${later.path}/settings`, { end_date: "2026-05-12" })
+  check("Restoring the date brings back Trip Wrapped without re-enabling", hasReview(await d.get(later.path), 1))
+  check("Restoring the date brings back Journey Wrapped without re-enabling", hasReview(await d.get(journeyPath), 2))
+
+  await d.patch(`${later.path}/settings`, { fun_leaderboard: false })
+  await d.patch(`${journeyPath}/settings`, { fun_leaderboard: false })
+  const tripDisabled = await d.get(later.path)
+  const journeyDisabled = await d.get(journeyPath)
+  check("Disabled Trip Wrapped stays hidden past cutoff", tripDisabled.status === 200 && tripDisabled.data.fun === null)
+  check(
+    "Disabled Journey Wrapped keeps its cutoff but hides the board",
+    journeyDisabled.status === 200 &&
+      journeyDisabled.data.wrapped_at === "2026-05-13T00:00:00.000Z" &&
+      journeyDisabled.data.fun === null
   )
 }
 
