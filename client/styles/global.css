@@ -25,9 +25,14 @@
 /* ---------- tabs ---------- */
 .tabs {
   display: flex;
-  flex-wrap: wrap;
   gap: 6px;
   margin: 16px 0 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tabs button {
   padding: 8px 12px;
@@ -360,12 +365,12 @@ button {
     background 0.15s;
 }
 
-/* iOS auto-zooms on focus when inputs are under 16px — keep touch controls at 16px. */
+/* iOS auto-zooms on focus when inputs are under 16px — keep text inputs at 16px.
+   Buttons don't trigger the zoom, so they keep their own (smaller) sizes. */
 @media (pointer: coarse) {
   input,
   select,
-  textarea,
-  button {
+  textarea {
     font-size: 16px;
   }
 }
@@ -995,7 +1000,7 @@ details summary {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--chip);
-  font-size: 0.875rem;
+  font-size: 14px;
 }
 .wrapped-privacy [role="alert"] {
   flex-basis: 100%;
@@ -1008,7 +1013,7 @@ details summary {
 }
 .wrapped-details-tabs button {
   padding: 5px 12px;
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 .wrapped-section {
   display: grid;
@@ -1018,10 +1023,11 @@ details summary {
   border-top: 1px solid var(--border);
 }
 .wrapped-summary strong {
-  font-size: 1.5rem;
+  font-size: 24px;
 }
 .wrapped-rate-note {
-  font-size: 0.875rem;
+  font-size: 14px;
+  color: var(--muted);
 }
 .wrapped-facts {
   display: flex;
@@ -1033,7 +1039,7 @@ details summary {
   min-width: 0;
 }
 .wrapped-facts dt {
-  font-size: 0.875rem;
+  font-size: 14px;
   font-weight: 600;
 }
 .wrapped-awards,
@@ -1053,7 +1059,7 @@ details summary {
   padding: 12px;
   min-width: 0;
   color: color-mix(in srgb, var(--muted) 60%, var(--fg));
-  font-size: 0.8125rem;
+  font-size: 13px;
   text-align: center;
 }
 .wrapped-awards > li:first-child {
@@ -1066,24 +1072,24 @@ details summary {
 }
 .wrapped-awards .wrapped-award-icon {
   display: block;
-  font-size: 1.625rem;
+  font-size: 26px;
 }
 .wrapped-awards h4 {
   margin-block: 3px;
-  font-size: 0.8125rem;
+  font-size: 13px;
 }
 .wrapped-awards .wrapped-award-recipient {
   color: color-mix(in srgb, var(--accent-hover) 80%, var(--fg));
 }
 .wrapped-awards > li:first-child .wrapped-award-icon {
-  font-size: 2.75rem;
+  font-size: 44px;
 }
 .wrapped-awards > li:first-child h4 {
   margin-block: 4px;
-  font-size: 1.25rem;
+  font-size: 20px;
 }
 .wrapped-awards > li:first-child .wrapped-award-recipient {
-  font-size: 1rem;
+  font-size: 15px;
 }
 .wrapped-award-recipient {
   font-weight: 600;
@@ -1119,15 +1125,6 @@ details summary {
   height: 100%;
   border-radius: inherit;
   background: var(--accent);
-}
-.wrapped-people > li {
-  display: grid;
-  gap: 4px;
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
-}
-.wrapped-people > li > span {
-  font-size: 0.875rem;
 }
 .wrapped-pie {
   display: grid;
@@ -1166,14 +1163,14 @@ details summary {
   text-align: center;
 }
 .wrapped-pie-center > :first-child {
-  font-size: 1.25rem;
+  font-size: 20px;
 }
 .wrapped-pie-center > strong {
-  font-size: 1.0625rem;
+  font-size: 16px;
 }
 .wrapped-pie-center > span {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 12px;
 }
 .wrapped-pie-legend {
   display: grid;
@@ -1191,7 +1188,7 @@ details summary {
   border-radius: 8px;
   background: transparent;
   color: var(--fg);
-  font-size: 0.875rem;
+  font-size: 14px;
   text-align: start;
 }
 .wrapped-pie-legend button[aria-pressed="true"] {
@@ -1248,7 +1245,7 @@ details summary {
   height: 44px;
   padding: 0;
   border-radius: 50%;
-  font-size: 1.5rem;
+  font-size: 24px;
   line-height: 1;
 }
 .wrapped-reel-card {
@@ -1274,19 +1271,19 @@ details summary {
   margin-block: auto;
 }
 .wrapped-reel-content h3 {
-  font-size: clamp(1.5rem, 5.5vw, 1.875rem);
+  font-size: 28px;
   font-weight: 800;
   line-height: 1.15;
 }
 .wrapped-reel-reveal,
 .wrapped-reel-tally dd {
-  font-size: clamp(1.25rem, 5vw, 1.5rem);
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.2;
 }
 .wrapped-reel-emoji,
 .wrapped-reel-content .wrapped-award-icon {
-  font-size: 3.25rem;
+  font-size: 52px;
   line-height: 1.1;
 }
 .wrapped-reel-content .wrapped-award {
@@ -1295,11 +1292,12 @@ details summary {
   gap: 8px;
 }
 .wrapped-reel-content .wrapped-award h4 {
-  font-size: 1.125rem;
+  font-size: 18px;
 }
 .wrapped-reel-hint,
 .wrapped-dialog .wrapped-rate-note {
-  font-size: 0.875rem;
+  font-size: 14px;
+  color: var(--muted);
 }
 .wrapped-reel-end {
   justify-self: center;
@@ -1316,7 +1314,7 @@ details summary {
   border: 0;
   border-radius: 0;
   background: transparent;
-  font-size: 1.75rem;
+  font-size: 28px;
 }
 .wrapped-reel-zone span {
   visibility: hidden;

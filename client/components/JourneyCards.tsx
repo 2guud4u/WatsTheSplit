@@ -1,4 +1,5 @@
 import { useState } from "react"
+import type { DateRange } from "react-day-picker"
 import type {
   JourneyView as JourneyData,
   JourneySettingsPatch,
@@ -7,12 +8,76 @@ import type {
   Transfer,
 } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
-import { decimals, flag, fmt, fmtUnits } from "../utils/format.ts"
+import { dayISO, decimals, flag, fmt, fmtDay, fmtUnits } from "../utils/format.ts"
 import { PickChip, SelfChip } from "./Chips.tsx"
 import { ExpenseListRow } from "./ExpenseListRow.tsx"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { OweDetailsModal } from "./OweDetailsModal.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
+import { RangePicker } from "./RangePicker.tsx"
+
+// One member trip's date range: shown as text; on edit access a calendar
+// opens to pick (or clear) the range. Dates live on the Trip — the journey
+// page writes through that trip's Settings.
+function TripDates({
+  trip,
+  open,
+  onToggle,
+  onSetDates,
+}: {
+  trip: Pick<JTrip, "start_date" | "end_date">
+  open: boolean
+  onToggle: () => void
+  onSetDates?: (start: string | null, end: string | null) => Promise<void>
+}) {
+  const [range, setRange] = useState<DateRange | undefined>()
+  const parse = (s: string | null) => (s ? new Date(s + "T00:00:00") : undefined)
+  // seed the calendar from the trip's saved dates when opening
+  const toggle = () => {
+    setRange({ from: parse(trip.start_date), to: parse(trip.end_date) })
+    onToggle()
+  }
+  const save = async (r: DateRange | undefined) => {
+    await onSetDates?.(r?.from ? dayISO(r.from) : null, r?.to ? dayISO(r.to) : null)
+  }
+  const dates = trip.start_date
+    ? `${fmtDay(trip.start_date)}${trip.end_date ? ` → ${fmtDay(trip.end_date)}` : " → …"}`
+    : "No dates"
+  return (
+    <div style={{ margin: "2px 0 8px" }}>
+      <span className={trip.start_date ? "muted" : "warn"}>📅 {dates}</span>
+      {onSetDates && (
+        <button className="link" style={{ marginLeft: 8 }} onClick={toggle}>
+          {open ? "done" : trip.start_date ? "edit dates" : "add dates"}
+        </button>
+      )}
+      {open && onSetDates && (
+        <div style={{ marginTop: 6 }}>
+          <RangePicker
+            value={range}
+            onChange={setRange}
+            onCommit={(r) => {
+              void save(r)
+            }}
+          />
+          {(range?.from || range?.to) && (
+            <div className="modal-btns">
+              <button
+                className="link"
+                onClick={async () => {
+                  setRange(undefined)
+                  await save(undefined)
+                }}
+              >
+                Clear dates
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
 
 // The "Trips" tab: every trip in the journey (its members, claim chips,
 // + new name) and the add-a-trip picker.
@@ -30,7 +95,10 @@ export function TripsTab({
 }: {
   data: JourneyData
   cur: string
-  actions: { removeTrip: (token: string) => Promise<void> }
+  actions: {
+    removeTrip: (token: string) => Promise<void>
+    setTripDates: (tripToken: string, start: string | null, end: string | null) => Promise<void>
+  }
   requestClaim: (t: JTrip, input: { member_id: string } | { name: string }, label: string) => void
   openNewName: (t: JTrip) => void
   expandedTrips: Set<string>
@@ -39,6 +107,8 @@ export function TripsTab({
   setAddOpen: (b: boolean) => void
   addTrip: (token: string) => Promise<void>
 }) {
+  // at most one trip's calendar is open on the page at a time
+  const [datesOpenFor, setDatesOpenFor] = useState<string | null>(null)
   return (
     <>
       {data.trips.map((t) => (
@@ -58,6 +128,12 @@ export function TripsTab({
               )}
             </span>
           </div>
+          <TripDates
+            trip={t}
+            open={datesOpenFor === t.token}
+            onToggle={() => setDatesOpenFor(datesOpenFor === t.token ? null : t.token)}
+            onSetDates={t.access === "edit" ? (start, end) => actions.setTripDates(t.token, start, end) : undefined}
+          />
           <div className="inline-row" style={{ flexWrap: "wrap", margin: "8px 0" }}>
             {t.members.map((mm) =>
               data.my_member_ids.includes(mm.id) ? (

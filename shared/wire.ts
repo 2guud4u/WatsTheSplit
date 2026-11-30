@@ -275,6 +275,8 @@ export type JourneyTrip = {
   token: string
   name: string
   settle_currency: string
+  start_date: string | null
+  end_date: string | null
   access: "edit" | "view"
   members: { id: string; name: string; linked: boolean; used: boolean; opted_out_fun: boolean }[]
   expenses: ExpenseSum[]

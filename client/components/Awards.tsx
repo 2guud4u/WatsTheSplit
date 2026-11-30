@@ -44,7 +44,7 @@ export function Awards({
             <Highlights review={review} />
           </>
         ) : (
-          <p>Spending figures aren’t available yet.</p>
+          <p className="muted">Spending figures aren’t available yet.</p>
         )}
       </section>
       <section className="wrapped-section">
@@ -58,7 +58,7 @@ export function Awards({
             ))}
           </ul>
         ) : (
-          <p>No awards yet.</p>
+          <p className="muted">No awards yet.</p>
         )}
       </section>
       <section className="wrapped-section">
@@ -86,14 +86,9 @@ export function Awards({
           )}
         </header>
         {review ? (
-          <SpendingDetails
-            review={review}
-            personal={ownDetails ? personal : undefined}
-            currency={currency}
-            people={scope === "journey" ? "People" : "Members"}
-          />
+          <SpendingDetails review={review} personal={ownDetails ? personal : undefined} currency={currency} />
         ) : (
-          <p>No spending breakdown is available yet.</p>
+          <p className="muted">No spending breakdown is available yet.</p>
         )}
       </section>
     </section>
@@ -151,14 +146,18 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
 
 function SpendingSummary({ review }: { review: TripReview }) {
   if (review.expenseCount === 0) {
-    return <p>{review.missingRateCount > 0 ? "No expenses could be converted yet." : "No expenses recorded yet."}</p>
+    return (
+      <p className="muted">
+        {review.missingRateCount > 0 ? "No expenses could be converted yet." : "No expenses recorded yet."}
+      </p>
+    )
   }
   return (
     <div className="wrapped-summary">
       <p>
-        <strong>{review.total}</strong> in shares
+        <strong>{review.total}</strong> <span className="muted">in shares</span>
       </p>
-      <p>{expenses(review.expenseCount)} included</p>
+      <p className="muted">{expenses(review.expenseCount)} included</p>
     </div>
   )
 }
@@ -222,18 +221,19 @@ function SpendingDetails({
   review,
   personal,
   currency,
-  people,
 }: {
   review: TripReview
   personal?: WrappedPersonal
   currency: string
-  people: string
 }) {
   const { categories, daily } = personal ?? review
-  const members = personal ? null : review.members
   const hasPersonalTotals = !!personal && !!(personal.share || personal.paid || personal.count > 0)
-  if (categories.length === 0 && daily.length === 0 && !members?.length && !hasPersonalTotals) {
-    return <p>{personal ? "No personal spending details yet." : "No spending breakdown is available yet."}</p>
+  if (categories.length === 0 && daily.length === 0 && !hasPersonalTotals) {
+    return (
+      <p className="muted">
+        {personal ? "No personal spending details yet." : "No spending breakdown is available yet."}
+      </p>
+    )
   }
   const dailyMax = daily.reduce((max, row) => Math.max(max, row.units), 0)
   return (
@@ -271,30 +271,6 @@ function SpendingDetails({
               <SpendRow key={day} units={units} max={dailyMax} currency={currency}>
                 <Day date={day} />
               </SpendRow>
-            ))}
-          </ul>
-        </div>
-      )}
-      {members && members.length > 0 && (
-        <div>
-          <h4>{people}</h4>
-          <ul className="wrapped-rows wrapped-people" role="list">
-            {members.map(({ name, consumed, covered, count }, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: The wire exposes display labels, which can repeat, not identities.
-              <li key={`${name}-${i}`}>
-                <strong>{name}</strong>
-                <dl className="wrapped-facts">
-                  <div>
-                    <dt>Shares</dt>
-                    <dd>{consumed}</dd>
-                  </div>
-                  <div>
-                    <dt>Paid</dt>
-                    <dd>{covered}</dd>
-                  </div>
-                </dl>
-                <span>{expenses(count)} shared</span>
-              </li>
             ))}
           </ul>
         </div>
@@ -391,7 +367,7 @@ function CategoryPie({ categories, currency }: { categories: { cat: string; unit
           )}
         </p>
       </div>
-      <div className="wrapped-pie-legend" role="list">
+      <div className="wrapped-pie-legend">
         {slices.map((slice, i) => (
           <button
             type="button"

@@ -165,6 +165,8 @@ export function routes(ctx: RouteCtx): Route[] {
             token: tr.trip.token,
             name: tr.trip.name,
             settle_currency: tr.trip.settle_currency,
+            start_date: tr.trip.start_date,
+            end_date: tr.trip.end_date,
             access: hasAccess(s, tr.trip) ? "edit" : "view",
             members: tr.members.map((mm) => ({
               id: mm.id,

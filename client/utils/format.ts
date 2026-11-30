@@ -13,6 +13,15 @@ export const toMinor = (v: string, code: string) =>
 export const fmt = (minor: number, code: string) => (minor / 10 ** decimals(code)).toFixed(decimals(code)) + " " + code
 export const fmtUnits = (units: number, code: string) => units.toFixed(decimals(code)) + " " + code
 
+// Calendar day → "YYYY-MM-DD" on the client's own calendar. Never toISOString():
+// for a UTC+ visitor a local midnight serialises as the previous day.
+export const dayISO = (d: Date): string =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
+// "YYYY-MM-DD" → short local date for display.
+export const fmtDay = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+
 // currency → flag emoji (ISO 3166 country of the currency's primary issuer)
 const CC: Record<string, string> = {
   AED: "AE",

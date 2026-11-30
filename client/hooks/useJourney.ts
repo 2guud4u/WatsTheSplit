@@ -48,6 +48,13 @@ export function useJourney(token: string) {
       await api.call("DELETE /api/journeys/:journey/trips/:trip", { journey: token, trip: tripToken })
       void load()
     },
+    // Set/clear a member Trip's dates from the journey page — writes through
+    // that trip's own Settings, so the Trip Password gate and notify fan-out
+    // stay the same as editing it on the trip page.
+    setTripDates: async (tripToken: string, start: string | null, end: string | null) => {
+      await api.call("PATCH /api/trips/:trip/settings", { trip: tripToken, start_date: start, end_date: end })
+      void load()
+    },
     addTrip: async (tripToken: string) => {
       await api.call("POST /api/journeys/:journey/trips", { journey: token, trip_token: tripToken })
       void load()
@@ -106,6 +113,7 @@ export interface JourneyModel {
     merge: (memberIds: string[]) => Promise<void>
     unmerge: (memberId: string) => Promise<void>
     removeTrip: (tripToken: string) => Promise<void>
+    setTripDates: (tripToken: string, start: string | null, end: string | null) => Promise<void>
     addTrip: (tripToken: string) => Promise<void>
     claim: (tripToken: string, memberId: string) => Promise<void>
     claimByName: (tripToken: string, name: string) => Promise<void>

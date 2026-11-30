@@ -451,5 +451,51 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const dis = await d.req("DELETE", `/api/journeys/${jToken}`, { name: "J2" })
   check("journey dissolved", dis.status === 200, dis.data)
 }
+// ---- journey trip dates: the JourneyView lists every member trip's dates, and
+// a range picked on the journey page round-trips through the trip's own Settings ----
+{
+  // the trips array is untyped at the boundary; rows are read by guarded access
+  type TripRow = Record<string, unknown>
+  const rowsOf = (data: Record<string, unknown>): TripRow[] =>
+    Array.isArray(data.trips)
+      ? data.trips.filter((t): t is TripRow => !!t && typeof t === "object" && "token" in t)
+      : []
+  const { app } = newApp()
+  const d = new Dev(app)
+  const mk = (name: string, start?: string, end?: string) =>
+    d.post("/api/trips", {
+      name,
+      trip_currency: "USD",
+      settle_currency: "USD",
+      password: "pw",
+      start_date: start ?? null,
+      end_date: end ?? null,
+    })
+  const t1 = str((await mk("Lisbon", "2026-05-04", "2026-05-09")).data.token)
+  const t2 = str((await mk("Tokyo")).data.token)
+  const jToken = str((await d.post("/api/journeys", { name: "J", trip_tokens: [t1, t2] })).data.token)
+
+  const view = await d.get(`/api/journeys/${jToken}`)
+  const lisbon = rowsOf(view.data).find((t) => t.token === t1)
+  const tokyo = rowsOf(view.data).find((t) => t.token === t2)
+  check(
+    "journey view carries the dated trip's dates",
+    lisbon?.start_date === "2026-05-04" && lisbon?.end_date === "2026-05-09",
+    lisbon
+  )
+  check("journey view carries the undated trip as null", tokyo?.start_date === null && tokyo?.end_date === null, tokyo)
+
+  // the calendar on the journey page writes through Trip Settings; the view reflects it
+  const p = await d.patch(`/api/trips/${t2}/settings`, { start_date: "2026-06-01", end_date: "2026-06-12" })
+  check("trip dates patch ok", p.status === 200, p.data)
+  const view2 = await d.get(`/api/journeys/${jToken}`)
+  const tokyo2 = rowsOf(view2.data).find((t) => t.token === t2)
+  check(
+    "picked range shows on the journey",
+    tokyo2?.start_date === "2026-06-01" && tokyo2?.end_date === "2026-06-12",
+    tokyo2
+  )
+}
+
 console.log(failures ? `\n${failures} FAILED` : "\nAll checks passed")
 process.exit(failures ? 1 : 0)
