@@ -11,6 +11,13 @@
   --success: #7a9b6d;
   --error: #c0534a;
   --chip: #efe9dd;
+  /* Wrapped category chart: warm/earthy hues, light-mode contrast checked */
+  --pie-1: #b56a4c;
+  --pie-2: #7a9b6d;
+  --pie-3: #c9a227;
+  --pie-4: #6a8fb5;
+  --pie-5: #9b6fa5;
+  --pie-6: #5f9ea0;
   --shadow: 0 1px 3px rgba(61, 54, 46, 0.07), 0 4px 14px rgba(61, 54, 46, 0.05);
   --radius: 14px;
 }
@@ -999,6 +1006,10 @@ details summary {
 .wrapped-privacy-toggle {
   min-height: 44px;
 }
+.wrapped-details-tabs button {
+  padding: 5px 12px;
+  font-size: 0.8125rem;
+}
 .wrapped-section {
   display: grid;
   gap: 10px;
@@ -1117,6 +1128,77 @@ details summary {
 }
 .wrapped-people > li > span {
   font-size: 0.875rem;
+}
+.wrapped-pie {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.wrapped-pie-chart {
+  position: relative;
+  width: min(190px, 100%);
+}
+.wrapped-pie-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.wrapped-pie-chart .slice {
+  transition: stroke-width 120ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-pie-chart .slice {
+    transition: none;
+  }
+}
+.slice-hit {
+  cursor: pointer;
+}
+.wrapped-pie-center {
+  position: absolute;
+  inset: 25%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  /* taps near the inner edge must reach the slice underneath */
+  pointer-events: none;
+  text-align: center;
+}
+.wrapped-pie-center > :first-child {
+  font-size: 1.25rem;
+}
+.wrapped-pie-center > strong {
+  font-size: 1.0625rem;
+}
+.wrapped-pie-center > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.wrapped-pie-legend {
+  display: grid;
+  width: 100%;
+  gap: 2px;
+}
+.wrapped-pie-legend button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 0.875rem;
+  text-align: start;
+}
+.wrapped-pie-legend button[aria-pressed="true"] {
+  background: var(--accent-tint);
+}
+.wrapped-pie-legend button > :last-child {
+  color: var(--muted);
 }
 .wrapped-dialog {
   width: min(400px, calc(100% - 32px));

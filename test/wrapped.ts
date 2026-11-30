@@ -185,6 +185,11 @@ const expense = (
     trip.personal?.day?.date === "2026-01-01" && trip.review?.biggestDay?.date === "2026-01-02"
   )
   check(
+    "Trip category and daily details include only the viewer's converted Shares",
+    trip.personal?.categories.map(({ cat, units }) => `${cat}:${units}`).join(",") === "Food:40,Lodging:10" &&
+      trip.personal.daily.map(({ day, units }) => `${day}:${units}`).join(",") === "2026-01-01:40,2026-01-02:10"
+  )
+  check(
     "Trip skips only expenses without an effective Locked Rate",
     trip.review?.missingRateCount === 1 && trip.review.expenseCount === 2
   )
@@ -193,6 +198,11 @@ const expense = (
     trip.personal?.awards.length === 0 && trip.awards.some((a) => a.members.includes("Alex"))
   )
   check("Unclaimed viewers receive no personal highlights", funBoard(first).personal === undefined)
+  const emptyTrip = wrappedTrip("empty", [["empty-member", "Alex"]])
+  check(
+    "A Member with no Shares receives no personal highlights",
+    funBoard(emptyTrip, "empty-member").personal === undefined
+  )
   const unique = funBoard(second, "alex2")
   const earned = unique.awards.filter((a) => a.members.includes("Alex"))
   check(
@@ -218,6 +228,11 @@ const expense = (
   check(
     "Journey adds personal category and day Shares across Trips",
     merged.personal?.category?.amount === "65.00 USD" && merged.personal.day?.total === "65.00 USD"
+  )
+  check(
+    "Journey details merge the viewer's Shares across Trips",
+    merged.personal?.categories.map(({ cat, units }) => `${cat}:${units}`).join(",") === "Food:65,Lodging:10" &&
+      merged.personal.daily.map(({ day, units }) => `${day}:${units}`).join(",") === "2026-01-01:65,2026-01-02:10"
   )
   check(
     "Journey adds missing Locked Rate counts without changing totals",

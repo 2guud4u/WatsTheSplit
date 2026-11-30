@@ -526,7 +526,11 @@ function board(
   const personal =
     viewer &&
     personalReview(st, viewer.key, fmtU, hasUniqueLabel ? awards.filter((a) => a.members.includes(viewer.name)) : [])
-  return { awards, review: review(st, entities, fmtU), ...(personal && { personal }) }
+  // Only surface personal highlights when the viewer actually has something to show.
+  const hasPersonal =
+    personal &&
+    (personal.share || personal.paid || personal.count > 0 || personal.daily.length > 0 || personal.awards.length > 0)
+  return { awards, review: review(st, entities, fmtU), ...(hasPersonal ? { personal } : {}) }
 }
 
 export function funBoard(rows: TripRows, viewerMemberId: string | null = null): FunBoard {

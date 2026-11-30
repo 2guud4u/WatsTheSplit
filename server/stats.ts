@@ -313,7 +313,7 @@ export function personalReview(
   key: string,
   fmtU: (v: number) => string,
   awards: Award[]
-): WrappedPersonal | undefined {
+): WrappedPersonal {
   const meaningfulAmount = (v: number) => {
     if (v <= 0) return null
     const amount = fmtU(v)
@@ -322,33 +322,40 @@ export function personalReview(
   const share = meaningfulAmount(st.consumed[key] ?? 0)
   const paid = meaningfulAmount(st.paid[key] ?? 0)
   const count = st.partCount[key] ?? 0
-  if (!share && !paid && !count && awards.length === 0) return undefined
 
-  let bestCategory = ""
-  let bestCategoryUnits = 0
-  for (const name of Object.keys(st.catTotal)) {
-    const units = st.catShare[`${name}>${key}`] ?? 0
-    if (units > bestCategoryUnits) {
-      bestCategory = name
-      bestCategoryUnits = units
-    }
+  const categories: WrappedPersonal["categories"] = []
+  for (const cat of Object.keys(st.catTotal)) {
+    const units = st.catShare[`${cat}>${key}`] ?? 0
+    if (units > 0) categories.push({ cat, units })
   }
+  categories.sort((a, b) => b.units - a.units)
+  const topCategory = categories[0]
+  const amount = topCategory && meaningfulAmount(topCategory.units)
+
+  const daily: WrappedPersonal["daily"] = []
   let bestDate = ""
   let bestDayUnits = 0
-  for (const [memberDay, units] of Object.entries(st.memberDay)) {
-    const sep = memberDay.lastIndexOf(">")
-    if (units > bestDayUnits && memberDay.slice(0, sep) === key) {
-      bestDate = memberDay.slice(sep + 1)
+  const prefix = `${key}>`
+  for (const memberDay in st.memberDay) {
+    if (memberDay.lastIndexOf(">") !== key.length || !memberDay.startsWith(prefix)) continue
+    const units = st.memberDay[memberDay] ?? 0
+    if (units <= 0) continue
+    const day = memberDay.slice(prefix.length)
+    daily.push({ day, units })
+    if (units > bestDayUnits) {
+      bestDate = day
       bestDayUnits = units
     }
   }
-  const amount = meaningfulAmount(bestCategoryUnits)
+  daily.sort((a, b) => (a.day < b.day ? -1 : 1))
   const total = meaningfulAmount(bestDayUnits)
   return {
     share,
     paid,
     count,
-    category: amount ? { name: bestCategory, amount } : null,
+    category: topCategory && amount ? { name: topCategory.cat, amount } : null,
+    categories,
+    daily,
     day: total ? { date: bestDate, total } : null,
     awards,
   }

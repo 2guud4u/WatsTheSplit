@@ -1,5 +1,5 @@
 import { type ReactNode, useId, useRef, useState } from "react"
-import type { Award, FunBoard, TripReview } from "../services/api.ts"
+import type { Award, FunBoard, TripReview, WrappedPersonal } from "../services/api.ts"
 import { CATEGORIES, fmtUnits } from "../utils/format.ts"
 
 type Scope = "trip" | "journey"
@@ -24,6 +24,8 @@ export function Awards({
 }) {
   const titleId = useId()
   const review = board?.review
+  const [ownDetails, setOwnDetails] = useState(false)
+  const personal = board?.personal
   return (
     <section className="card wrapped" aria-labelledby={titleId}>
       <header className="wrapped-header">
@@ -60,9 +62,36 @@ export function Awards({
         )}
       </section>
       <section className="wrapped-section">
-        <h3>Details</h3>
+        <header className="wrapped-header">
+          <h3>Details</h3>
+          {review && personal && (
+            <div className="tabs wrapped-details-tabs" role="group" aria-label="Spending details view">
+              <button
+                type="button"
+                className={ownDetails ? undefined : "active"}
+                aria-pressed={!ownDetails}
+                onClick={() => setOwnDetails(false)}
+              >
+                Group
+              </button>
+              <button
+                type="button"
+                className={ownDetails ? "active" : undefined}
+                aria-pressed={ownDetails}
+                onClick={() => setOwnDetails(true)}
+              >
+                Just you
+              </button>
+            </div>
+          )}
+        </header>
         {review ? (
-          <SpendingDetails review={review} currency={currency} people={scope === "journey" ? "People" : "Members"} />
+          <SpendingDetails
+            review={review}
+            personal={ownDetails ? personal : undefined}
+            currency={currency}
+            people={scope === "journey" ? "People" : "Members"}
+          />
         ) : (
           <p>No spending breakdown is available yet.</p>
         )}
@@ -189,26 +218,49 @@ function AwardCard({ award }: { award: Award }) {
   )
 }
 
-function SpendingDetails({ review, currency, people }: { review: TripReview; currency: string; people: string }) {
-  const { categories, daily, members } = review
-  if (categories.length === 0 && daily.length === 0 && members.length === 0) {
-    return <p>No spending breakdown is available yet.</p>
+function SpendingDetails({
+  review,
+  personal,
+  currency,
+  people,
+}: {
+  review: TripReview
+  personal?: WrappedPersonal
+  currency: string
+  people: string
+}) {
+  const { categories, daily } = personal ?? review
+  const members = personal ? null : review.members
+  const hasPersonalTotals = !!personal && !!(personal.share || personal.paid || personal.count > 0)
+  if (categories.length === 0 && daily.length === 0 && !members?.length && !hasPersonalTotals) {
+    return <p>{personal ? "No personal spending details yet." : "No spending breakdown is available yet."}</p>
   }
-  const tallest = (max: number, row: { units: number }) => Math.max(max, row.units)
-  const categoryMax = categories.reduce(tallest, 0)
-  const dailyMax = daily.reduce(tallest, 0)
+  const dailyMax = daily.reduce((max, row) => Math.max(max, row.units), 0)
   return (
     <div className="wrapped-details">
+      {personal && hasPersonalTotals && (
+        <div>
+          <h4>Your totals</h4>
+          <dl className="wrapped-facts">
+            <div>
+              <dt>Your shares</dt>
+              <dd>{personal.share ?? "None"}</dd>
+            </div>
+            <div>
+              <dt>You paid</dt>
+              <dd>{personal.paid ?? "None"}</dd>
+            </div>
+            <div>
+              <dt>Expenses you split</dt>
+              <dd>{personal.count}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
       {categories.length > 0 && (
         <div>
           <h4>Spending by category</h4>
-          <ul className="wrapped-rows" role="list">
-            {categories.map(({ cat, units }) => (
-              <SpendRow key={cat} units={units} max={categoryMax} currency={currency}>
-                <span aria-hidden="true">{CATEGORIES[cat] ?? "📦"}</span> {cat}
-              </SpendRow>
-            ))}
-          </ul>
+          <CategoryPie categories={categories} currency={currency} />
         </div>
       )}
       {daily.length > 0 && (
@@ -223,7 +275,7 @@ function SpendingDetails({ review, currency, people }: { review: TripReview; cur
           </ul>
         </div>
       )}
-      {members.length > 0 && (
+      {members && members.length > 0 && (
         <div>
           <h4>{people}</h4>
           <ul className="wrapped-rows wrapped-people" role="list">
@@ -247,6 +299,114 @@ function SpendingDetails({ review, currency, people }: { review: TripReview; cur
           </ul>
         </div>
       )}
+    </div>
+  )
+}
+
+const PIE_COLORS = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4)", "var(--pie-5)", "var(--pie-6)"]
+
+// Donut ring sector matching the slice's angular span, so the whole slice —
+// arc, gaps, and the area under the center label — is clickable, while the
+// empty middle stays inert. A 100% share can't be one arc (its endpoints
+// coincide), so it's split in two.
+function wedgePath(a0: number, a1: number): string {
+  const outer = 78
+  const inner = 46
+  const point = (r: number, a: number) => `${80 + r * Math.cos(2 * Math.PI * a)} ${80 + r * Math.sin(2 * Math.PI * a)}`
+  const sweep = a1 - a0
+  if (sweep >= 0.9999) {
+    return [
+      `M 80 ${80 - outer}`,
+      `A ${outer} ${outer} 0 1 1 80 ${80 + outer}`,
+      `A ${outer} ${outer} 0 1 1 80 ${80 - outer}`,
+      `M 80 ${80 - inner}`,
+      `A ${inner} ${inner} 0 1 0 80 ${80 + inner}`,
+      `A ${inner} ${inner} 0 1 0 80 ${80 - inner}`,
+      "Z",
+    ].join(" ")
+  }
+  const large = sweep > 0.5 ? 1 : 0
+  return [
+    `M ${point(outer, a0)}`,
+    `A ${outer} ${outer} 0 ${large} 1 ${point(outer, a1)}`,
+    `L ${point(inner, a1)}`,
+    `A ${inner} ${inner} 0 ${large} 0 ${point(inner, a0)}`,
+    "Z",
+  ].join(" ")
+}
+
+function CategoryPie({ categories, currency }: { categories: { cat: string; units: number }[]; currency: string }) {
+  const [selected, setSelected] = useState<number | null>(null)
+  const total = categories.reduce((sum, row) => sum + row.units, 0)
+  const radius = 62
+  const circumference = 2 * Math.PI * radius
+  let consumed = 0
+  const slices = categories.map((row) => {
+    const share = total > 0 ? row.units / total : 0
+    const dash = share * circumference
+    const a0 = consumed / circumference
+    consumed += dash
+    const a1 = consumed / circumference
+    return { ...row, share, dash, offset: a0 * circumference, hit: wedgePath(a0, a1) }
+  })
+  const active = selected === null ? null : (slices[selected] ?? null)
+  const toggle = (i: number) => setSelected(selected === i ? null : i)
+  return (
+    <div className="wrapped-pie">
+      <div className="wrapped-pie-chart">
+        <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+          <g transform="rotate(-90 80 80)">
+            {slices.map((slice, i) => (
+              <circle
+                key={slice.cat}
+                className={selected === i ? "slice active" : "slice"}
+                cx={80}
+                cy={80}
+                r={radius}
+                fill="none"
+                strokeWidth={selected === i ? 30 : 22}
+                stroke={PIE_COLORS[i % PIE_COLORS.length]}
+                strokeDasharray={`${Math.max(slice.dash - 2, 0.75)} ${circumference}`}
+                strokeDashoffset={-slice.offset}
+                pointerEvents="none"
+              />
+            ))}
+            {slices.map((slice, i) => (
+              <path key={slice.cat} className="slice-hit" d={slice.hit} fill="transparent" onClick={() => toggle(i)} />
+            ))}
+          </g>
+        </svg>
+        <p className="wrapped-pie-center" aria-live="polite">
+          {active ? (
+            <>
+              <span aria-hidden="true">{CATEGORIES[active.cat] ?? "📦"}</span>
+              <strong>{fmtUnits(active.units, currency)}</strong>
+              <span>{Math.round(active.share * 100)}% of spending</span>
+            </>
+          ) : (
+            <>
+              <strong>{fmtUnits(total, currency)}</strong>
+              <span>{categories.length} categories · tap a slice</span>
+            </>
+          )}
+        </p>
+      </div>
+      <div className="wrapped-pie-legend" role="list">
+        {slices.map((slice, i) => (
+          <button
+            type="button"
+            aria-pressed={selected === i}
+            aria-label={`${slice.cat}: ${fmtUnits(slice.units, currency)}`}
+            onClick={() => toggle(i)}
+            key={slice.cat}
+          >
+            <span aria-hidden="true">
+              {CATEGORIES[slice.cat] ?? "📦"} {slice.cat}
+            </span>
+            <span aria-hidden="true">{Math.round(slice.share * 100)}%</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }
