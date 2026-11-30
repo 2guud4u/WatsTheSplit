@@ -3,8 +3,8 @@ import type { SignedBalanceLogEntry } from "../services/api.ts"
 import { decimals, fmt, fmtUnits } from "../utils/format.ts"
 
 // The "how did this net come about" modal for an owe-card: the list of
-// entries (one per expense — share -> converted amount, optionally the rate
-// calculation — and one per settlement), plus a net line. Names are resolved
+// entries (one per expense, optionally with the exchange calculation, and
+// one per settlement), plus a net line. Names are resolved
 // through `labelFor` so the caller can look them up in whatever member list it
 // has (one trip's, or across several trips). `hrefFor` turns an expense entry
 // into that Expense page's hash route (trip- or journey-scoped, depending on
@@ -71,13 +71,10 @@ export function OweDetailsModal({
                   en.kind === "expense" ? en.sign * (en.converted ?? 0) * 10 ** dec : en.sign * (en.amount_minor ?? 0)
                 const signChar = delta < 0 ? "−" : "+"
                 const result = fmtUnits(Math.abs(delta) / 10 ** dec, currency)
-                const prefix =
-                  en.kind === "expense"
-                    ? showRate && en.rate !== null && en.rate !== undefined
-                      ? `${fmt(en.share_minor ?? 0, en.currency ?? "USD")} × ${rate(en.rate)} = `
-                      : `${fmt(en.share_minor ?? 0, en.currency ?? "USD")} → `
-                    : ""
-                const amtText = en.kind === "expense" ? `${prefix}${result}` : result
+                const amtText =
+                  showRate && en.kind === "expense" && en.rate !== null && en.rate !== undefined
+                    ? `${fmt(en.share_minor ?? 0, en.currency ?? "USD")} × ${rate(en.rate)} = ${result}`
+                    : result
                 const href = en.kind === "expense" && en.expense_id ? (hrefFor?.(en) ?? null) : null
                 return (
                   <>
