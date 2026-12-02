@@ -1,0 +1,27 @@
+# WatsTheSplit
+
+> Split trip expenses with friends. No sign-in required to join — a shareable link (or QR) gets everyone in; email sign-in (4-letter code, no password) is optional and locks your name to your account. Each expense locks the exchange rate at the moment it is created (daily snapshot; hourly if an Open Exchange Rates key is set).
+
+- URL: https://watsthesplit.jiathe.dev/
+- Demo trip (THB, settles in USD): https://watsthesplit.jiathe.dev/#/t/demo?pw=demo
+
+## What it does
+
+- Trips: named, dated groups of people with one Trip Currency and one Settlement Currency.
+- Members: placeholders anyone can claim, claimed members (device-only), linked members (email account).
+- Expenses: one payer, participants, total. Everyone in the trip is a participant by default; a participant with no typed share takes an equal share of whatever is left after fixed shares and items. Items are split equally among chosen people.
+- Locked rate: stored per expense at creation; re-fetched only if the currency changes.
+- Balances: pairwise nets in settlement currency; settlements recorded in settlement currency.
+- Journeys: a named group of Trips that share one "who owes who" view; Trips in a Journey keep the same Settlement Currency.
+- History: Expense and Settlement changes for a Trip, live via Server-Sent Events.
+- Wrapped: after a Trip or Journey ends, spending highlights, awards, and a detailed breakdown with an interactive category donut and a tap-through recap.
+
+## How to use
+
+1. Create a Trip (name, dates, currencies) and share its link or QR code — no sign-in needed.
+2. Add expenses: payer, participants, total, optional items.
+3. Balances settle pairwise; record settlements when paid.
+
+## Stack
+
+Bun + TypeScript server, React 19 + Vite client, SQLite (bun:sqlite). Wire protocol: JSON/HTTP, snake_case.
