@@ -1,8 +1,8 @@
-import type { Award, BalancePair, FunBoard, Transfer } from "../shared/wire.ts"
+import type { Award, BalancePair, FunBoard } from "../shared/wire.ts"
 import { type AwardCandidate, selectAwards, selectRecapAwards } from "./awardSelection.ts"
 import { buildAwards } from "./awards.ts"
 import { decimals } from "./currencies.ts"
-import { type JourneyRows, journeyBalance, journeyPeople, type TripRows, tripBalances } from "./ledger.ts"
+import { type JourneyRows, journeyBalance, type TripRows, tripBalances } from "./ledger.ts"
 import { type Amount, collectStats, emptyStats, type PersonStats, personStats, type TripStats, tally } from "./stats.ts"
 import type { Member } from "./types.ts"
 import { personalReview, review } from "./wrappedReview.ts"
@@ -66,10 +66,9 @@ export function funBoard(
 export function journeyBoard(
   jr: JourneyRows,
   myMemberIds: readonly string[] = [],
-  transfers: readonly Transfer[] = journeyBalance(jr).transfers
+  { persons, transfers } = journeyBalance(jr)
 ): FunBoard {
   if (jr.trips.length === 0) return { awards: [] }
-  const { persons } = journeyPeople(jr)
   const members = new Map<string, Member>()
   for (const trip of jr.trips) for (const member of trip.members) members.set(member.id, member)
   const keys = new Map<string, string>()

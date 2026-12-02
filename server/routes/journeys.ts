@@ -1,6 +1,7 @@
 // Journey routes: accessible-trips, member-suggestions, CRUD, join, merge,
 // settings, and the live trip access.
 
+import type { JourneyMemberRow, MergeHint } from "../../shared/wire.ts"
 import {
   accessibleTrips,
   grantJourneyAccess,
@@ -11,20 +12,35 @@ import {
 } from "../access.ts"
 import { db, stmt } from "../db.ts"
 import { journeyHistory } from "../history.ts"
-import {
-  expensePayload,
-  type JourneyMember,
-  journeyBalance,
-  journeyPeople,
-  journeyTrips,
-  loadJourneyRows,
-} from "../ledger.ts"
+import { expensePayload, journeyBalance, journeyTrips, loadJourneyRows } from "../ledger.ts"
 import { abort, logJourneyChange, mutate, mutateJourney } from "../mutate.ts"
 import * as notify from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import type { Journey, Trip } from "../types.ts"
 import { journeyBoard } from "../wrapped.ts"
 import { tripWrappedCutoff } from "../wrappedTime.ts"
+
+function mergeHintsFor(members: readonly JourneyMemberRow[]): MergeHint[] {
+  const byName = new Map<string, JourneyMemberRow[]>()
+  for (const member of members) {
+    const name = member.name.toLowerCase()
+    const sameName = byName.get(name)
+    if (sameName) sameName.push(member)
+    else byName.set(name, [member])
+  }
+
+  const hints: MergeHint[] = []
+  for (const group of byName.values()) {
+    const first = group[0]
+    if (!first || !group.some((member) => member.key !== first.key)) continue
+    hints.push({
+      name: first.name,
+      member_ids: group.map((member) => member.id),
+      trips: [...new Set(group.map((member) => member.trip_name))],
+    })
+  }
+  return hints
+}
 
 export function routes(ctx: RouteCtx): Route[] {
   const { json, err, now, qTrip, qJourney, paymentOfMember, memberIsUsed } = ctx
@@ -107,33 +123,26 @@ export function routes(ctx: RouteCtx): Route[] {
         const j = gj.j
         const jr = loadJourneyRows(j)
         const trips = jr.trips
-        // merge hints: same name across different trips, not already one person
-        const { persons, keyOf } = journeyPeople(jr)
-        const hints: { name: string; member_ids: string[]; trips: string[] }[] = []
-        const allM = trips.flatMap((tr) => tr.members.map((mm) => ({ ...mm, trip_name: tr.trip.name })))
-        // Member ids belonging to this session, for Wrapped and shared transfers.
-        const myMemberIds = allM
-          .filter(
-            (mm) =>
-              (s.user_sub && mm.user_sub === s.user_sub) ||
-              !!db.query("SELECT 1 FROM claims WHERE session_token = ? AND member_id = ?").get(s.token, mm.id)
-          )
-          .map((mm) => mm.id)
-        const byName = new Map<string, JourneyMember[]>()
-        for (const mm of allM) {
-          const k = mm.name.toLowerCase()
-          byName.set(k, [...(byName.get(k) ?? []), mm])
-        }
-        for (const [, ms] of byName) {
-          const keys = new Set(ms.map((mm) => keyOf(mm)))
-          if (keys.size > 1)
-            hints.push({
-              name: ms[0]?.name ?? "",
-              member_ids: ms.map((mm) => mm.id),
-              trips: [...new Set(ms.map((mm) => mm.trip_name!))],
+        const balance = journeyBalance(jr)
+        const { persons, keyOf, transfers } = balance
+        const members: JourneyMemberRow[] = []
+        const myMemberIds: string[] = []
+        const claim = db.query("SELECT 1 FROM claims WHERE session_token = ? AND member_id = ?")
+        for (const { trip, members: tripMembers } of trips) {
+          for (const member of tripMembers) {
+            if ((s.user_sub && member.user_sub === s.user_sub) || claim.get(s.token, member.id))
+              myMemberIds.push(member.id)
+            members.push({
+              id: member.id,
+              name: member.name,
+              trip_name: trip.name,
+              key: keyOf(member),
+              linked: !!member.user_sub,
+              opted_out_fun: !!member.opted_out_fun,
+              payment: paymentOfMember(member),
             })
+          }
         }
-        const { transfers } = journeyBalance(jr)
         let wrappedAt: number | null = null
         for (const { trip } of trips) {
           const cutoff = tripWrappedCutoff(trip.end_date)
@@ -157,7 +166,7 @@ export function routes(ctx: RouteCtx): Route[] {
           wrapped_at: wrappedAt === null ? null : new Date(wrappedAt).toISOString(),
           fun:
             j.fun_leaderboard && wrappedAt !== null && Date.parse(now()) >= wrappedAt
-              ? journeyBoard(jr, myMemberIds, transfers)
+              ? journeyBoard(jr, myMemberIds, balance)
               : null,
           trips: trips.map((tr) => ({
             token: tr.trip.token,
@@ -176,16 +185,8 @@ export function routes(ctx: RouteCtx): Route[] {
             expenses: tr.expenses.map((e) => expensePayload(tr, e, false)),
           })),
           persons: [...persons.entries()].map(([k, p]) => ({ key: k, ...p })),
-          members: allM.map((mm) => ({
-            id: mm.id,
-            name: mm.name,
-            trip_name: mm.trip_name,
-            key: keyOf(mm),
-            linked: !!mm.user_sub,
-            opted_out_fun: !!mm.opted_out_fun,
-            payment: paymentOfMember(mm),
-          })),
-          mergeHints: hints,
+          members,
+          mergeHints: mergeHintsFor(members),
           my_member_ids: myMemberIds,
           transfers,
           // trips this session could add; mismatched currencies listed but blocked
@@ -312,40 +313,31 @@ export function routes(ctx: RouteCtx): Route[] {
         const g = resolveJourney(s, m[1] ?? "")
         if (g instanceof Response) return g
         const { j } = g
-        const ids = (Array.isArray(body.member_ids) ? body.member_ids : []).map(String)
-        const inJourney = new Set(
-          journeyTrips(j).flatMap((t) =>
-            db
-              .query<{ id: string }, [string]>("SELECT id FROM members WHERE trip_token = ?")
-              .all(t.token)
-              .map((r) => r.id)
-          )
+        const ids = Array.isArray(body.member_ids) ? body.member_ids : []
+        type MergeMember = { id: string; name: string; group_id: string | null }
+        const memberInJourney = stmt<MergeMember, [string, string]>(
+          `SELECT m.id, m.name, jm.group_id
+           FROM members m
+           JOIN journey_trips jt ON jt.trip_token = m.trip_token
+           LEFT JOIN journey_merges jm ON jm.journey_token = jt.journey_token AND jm.member_id = m.id
+           WHERE jt.journey_token = ? AND m.id = ?`
         )
-        const valid = ids.filter((id) => inJourney.has(id))
-        if (valid.length < 2) return err(400, "need_two_members")
-        // merge into the group of the first already-grouped member, else new group
-        const existing = stmt<{ group_id: string }, [string, string]>(
-          "SELECT group_id FROM journey_merges WHERE journey_token = ? AND member_id = ? LIMIT 1"
-        )
-        let gid: string | null = null
-        for (const id of valid) {
-          const r = existing.get(j.token, id)
-          if (r) {
-            gid = r.group_id
-            break
-          }
+        const members: MergeMember[] = []
+        for (const id of ids) {
+          const member = memberInJourney.get(j.token, String(id))
+          if (member) members.push(member)
         }
-        gid ??= crypto.randomUUID()
+        if (members.length < 2) return err(400, "need_two_members")
+        const groupId = members.find((member) => member.group_id !== null)?.group_id ?? crypto.randomUUID()
         return mutateJourney(j.token, () => {
-          for (const id of valid)
-            db.run("INSERT OR REPLACE INTO journey_merges (journey_token, member_id, group_id) VALUES (?,?,?)", [
-              j.token,
-              id,
-              gid,
-            ])
-          const names = valid.map(
-            (id) => db.query<{ name: string }, [string]>("SELECT name FROM members WHERE id = ?").get(id)?.name ?? "?"
+          const putMerge = stmt(
+            "INSERT OR REPLACE INTO journey_merges (journey_token, member_id, group_id) VALUES (?,?,?)"
           )
+          const names: string[] = []
+          for (const { id, name } of members) {
+            putMerge.run(j.token, id, groupId)
+            names.push(name)
+          }
           logJourneyChange(
             j.token,
             "merge",
@@ -355,7 +347,39 @@ export function routes(ctx: RouteCtx): Route[] {
             { kind: "list", items: names },
             journeyActor(s)
           )
-          return json({ ok: true, group_id: gid })
+          return json({ ok: true, group_id: groupId })
+        })
+      },
+    ],
+    [
+      /^\/api\/journeys\/([A-Za-z0-9]+)\/merge\/([A-Za-z0-9-]+)$/,
+      "DELETE",
+      async (_req, m, _body, s) => {
+        const g = resolveJourney(s, m[1] ?? "")
+        if (g instanceof Response) return g
+        const { j } = g
+        const memberId = m[2] ?? ""
+        return mutateJourney(j.token, () => {
+          const member = db
+            .query<{ name: string; trip_name: string | null }, [string]>(
+              `SELECT m.name, t.name AS trip_name
+               FROM members m LEFT JOIN trips t ON t.token = m.trip_token
+               WHERE m.id = ?`
+            )
+            .get(memberId)
+          db.run("DELETE FROM journey_merges WHERE journey_token = ? AND member_id = ?", [j.token, memberId])
+          if (member) {
+            logJourneyChange(
+              j.token,
+              "unmerge",
+              { name: member.name },
+              null,
+              null,
+              { kind: "text", text: `${member.name} (from ${member.trip_name ?? "?"})` },
+              journeyActor(s)
+            )
+          }
+          return json({ ok: true })
         })
       },
     ],
@@ -459,38 +483,6 @@ export function routes(ctx: RouteCtx): Route[] {
         // from journey_trips, so ping them explicitly too
         for (const t of trips) notify.trip(t.token)
         return r
-      },
-    ],
-    [
-      /^\/api\/journeys\/([A-Za-z0-9]+)\/merge\/([A-Za-z0-9-]+)$/,
-      "DELETE",
-      async (_req, m, _body, s) => {
-        const g = resolveJourney(s, m[1] ?? "")
-        if (g instanceof Response) return g
-        const { j } = g
-        const member = db
-          .query<{ id: string; name: string; trip_token: string }, [string]>(
-            "SELECT id, name, trip_token FROM members WHERE id = ?"
-          )
-          .get(m[2] ?? "")
-        return mutateJourney(j.token, () => {
-          db.run("DELETE FROM journey_merges WHERE journey_token = ? AND member_id = ?", [j.token, m[2] ?? ""])
-          if (member) {
-            const tripName =
-              db.query<{ name: string }, [string]>("SELECT name FROM trips WHERE token = ?").get(member.trip_token)
-                ?.name ?? "?"
-            logJourneyChange(
-              j.token,
-              "unmerge",
-              { name: member.name },
-              null,
-              null,
-              { kind: "text", text: `${member.name} (from ${tripName})` },
-              journeyActor(s)
-            )
-          }
-          return json({ ok: true })
-        })
       },
     ],
   ]

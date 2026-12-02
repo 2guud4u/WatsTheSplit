@@ -1,7 +1,7 @@
 import type { Mailer } from "./auth.ts"
 import { decimals } from "./currencies.ts"
 import { db } from "./db.ts"
-import { journeyBalance, journeyPeople, journeyTrips, loadJourneyRows, loadTripRows, tripBalances } from "./ledger.ts"
+import { journeyBalance, journeyTrips, loadJourneyRows, loadTripRows, tripBalances } from "./ledger.ts"
 import type { Journey, Member, Trip } from "./types.ts"
 
 // Payment Nudge firing: after a Trip ends (or after the Journey containing it
@@ -111,8 +111,7 @@ function tripOwes(t: Trip): Map<string, DebtItem[]> {
 function journeyOwes(j: Journey): Map<string, DebtItem[]> {
   const link = `/#/j/${j.token}` // link path only; the tick prefixes baseUrl
   const jr = loadJourneyRows(j)
-  const { transfers } = journeyBalance(jr)
-  const { persons } = journeyPeople(jr)
+  const { transfers, persons } = journeyBalance(jr)
   const memberById = new Map<string, Member>()
   for (const tr of jr.trips) for (const m of tr.members) memberById.set(m.id, m)
   // a Person's email: any member of theirs that is linked

@@ -1,4 +1,4 @@
-import type { SignedBalanceLogEntry } from "../shared/wire.ts"
+import type { Person, SignedBalanceLogEntry } from "../shared/wire.ts"
 import { decimals } from "./currencies.ts"
 import { db, stmt } from "./db.ts"
 import type { ExpenseRow, Journey, Member, Trip } from "./types.ts"
@@ -267,38 +267,31 @@ export function journeyTrips(j: Journey): Trip[] {
     .filter((t): t is Trip => !!t)
 }
 
-export type JourneyMember = Member & { trip_name?: string }
 type JourneyMerge = { member_id: string; group_id: string }
 
-// Person key: linked members share their user_sub; manual merges share a
-// group_id; otherwise the member stands alone.
-export function journeyPeople(jr: JourneyRows): {
-  persons: Map<string, { name: string; memberIds: string[]; linked: boolean }>
-  keyOf: (m: JourneyMember) => string
-} {
-  const groupOf = new Map(jr.merges.map((m) => [m.member_id, m.group_id]))
-  const allMembers: JourneyMember[] = []
-  for (const tr of jr.trips) {
-    for (const m of tr.members) allMembers.push({ ...m, trip_name: tr.trip.name })
-  }
-  const persons = new Map<string, { name: string; memberIds: string[]; linked: boolean }>()
-  const keyOf = (m: JourneyMember) => groupOf.get(m.id) ?? (m.user_sub ? `u:${m.user_sub}` : `m:${m.id}`)
-  // prefer the linked member's name for a group's label
-  const label = (ids: string[]) => {
-    const ms = ids.map((id) => allMembers.find((m) => m.id === id)!).filter(Boolean)
-    return (ms.find((m) => m.user_sub) ?? ms[0])?.name ?? "?"
-  }
-  const byKey = new Map<string, string[]>()
-  for (const m of allMembers) {
-    const k = keyOf(m)
-    byKey.set(k, [...(byKey.get(k) ?? []), m.id])
-  }
-  for (const [k, ids] of byKey) {
-    persons.set(k, {
-      name: label(ids),
-      memberIds: ids,
-      linked: ids.some((id) => allMembers.find((m) => m.id === id)?.user_sub),
-    })
+function journeyPeople(jr: JourneyRows) {
+  const groupOf = new Map<string, string>()
+  for (const { member_id, group_id } of jr.merges) groupOf.set(member_id, group_id)
+
+  // A manual merge takes precedence over the linked account.
+  const keyOf = ({ id, user_sub }: Member) => groupOf.get(id) ?? (user_sub ? `u:${user_sub}` : `m:${id}`)
+  const persons = new Map<string, Omit<Person, "key">>()
+  for (const { members } of jr.trips) {
+    for (const member of members) {
+      const key = keyOf(member)
+      const linked = !!member.user_sub
+      const person = persons.get(key)
+      if (!person) {
+        persons.set(key, { name: member.name, memberIds: [member.id], linked })
+        continue
+      }
+      person.memberIds.push(member.id)
+      // Prefer the first Linked Member's name over an unlinked name.
+      if (linked && !person.linked) {
+        person.name = member.name
+        person.linked = true
+      }
+    }
   }
   return { persons, keyOf }
 }
@@ -373,5 +366,5 @@ export function journeyBalance(jr: JourneyRows) {
         parts: p.parts.map(({ from_key: pk, ...x }) => ({ ...x, amount: round(x.amount), against: pk !== from_key })),
       }
     })
-  return { transfers }
+  return { transfers, persons, keyOf }
 }
