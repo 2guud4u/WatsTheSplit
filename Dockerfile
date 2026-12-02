@@ -6,6 +6,7 @@ FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb472
 WORKDIR /app
 
 COPY package.json tsconfig.json vite.config.ts index.html bun.lock ./
+COPY public ./public
 COPY shared ./shared
 COPY client ./client
 COPY server ./server
