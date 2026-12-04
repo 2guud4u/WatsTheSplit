@@ -37,7 +37,15 @@ export function routes(ctx: RouteCtx): Route[] {
             )
           }
           const entity = { type: "expense" as const, id: e.id, name: e.name }
-          logChange(t.token, entity, "changed", "items", null, { kind: "text", text: `item ${name}` }, me?.name ?? null)
+          logChange(
+            t.token,
+            entity,
+            "changed",
+            "items",
+            { kind: "none" },
+            { kind: "text", text: `item ${name}` },
+            me?.name ?? null
+          )
           edited(e, me?.name ?? null)
           return json({ id: itemId })
         })
@@ -58,7 +66,8 @@ export function routes(ctx: RouteCtx): Route[] {
           }
         }
         return mutateTrip(o.trip.token, () => {
-          if (body.name !== undefined) db.run("UPDATE items SET name = ? WHERE id = ?", [String(body.name), item.id])
+          const name = body.name === undefined ? item.name : String(body.name)
+          if (body.name !== undefined) db.run("UPDATE items SET name = ? WHERE id = ?", [name, item.id])
           if (body.price_minor !== undefined) {
             const v = minorUnits(body.price_minor)
             if (v === null || v < 0) abort(err(400, "bad_amount"))
@@ -80,8 +89,8 @@ export function routes(ctx: RouteCtx): Route[] {
             entity,
             "changed",
             "items",
-            { kind: "text", text: "edited" },
             { kind: "text", text: `item ${item.name}` },
+            { kind: "text", text: `item ${name}` },
             o.me?.name ?? null
           )
           edited(e, o.me?.name ?? null)
@@ -105,8 +114,8 @@ export function routes(ctx: RouteCtx): Route[] {
             entity,
             "changed",
             "items",
-            null,
             { kind: "text", text: `item ${item.name}` },
+            null,
             o.me?.name ?? null
           )
           return json({ ok: true })

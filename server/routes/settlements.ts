@@ -29,7 +29,15 @@ export function routes(ctx: RouteCtx): Route[] {
             "INSERT INTO settlements (id, trip_token, from_member, to_member, amount_minor, created_at, created_by) VALUES (?,?,?,?,?,?,?)",
             [id, t.token, from.id, to.id, amount, now(), me?.name ?? null]
           )
-          logChange(t.token, { type: "settlement", id, name: sName }, "created", null, null, null, me?.name ?? null)
+          logChange(
+            t.token,
+            { type: "settlement", id, name: sName },
+            "created",
+            null,
+            null,
+            { kind: "amount", amount_minor: amount, currency: t.settle_currency },
+            me?.name ?? null
+          )
           return json({ id })
         })
       },
@@ -41,8 +49,8 @@ export function routes(ctx: RouteCtx): Route[] {
         const o = resolveTrip(s, { settlement: m[1] ?? "" }, "edit")
         if (o instanceof Response) return o
         const st = db
-          .query<{ id: string; from_member: string; to_member: string }, [string]>(
-            "SELECT id, from_member, to_member FROM settlements WHERE id = ?"
+          .query<{ id: string; from_member: string; to_member: string; amount_minor: number }, [string]>(
+            "SELECT id, from_member, to_member, amount_minor FROM settlements WHERE id = ?"
           )
           .get(m[1] ?? "")!
         const from = qMember.get(st.from_member)
@@ -55,7 +63,7 @@ export function routes(ctx: RouteCtx): Route[] {
             { type: "settlement", id: st.id, name: sName },
             "deleted",
             null,
-            null,
+            { kind: "amount", amount_minor: st.amount_minor, currency: o.trip.settle_currency },
             null,
             o.me?.name ?? null
           )

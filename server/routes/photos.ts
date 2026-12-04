@@ -51,15 +51,7 @@ export function routes(ctx: RouteCtx): Route[] {
             now(),
           ])
           const entity = { type: "expense" as const, id: e.id, name: e.name }
-          logChange(
-            o.trip.token,
-            entity,
-            "changed",
-            "photos",
-            null,
-            { kind: "text", text: "photo added" },
-            me?.name ?? null
-          )
+          logChange(o.trip.token, entity, "changed", "photos", null, { kind: "text", text: id }, me?.name ?? null)
           edited(e, me?.name ?? null)
           return json({ id })
         })
@@ -97,15 +89,7 @@ export function routes(ctx: RouteCtx): Route[] {
         return mutateTrip(o.trip.token, () => {
           db.run("DELETE FROM expense_photos WHERE id = ?", [p.id])
           const entity = { type: "expense" as const, id: e.id, name: e.name }
-          logChange(
-            o.trip.token,
-            entity,
-            "changed",
-            "photos",
-            null,
-            { kind: "text", text: "photo removed" },
-            o.me?.name ?? null
-          )
+          logChange(o.trip.token, entity, "changed", "photos", { kind: "text", text: p.id }, null, o.me?.name ?? null)
           edited(e, o.me?.name ?? null)
           return json({ ok: true })
         })

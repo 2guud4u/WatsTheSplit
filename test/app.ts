@@ -2,9 +2,11 @@
 // no sleeps. Covers what smoke.ts can't reach: the email-code sign-in flow
 // (rate limit, wrong code, claim→Linked promotion) and the legacy-path redirect.
 
+import { historyEntrySentence } from "../client/utils/format.ts"
 import { createApp } from "../server/app.ts"
 import { captureMailer } from "../server/auth.ts"
 import { openDb } from "../server/db.ts"
+import type { HistoryEntry, JourneyHistoryEntry } from "../shared/wire.ts"
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
@@ -371,6 +373,61 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   check("stranger sees no journeys", Array.isArray(sj.data.journeys) && sj.data.journeys.length === 0)
 }
 
+// ---- Trip History: a payment names its payer, not the member who recorded it ----
+{
+  const { app } = newApp()
+  const d = new Dev(app)
+  const trip = await d.post("/api/trips", {
+    name: "History",
+    members: ["Jia", "Sophia", "Oak"],
+    trip_currency: "USD",
+    settle_currency: "JPY",
+    password: "pw",
+  })
+  const path = `/api/trips/${str(trip.data.token)}`
+  const detail = await d.get(path)
+  const members = detail.data.members as { id: string; name: string }[]
+  const member = (name: string) => members.find((m) => m.name === name)!.id
+
+  const expense = await d.post(`${path}/expenses`, { name: "Dinner", total_minor: 2000 })
+  const expensePath = `/api/expenses/${str(expense.data.id)}`
+  await d.post(`${path}/claim`, { member_id: member("Jia") })
+
+  const payment = await d.post(`${path}/settlements`, {
+    from_member: member("Sophia"),
+    to_member: member("Oak"),
+    amount_minor: 2500,
+  })
+  await d.req("DELETE", `/api/settlements/${str(payment.data.id)}`)
+
+  const item = await d.post(`${expensePath}/items`, { name: "tea" })
+  const itemPath = `/api/items/${str(item.data.id)}`
+  await d.patch(itemPath, { name: "coffee" })
+  await d.req("DELETE", itemPath)
+  const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  const photo = await d.postRaw(`${expensePath}/photos`, png, "image/png")
+  await d.req("DELETE", `/api/photos/${str(photo.data.id)}`)
+
+  const { data } = await d.get(`${path}/history`)
+  const rows = data.history as HistoryEntry[]
+  for (const kind of ["created", "deleted"] as const) {
+    const row = rows.find((e) => e.entity_type === "settlement" && e.kind === kind)
+    const sentence = row && historyEntrySentence(row)
+    check(`payment ${kind} shows the fact in settlement currency`, sentence === "Sophia paid Oak · 2500 JPY", sentence)
+  }
+  const sentences = rows.map(historyEntrySentence)
+  for (const sentence of [
+    "Someone added Dinner",
+    "Jia added item tea to Dinner",
+    "Jia edited item coffee on Dinner",
+    "Jia removed item coffee from Dinner",
+    "Jia added a photo to Dinner",
+    "Jia removed a photo from Dinner",
+  ]) {
+    check(`history says "${sentence}"`, sentences.includes(sentence), sentences)
+  }
+}
+
 // ---- journey history: records who merged / unmerged / removed / dissolved ----
 // Regression: the unmerge / trip-removal / dissolve that silently wipe
 // journey_merges must leave an auditable trail, so "who unmerged it" is
@@ -379,20 +436,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const { app } = newApp()
   const d = new Dev(app)
 
-  // One typed boundary for the wire shape; the Dev helper returns `unknown`
-  // bodies, so we cast the array once (named type) and then read fields.
-  type Jh = {
-    id: string
-    kind: string
-    entity_name: string
-    by: string | null
-    old_value: { kind: string; text?: string } | null
-    new_value: { kind: string; text?: string; items?: string[] } | null
-  }
-  const h = (r: { data: unknown }): Jh[] => {
-    const h = (r.data as { history?: unknown }).history
-    return Array.isArray(h) ? (h as Jh[]) : []
-  }
+  const h = (r: { data: Record<string, unknown> }) => r.data.history as JourneyHistoryEntry[]
 
   // two password trips; consent (entering the password) grants edit
   const t1 = await d.post("/api/trips", { name: "T1", trip_currency: "USD", settle_currency: "USD", password: "pw" })
@@ -428,6 +472,10 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const h1 = await d.get(`/api/journeys/${jToken}/history`)
   const kinds1 = h(h1).map((e) => e.kind)
   check("history shows merge + unmerge", kinds1.includes("merge") && kinds1.includes("unmerge"))
+  check(
+    "history shows a single name for merged copies",
+    h(h1).map(historyEntrySentence).includes("Oak merged Oak into one person")
+  )
 
   const un = h(h1).find((e) => e.kind === "unmerge")
   check("unmerge names the member + actor", un !== undefined && un.entity_name === "Oak")
@@ -439,13 +487,17 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const removed = h(h2).find((e) => e.kind === "trip_removed")
   check("trip removal recorded", removed !== undefined && removed.entity_name === "T2")
   const wiped = removed?.new_value
-  check("trip removal records what was unmerged", wiped?.kind === "list" && (wiped.items ?? []).includes("Oak"), wiped)
+  check("trip removal records what was unmerged", wiped?.kind === "list" && wiped.items.includes("Oak"), wiped)
+  check(
+    "history names the member unmerged by trip removal",
+    !!removed && historyEntrySentence(removed) === "Oak removed T2 from the journey (unmerged Oak)"
+  )
 
   // rename
   await d.patch(`/api/journeys/${jToken}/settings`, { name: "J2" })
   const h3 = await d.get(`/api/journeys/${jToken}/history`)
   const rn = h(h3).find((e) => e.kind === "renamed")
-  check("rename recorded", rn !== undefined && rn.new_value?.text === "J2")
+  check("rename recorded", rn?.new_value?.kind === "text" && rn.new_value.text === "J2")
 
   // dissolve
   const dis = await d.req("DELETE", `/api/journeys/${jToken}`, { name: "J2" })
