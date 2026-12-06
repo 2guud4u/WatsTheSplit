@@ -260,11 +260,18 @@ export function tripBalances(rows: TripRows) {
 
 export function journeyTrips(j: Journey): Trip[] {
   const qTrip = stmt<Trip, [string]>("SELECT * FROM trips WHERE token = ?")
-  return db
-    .query<{ trip_token: string }, [string]>("SELECT trip_token FROM journey_trips WHERE journey_token = ?")
+  const tokens = db
+    // most recent trip first: end_date (ongoing trips fall back to start_date,
+    // then created_at), with trip_token as a stable tiebreak.
+    .query<{ trip_token: string }, [string]>(
+      `SELECT jt.trip_token FROM journey_trips jt
+       JOIN trips t ON t.token = jt.trip_token
+       WHERE jt.journey_token = ?
+       ORDER BY COALESCE(t.end_date, t.start_date, t.created_at) DESC, t.token DESC`
+    )
     .all(j.token)
     .map((r) => qTrip.get(r.trip_token))
-    .filter((t): t is Trip => !!t)
+  return tokens.filter((t): t is Trip => !!t)
 }
 
 type JourneyMerge = { member_id: string; group_id: string }

@@ -196,7 +196,8 @@ export function routes(ctx: RouteCtx): Route[] {
           trips: db
             .query(
               `SELECT t.token, t.name, t.trip_currency, t.settle_currency FROM trips t
-           JOIN members m ON m.trip_token = t.token WHERE m.user_sub = ?`
+           JOIN members m ON m.trip_token = t.token WHERE m.user_sub = ?
+           ORDER BY COALESCE(t.end_date, t.start_date, t.created_at) DESC, t.token DESC`
             )
             .all(s.user_sub),
         })
