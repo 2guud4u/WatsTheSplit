@@ -458,9 +458,15 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   check("journey created", jr.status === 200, jr.data)
   const jToken = str(jr.data.token)
 
-  // empty history
+  // a new journey's History starts with its own creation, not empty
   const h0 = await d.get(`/api/journeys/${jToken}/history`)
-  check("empty history", h0.status === 200 && (h0.data.history as unknown[]).length === 0)
+  const created0 = (h0.data.history as JourneyHistoryEntry[])[0]
+  check("journey creation recorded", created0?.kind === "created" && created0.entity_name === "J", h0.data)
+  check(
+    "creation names the founding trips",
+    created0 ? historyEntrySentence(created0) === "Oak created J with T1, T2" : false,
+    created0 && historyEntrySentence(created0)
+  )
 
   // merge the two Oak members
   const m = await d.post(`/api/journeys/${jToken}/merge`, { member_ids: [oak1, oak2] })

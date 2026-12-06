@@ -1,4 +1,4 @@
-import type { HistoryValue } from "../shared/wire.ts"
+import type { HistoryValue, JourneyHistoryKind } from "../shared/wire.ts"
 import { db } from "./db.ts"
 import { crossRate } from "./fx.ts"
 import * as notify from "./notify.ts"
@@ -103,14 +103,15 @@ export function logChange(
   )
 }
 
-/** Log a journey-level history event. One row per change (merge, unmerge,
- * trip add/remove, rename, Wrapped toggle, dissolve). Call inside the
- * mutation transaction (the same `mutateJourney` block) so it commits with
- * the change. Values are HistoryValue JSON on the wire; the client renders them.
+/** Log a journey-level history event. One row per change (creation, merge,
+ * unmerge, trip add/remove, rename, Wrapped toggle, nudge setting, dissolve).
+ * Call inside the mutation transaction (the same `mutateJourney` block) so it
+ * commits with the change. Values are HistoryValue JSON on the wire; the
+ * client renders them.
  */
 export function logJourneyChange(
   journeyToken: string,
-  kind: "merge" | "unmerge" | "trip_added" | "trip_removed" | "renamed" | "wrapped" | "dissolved",
+  kind: JourneyHistoryKind,
   entity: { name: string },
   field: string | null = null,
   oldValue: HistoryValue | null = null,

@@ -302,6 +302,10 @@ const journeyHistorySentence = (e: JourneyHistoryEntry, by: string): string => {
   const name = e.entity_name
   const value = e.new_value
   switch (e.kind) {
+    case "created": {
+      const trips = historyValueLabel(value)
+      return `${by} created ${name}${trips ? ` with ${trips}` : ""}`
+    }
     case "merge": {
       const names = value?.kind === "list" ? [...new Set(value.items)].join(", ") : name
       return `${by} merged ${names} into one person`
@@ -320,6 +324,12 @@ const journeyHistorySentence = (e: JourneyHistoryEntry, by: string): string => {
       return value?.kind === "boolean"
         ? `${by} ${value.value ? "enabled" : "disabled"} Journey Wrapped`
         : `${by} changed Journey Wrapped`
+    case "nudge":
+      return value?.kind === "text"
+        ? value.text === "0"
+          ? `${by} turned journey kind reminders off`
+          : `${by} set journey kind reminders to ${value.text} days after it ends`
+        : `${by} changed the journey's kind reminders`
     case "dissolved": {
       const trips = historyValueLabel(e.old_value)
       return `${by} dissolved ${name}${trips ? ` (trips: ${trips})` : ""}`

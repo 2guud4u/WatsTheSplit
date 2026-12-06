@@ -13,7 +13,7 @@ import {
 import { db, stmt } from "../db.ts"
 import { journeyHistory } from "../history.ts"
 import { expensePayload, journeyBalance, journeyTrips, loadJourneyRows } from "../ledger.ts"
-import { abort, logJourneyChange, mutate, mutateJourney } from "../mutate.ts"
+import { abort, logJourneyChange, mutateJourney } from "../mutate.ts"
 import * as notify from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import type { Journey, Trip } from "../types.ts"
@@ -102,7 +102,7 @@ export function routes(ctx: RouteCtx): Route[] {
         if (picked.some((t) => t.settle_currency !== sc)) return err(400, "settle_currency_mismatch")
         const tokens = picked.map((t) => t.token)
         const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16)
-        return mutate(() => {
+        return mutateJourney(token, () => {
           // the creating session is the Journey Owner (mirrors trips.created_by_token)
           db.run(
             "INSERT INTO journeys (token, name, settle_currency, created_at, created_by_token) VALUES (?,?,?,?,?)",
@@ -110,6 +110,18 @@ export function routes(ctx: RouteCtx): Route[] {
           )
           for (const tt of tokens)
             db.run("INSERT OR IGNORE INTO journey_trips (journey_token, trip_token) VALUES (?,?)", [token, tt])
+          // A journey's History has to start with its own creation: the trips it
+          // was founded with are the baseline every later add/remove is measured
+          // against.
+          logJourneyChange(
+            token,
+            "created",
+            { name },
+            null,
+            null,
+            { kind: "list", items: picked.map((t) => t.name) },
+            journeyActor(s)
+          )
           return json({ token })
         })
       },
@@ -196,9 +208,10 @@ export function routes(ctx: RouteCtx): Route[] {
         })
       },
     ],
-    // journey history: every journey-level change (merge, unmerge, dissolve,
-    // trip add/remove, rename, Wrapped toggle), newest first. The journey
-    // access gate (resolveJourney) is the same as the main journey GET.
+    // journey history: every journey-level change (creation, merge, unmerge,
+    // dissolve, trip add/remove, rename, Wrapped toggle, nudge setting), newest
+    // first. The journey access gate (resolveJourney) is the same as the main
+    // journey GET.
     [
       /^\/api\/journeys\/([A-Za-z0-9]+)\/history$/,
       "GET",
@@ -447,6 +460,16 @@ export function routes(ctx: RouteCtx): Route[] {
             ) {
               abort(err(400, "end_date_required"))
             }
+            if (n !== (j.nudge ?? 3))
+              logJourneyChange(
+                j.token,
+                "nudge",
+                { name: j.name },
+                "nudge",
+                { kind: "text", text: String(j.nudge ?? 3) },
+                { kind: "text", text: String(n) },
+                journeyActor(s)
+              )
             db.run("UPDATE journeys SET nudge = ? WHERE token = ?", [n, j.token])
           }
           return json({ ok: true })

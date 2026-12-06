@@ -192,10 +192,24 @@ export type HistoryEntry = Change & {
   kind: "created" | "deleted" | "changed"
 }
 
-// A journey-level change (merge, unmerge, dissolve, trip add/remove, rename,
-// Wrapped toggle) from the journey history section.
+// Every journey-level change kind. One union for the writer (server/mutate.ts),
+// the stored rows, and the client renderer, so a new kind can't be logged
+// without a sentence to show it.
+export type JourneyHistoryKind =
+  | "created"
+  | "merge"
+  | "unmerge"
+  | "trip_added"
+  | "trip_removed"
+  | "renamed"
+  | "wrapped"
+  | "nudge"
+  | "dissolved"
+
+// A journey-level change (creation, merge, unmerge, dissolve, trip add/remove,
+// rename, Wrapped toggle, nudge setting) from the journey history section.
 export type JourneyHistoryEntry = Change & {
-  kind: "merge" | "unmerge" | "trip_added" | "trip_removed" | "renamed" | "wrapped" | "dissolved"
+  kind: JourneyHistoryKind
 }
 
 export type BalancePair = { from: string; to: string; amount: number }
