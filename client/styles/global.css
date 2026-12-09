@@ -1,12 +1,12 @@
 :root {
   /* muted earth/sand */
   --fg: #3d362e;
-  --muted: #8f8578;
+  --muted: #756b5e;
   --border: #e5ded2;
   --surface: #fdfbf7;
   --bg: #f4f0e8;
-  --accent: #b56a4c;
-  --accent-hover: #a45c40;
+  --accent: #a45c40;
+  --accent-hover: #8d4a2e;
   --accent-tint: #f3e4dc;
   --success: #7a9b6d;
   --error: #c0534a;
@@ -829,6 +829,13 @@ button.member-chip:hover:not(:disabled) {
 svg.pie {
   display: block;
 }
+/* pie + legend stack centered at every width; the mobile query only widens the legend */
+.split-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
 .pie-legend {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -945,13 +952,6 @@ details summary {
     max-width: 92vw;
   }
 
-  /* split card: pie above legend */
-  .split-card {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-  }
   .pie-legend {
     width: 100%;
   }

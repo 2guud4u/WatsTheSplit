@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react"
-import type { DateRange } from "react-day-picker"
 import { Awards } from "../components/Awards.tsx"
 import { PickChip, SelfChip } from "../components/Chips.tsx"
 import { ClaimCard } from "../components/ClaimCard.tsx"
@@ -16,7 +15,6 @@ import {
   paymentHasInfo,
   paymentPromptSeen,
 } from "../components/PaymentForm.tsx"
-import { RangePicker } from "../components/RangePicker.tsx"
 import { Settings } from "../components/Settings.tsx"
 import { SettleCard } from "../components/SettleCard.tsx"
 import { ShareLink } from "../components/ShareLink.tsx"

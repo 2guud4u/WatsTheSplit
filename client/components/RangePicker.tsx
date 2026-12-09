@@ -71,6 +71,7 @@ export function RangePicker({
       <DayPicker
         mode="range"
         selected={value}
+        defaultMonth={value?.from ?? value?.to}
         weekStartsOn={1}
         onSelect={(r) => {
           if (suppress.current) {

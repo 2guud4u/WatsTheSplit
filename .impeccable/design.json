@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T19:00:00.000Z",
+  "generatedAt": "2026-12-09T03:31:29.000Z",
   "title": "Design System: WatsTheSplit",
   "extensions": {
     "colorMeta": {
@@ -13,8 +13,8 @@
       "muted": {
         "role": "neutral",
         "displayName": "Muted",
-        "canonical": "#8f8578",
-        "tonalRamp": ["#0e0b07", "#2a241c", "#494136", "#696053", "#8a8174", "#ada397", "#d0c8be", "#f3eee7"]
+        "canonical": "#756b5e",
+        "tonalRamp": ["#0d0a07", "#262019", "#433a30", "#605548", "#7d7161", "#a09586", "#c6bfb4", "#f0ede8"]
       },
       "border": {
         "role": "neutral",
@@ -37,14 +37,14 @@
       "accent": {
         "role": "primary",
         "displayName": "Terracotta",
-        "canonical": "#b56a4c",
-        "tonalRamp": ["#1b0400", "#421502", "#6a2d13", "#914b2e", "#b66c4e", "#d89175", "#f5baa2", "#ffe5d6"]
+        "canonical": "#a45c40",
+        "tonalRamp": ["#1c0500", "#431703", "#6c3015", "#934d2d", "#b87052", "#da9579", "#f5bda5", "#ffe7db"]
       },
       "accent-hover": {
         "role": "primary",
         "displayName": "Terracotta Hover",
-        "canonical": "#a45c40",
-        "tonalRamp": ["#1a0400", "#411503", "#692e15", "#914b30", "#b56d50", "#d79277", "#f4baa4", "#ffe5d7"]
+        "canonical": "#8d4a2e",
+        "tonalRamp": ["#190400", "#3d1402", "#632a11", "#884a2a", "#ad6c48", "#d29470", "#f0b998", "#ffe3d2"]
       },
       "accent-tint": {
         "role": "primary",
@@ -155,7 +155,7 @@
       "refersTo": "button-primary",
       "description": "The one filled action — Create a trip, Add, Save. Terracotta fill, surface text.",
       "html": "<button class=\"ds-btn-primary\">Create a trip</button>",
-      "css": ".ds-btn-primary { background: var(--accent, #b56a4c); color: var(--surface, #fdfbf7); border: 1px solid var(--accent, #b56a4c); border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; } .ds-btn-primary:hover:not(:disabled) { background: var(--accent-hover, #a45c40); border-color: var(--accent-hover, #a45c40); } .ds-btn-primary:disabled { opacity: 0.45; cursor: default; } .ds-btn-primary:focus-visible { outline: none; border-color: var(--accent, #b56a4c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #b56a4c) 20%, transparent); }"
+      "css": ".ds-btn-primary { background: var(--accent, #a45c40); color: var(--surface, #fdfbf7); border: 1px solid var(--accent, #a45c40); border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 600; cursor: pointer; transition: background 0.15s, border-color 0.15s; } .ds-btn-primary:hover:not(:disabled) { background: var(--accent-hover, #8d4a2e); border-color: var(--accent-hover, #8d4a2e); } .ds-btn-primary:disabled { opacity: 0.45; cursor: default; } .ds-btn-primary:focus-visible { outline: none; border-color: var(--accent, #a45c40); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #a45c40) 20%, transparent); }"
     },
     {
       "name": "Default Button",
@@ -163,7 +163,7 @@
       "refersTo": "button-default",
       "description": "The outlined secondary — Create a journey, Skip. Surface fill, 1px border.",
       "html": "<button class=\"ds-btn-default\">Create a journey</button>",
-      "css": ".ds-btn-default { background: var(--surface, #fdfbf7); color: var(--fg, #3d362e); border: 1px solid var(--border, #e5ded2); border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background 0.15s; } .ds-btn-default:hover:not(:disabled) { border-color: var(--muted, #8f8578); } .ds-btn-default:disabled { opacity: 0.45; cursor: default; } .ds-btn-default:focus-visible { outline: none; border-color: var(--accent, #b56a4c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #b56a4c) 20%, transparent); }"
+      "css": ".ds-btn-default { background: var(--surface, #fdfbf7); color: var(--fg, #3d362e); border: 1px solid var(--border, #e5ded2); border-radius: 10px; padding: 10px 12px; font: inherit; font-weight: 500; cursor: pointer; transition: border-color 0.15s, background 0.15s; } .ds-btn-default:hover:not(:disabled) { border-color: var(--muted, #756b5e); } .ds-btn-default:disabled { opacity: 0.45; cursor: default; } .ds-btn-default:focus-visible { outline: none; border-color: var(--accent, #a45c40); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #a45c40) 20%, transparent); }"
     },
     {
       "name": "Link Button",
@@ -171,7 +171,7 @@
       "refersTo": "button-link",
       "description": "The borderless action — Sign in, Invite, details. Terracotta text, underline on hover.",
       "html": "<button class=\"ds-btn-link\">Sign in</button>",
-      "css": ".ds-btn-link { background: none; border: none; color: var(--accent, #b56a4c); padding: 2px 4px; font: inherit; cursor: pointer; } .ds-btn-link:hover { text-decoration: underline; } .ds-btn-link.danger { color: var(--error, #c0534a); } .ds-btn-link:focus-visible { outline: none; border-radius: 4px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #b56a4c) 20%, transparent); }"
+      "css": ".ds-btn-link { background: none; border: none; color: var(--accent, #a45c40); padding: 2px 4px; font: inherit; cursor: pointer; } .ds-btn-link:hover { text-decoration: underline; } .ds-btn-link.danger { color: var(--error, #c0534a); } .ds-btn-link:focus-visible { outline: none; border-radius: 4px; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #a45c40) 20%, transparent); }"
     },
     {
       "name": "Text Input",
@@ -179,14 +179,14 @@
       "refersTo": "input",
       "description": "The standard field — Expense name, Total. Surface fill, 1px border, 10px radius.",
       "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Expense name\" />",
-      "css": ".ds-input { background: var(--surface, #fdfbf7); color: var(--fg, #3d362e); border: 1px solid var(--border, #e5ded2); border-radius: 10px; padding: 10px 12px; font: inherit; transition: border-color 0.15s, box-shadow 0.15s; } .ds-input::placeholder { color: var(--muted, #8f8578); } .ds-input:focus-visible { outline: none; border-color: var(--accent, #b56a4c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #b56a4c) 20%, transparent); } @media (pointer: coarse) { .ds-input { font-size: 16px; } }"
+      "css": ".ds-input { background: var(--surface, #fdfbf7); color: var(--fg, #3d362e); border: 1px solid var(--border, #e5ded2); border-radius: 10px; padding: 10px 12px; font: inherit; transition: border-color 0.15s, box-shadow 0.15s; } .ds-input::placeholder { color: var(--muted, #756b5e); } .ds-input:focus-visible { outline: none; border-color: var(--accent, #a45c40); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #a45c40) 20%, transparent); } @media (pointer: coarse) { .ds-input { font-size: 16px; } }"
     },
     {
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
       "description": "The container for every grouped block — the expense list, the balances, Wrapped.",
-      "html": "<div class=\"ds-card\"><h3 style=\"margin:0 0 8px\">Expenses</h3><p style=\"margin:0;color:var(--muted,#8f8578)\">Grouped content sits on surface, lifted by the ambient shadow.</p></div>",
+      "html": "<div class=\"ds-card\"><h3 style=\"margin:0 0 8px\">Expenses</h3><p style=\"margin:0;color:var(--muted,#756b5e)\">Grouped content sits on surface, lifted by the ambient shadow.</p></div>",
       "css": ".ds-card { background: var(--surface, #fdfbf7); border: 1px solid var(--border, #e5ded2); border-radius: 14px; box-shadow: 0 1px 3px rgba(61, 54, 46, 0.07), 0 4px 14px rgba(61, 54, 46, 0.05); padding: 16px; margin-bottom: 12px; }"
     },
     {
@@ -195,7 +195,7 @@
       "refersTo": "chip",
       "description": "The pickable person — avatar + name, pill-shaped. Hover deepens the border to terracotta.",
       "html": "<button class=\"ds-chip\"><span class=\"ds-avatar\">A</span>Alice<span class=\"ds-pill\">👑</span></button>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border: 1px solid var(--border, #e5ded2); border-radius: 999px; background: var(--chip, #efe9dd); font: inherit; font-weight: 500; color: var(--fg, #3d362e); cursor: pointer; transition: border-color 0.15s; } .ds-chip:hover:not(:disabled) { border-color: var(--accent, #b56a4c); } .ds-avatar { width: 26px; height: 26px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--surface, #fdfbf7); background: var(--accent, #b56a4c); } .ds-pill { font-size: 11px; color: var(--muted, #8f8578); font-weight: 500; }"
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border: 1px solid var(--border, #e5ded2); border-radius: 999px; background: var(--chip, #efe9dd); font: inherit; font-weight: 500; color: var(--fg, #3d362e); cursor: pointer; transition: border-color 0.15s; } .ds-chip:hover:not(:disabled) { border-color: var(--accent, #a45c40); } .ds-avatar { width: 26px; height: 26px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--surface, #fdfbf7); background: var(--accent, #a45c40); } .ds-pill { font-size: 11px; color: var(--muted, #756b5e); font-weight: 500; }"
     },
     {
       "name": "Tab",
@@ -203,7 +203,7 @@
       "refersTo": "tab-active",
       "description": "The pill navigation — Expenses, Who owes you, Wrapped. Active fills terracotta.",
       "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\" aria-pressed=\"true\">Expenses</button><button class=\"ds-tab\" aria-pressed=\"false\">Who owes you</button><button class=\"ds-tab\" aria-pressed=\"false\">Wrapped<span class=\"ds-tab-new\">New</span></button></div>",
-      "css": ".ds-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .ds-tabs::-webkit-scrollbar { display: none; } .ds-tab { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border, #e5ded2); background: var(--surface, #fdfbf7); color: var(--muted, #8f8578); font: inherit; font-weight: 500; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; } .ds-tab-active { background: var(--accent, #b56a4c); border-color: var(--accent, #b56a4c); color: var(--surface, #fdfbf7); } .ds-tab-new { display: inline-block; margin-inline-start: 4px; padding: 1px 6px; border-radius: 999px; color: var(--fg, #3d362e); background: var(--accent-tint, #f3e4dc); font-size: 0.75em; font-weight: 700; }"
+      "css": ".ds-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; } .ds-tabs::-webkit-scrollbar { display: none; } .ds-tab { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--border, #e5ded2); background: var(--surface, #fdfbf7); color: var(--muted, #756b5e); font: inherit; font-weight: 500; white-space: nowrap; flex-shrink: 0; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s; } .ds-tab-active { background: var(--accent, #a45c40); border-color: var(--accent, #a45c40); color: var(--surface, #fdfbf7); } .ds-tab-new { display: inline-block; margin-inline-start: 4px; padding: 1px 6px; border-radius: 999px; color: var(--fg, #3d362e); background: var(--accent-tint, #f3e4dc); font-size: 0.75em; font-weight: 700; }"
     },
     {
       "name": "Owe Card",
@@ -211,7 +211,7 @@
       "refersTo": "card",
       "description": "The signature balance card — avatar, name, signed amount, confirm-paid pill, details link.",
       "html": "<div class=\"ds-owe\"><span class=\"ds-owe-avatar\">C</span><span class=\"ds-owe-info\"><b>Carol</b><span class=\"ds-owe-amt\">27.05 USD</span></span><button class=\"ds-owe-confirm\">✓ confirm paid</button><button class=\"ds-owe-details\">details</button></div>",
-      "css": ".ds-owe { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 12px; border: 1px solid var(--border, #e5ded2); border-radius: 14px; background: var(--chip, #efe9dd); text-align: center; transition: border-color 0.15s; } .ds-owe:hover { border-color: var(--accent, #b56a4c); } .ds-owe-avatar { width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--surface, #fdfbf7); background: #6a8fb5; } .ds-owe-info { display: flex; flex-direction: column; align-items: center; gap: 1px; } .ds-owe-info b { font-size: 15px; } .ds-owe-amt { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--success, #7a9b6d); } .ds-owe-confirm { border: 1px solid var(--border, #e5ded2); background: var(--surface, #fdfbf7); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 600; color: var(--success, #7a9b6d); cursor: pointer; transition: border-color 0.15s; } .ds-owe-confirm:hover { border-color: var(--success, #7a9b6d); } .ds-owe-details { border: none; background: none; padding: 0; color: var(--muted, #8f8578); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; } .ds-owe-details:hover { color: var(--fg, #3d362e); }"
+      "css": ".ds-owe { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 12px; border: 1px solid var(--border, #e5ded2); border-radius: 14px; background: var(--chip, #efe9dd); text-align: center; transition: border-color 0.15s; } .ds-owe:hover { border-color: var(--accent, #a45c40); } .ds-owe-avatar { width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--surface, #fdfbf7); background: #6a8fb5; } .ds-owe-info { display: flex; flex-direction: column; align-items: center; gap: 1px; } .ds-owe-info b { font-size: 15px; } .ds-owe-amt { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--success, #7a9b6d); } .ds-owe-confirm { border: 1px solid var(--border, #e5ded2); background: var(--surface, #fdfbf7); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 600; color: var(--success, #7a9b6d); cursor: pointer; transition: border-color 0.15s; } .ds-owe-confirm:hover { border-color: var(--success, #7a9b6d); } .ds-owe-details { border: none; background: none; padding: 0; color: var(--muted, #756b5e); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; } .ds-owe-details:hover { color: var(--fg, #3d362e); }"
     },
     {
       "name": "Snack",

@@ -88,8 +88,15 @@ export function seedDemo(): string | null {
     const addItem = (exp: string, name: string, priceMinor: number, sharers: string[]) => {
       const id = uid()
       db.run("INSERT INTO items (id, expense_id, name, price_minor) VALUES (?,?,?,?)", [id, exp, name, priceMinor])
-      for (const m of sharers)
+      for (const m of sharers) {
         db.run("INSERT INTO item_sharers (item_id, member_id) VALUES (?,?)", [id, members[m] ?? ""])
+        // itemized expenses still need participant rows, like the real item route:
+        // expensePayload.participants reads expense_participants, not item_sharers
+        db.run("INSERT OR IGNORE INTO expense_participants (expense_id, member_id, share_minor) VALUES (?,?,NULL)", [
+          exp,
+          members[m] ?? "",
+        ])
+      }
     }
     const settle = (from: string, to: string, minor: number) =>
       db.run(

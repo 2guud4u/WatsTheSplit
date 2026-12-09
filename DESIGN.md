@@ -4,12 +4,12 @@ name: WatsTheSplit
 description: Split trip expenses with friends — link-first, no sign-in wall, locked exchange rates.
 colors:
 fg: "#3d362e"
-muted: "#8f8578"
+muted: "#756b5e"
 border: "#e5ded2"
 surface: "#fdfbf7"
 bg: "#f4f0e8"
-accent: "#b56a4c"
-accent-hover: "#a45c40"
+accent: "#a45c40"
+accent-hover: "#8d4a2e"
 accent-tint: "#f3e4dc"
 success: "#7a9b6d"
 error: "#c0534a"
@@ -131,12 +131,12 @@ earthy chart palette for the Wrapped donut.
 
 ### Primary
 
-- **Terracotta** (`#b56a4c`): the only accent. Primary buttons, links, active
+- **Terracotta** (`#a45c40`): the only accent. Primary buttons, links, active
   tab fill, focus rings, checkboxes, the avatar default, the "details" and
   "Other pairs" expand links, and the Wrapped progress current segment. Its
   rarity is the point — when everything actionable is terracotta, nothing else
   needs to shout.
-- **Terracotta Hover** (`#a45c40`): the pressed/darker state of the accent on
+- **Terracotta Hover** (`#8d4a2e`): the pressed/darker state of the accent on
   primary buttons. Never used as a standalone color.
 - **Terracotta Tint** (`#f3e4dc`): the accent at low opacity — the `tab-new`
   "New" badge background and the selected Wrapped legend row. A whisper of the
@@ -147,7 +147,7 @@ earthy chart palette for the Wrapped donut.
 - **Ink** (`#3d362e`): all body text, headings, and the snack bar's dark
   counterpart's lighter sibling. The darkest value in the system; never pure
   black.
-- **Muted** (`#8f8578`): secondary text, `h2` section labels, field labels,
+- **Muted** (`#756b5e`): secondary text, `h2` section labels, field labels,
   placeholders, timestamps, and the "details" link. The workhorse of hierarchy.
 - **Border** (`#e5ded2`): every 1px border — cards, inputs, list rows, settings
   dividers. Never a darker gray; it stays warm.
