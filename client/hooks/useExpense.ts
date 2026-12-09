@@ -30,11 +30,10 @@ export function useExpense(token: string, expenseId: string, journeyToken: strin
 
   const id = expenseId
   const actions = {
-    patch: (b: ExpensePatch) =>
-      api
-        .call("PATCH /api/expenses/:expense", { expense: id, ...b })
-        .then(load)
-        .catch(() => {}),
+    patch: async (b: ExpensePatch) => {
+      await api.call("PATCH /api/expenses/:expense", { expense: id, ...b })
+      void load()
+    },
     setParticipant: async (memberId: string, on: boolean) => {
       await api.call("PUT /api/expenses/:expense/participants", { expense: id, member_id: memberId, on })
       void load()
@@ -81,7 +80,7 @@ export interface ExpenseModel {
   data: ExpenseView | null
   load: () => Promise<void>
   actions: {
-    patch: (b: ExpensePatch) => Promise<unknown>
+    patch: (b: ExpensePatch) => Promise<void>
     setParticipant: (memberId: string, on: boolean) => Promise<void>
     setShare: (memberId: string, shareMinor: number | null) => Promise<void>
     setPaid: (memberId: string, paid: boolean) => Promise<void>

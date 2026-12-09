@@ -6,7 +6,7 @@ import { useTripEvents } from "./useTripEvents.ts"
 // Journey screen model: fetches the JourneyView, live-reloads off every member
 // trip's event stream, and wraps every mutation the view can trigger. `err`
 // carries both the fetch error (e.g. "no_access" → the join gate) and merge
-// failures, same as the old view.
+// failures.
 export function useJourney(token: string) {
   const [data, setData] = useState<JourneyView | null>(null)
   const [err, setErr] = useState("")

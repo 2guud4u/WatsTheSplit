@@ -109,7 +109,7 @@ export function useTrip(token: string) {
       await api.call("POST /api/trips/:trip/settlements", { trip: token, ...input })
       void load()
     },
-    // No explicit reload: the watch echo refreshes (parity with old code).
+    // No explicit reload: the watch echo refreshes.
     deleteSettlement: (id: string) => api.call("DELETE /api/settlements/:settlement", { settlement: id }),
     patchSettings: async (patch: TripSettingsPatch) => {
       await api.call("PATCH /api/trips/:trip/settings", { trip: token, ...patch })

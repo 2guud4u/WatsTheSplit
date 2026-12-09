@@ -339,13 +339,13 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const v1 = await viewer.get(`/api/trips/${token}`)
   check("viewer reads member trip", v1.status === 200 && v1.data.access === "view")
 
-  // viewer reads expense + photo (was 401 — photo GET used edit tier)
+  // viewer reads expense + photo: photo GET is view tier, not edit
   const ve = await viewer.get(`/api/expenses/${expenseId}`)
   check("viewer reads expense", ve.status === 200 && ve.data.access === "view")
   const vp = await viewer.raw(`/api/photos/${photoId}`)
   check("viewer reads photo", vp.status === 200 && vp.headers.get("content-type") === "image/png")
 
-  // viewer gets the SSE stream (was 401 — events used edit tier)
+  // viewer gets the SSE stream: events are view tier, not edit
   const vsse = await viewer.raw(`/api/trips/${token}/events`)
   check("viewer SSE streams", vsse.status === 200 && vsse.headers.get("content-type") === "text/event-stream")
   vsse.body?.cancel()

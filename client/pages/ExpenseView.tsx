@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from "react"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
 import { PageHead } from "../components/PageHead.tsx"
+import { showSnack } from "../components/Snack.tsx"
 import { useExpense } from "../hooks/useExpense.ts"
-import type { ExpenseView as ExpenseData } from "../services/api.ts"
+import type { ExpenseView as ExpenseData, ExpensePatch } from "../services/api.ts"
 import { api, describeError, isApiError } from "../services/api.ts"
 import { CATEGORIES, CURRENCY_COUNTRIES, decimals, fmt, toMinor } from "../utils/format.ts"
 
@@ -178,7 +179,9 @@ export default function ExpenseView({
   const dec = decimals(e.currency)
   const partIds = new Set((e.participants ?? []).map((p) => p.member_id))
   const readOnly = data.access === "view"
-  const patch = actions.patch
+  // inline field edits have no local error slot; a failed save surfaces as an error snack
+  const patch = (b: ExpensePatch) =>
+    actions.patch(b).catch((error: unknown) => showSnack(describeError(error), { kind: "error" }))
   const slices = (e.effective_shares ?? [])
     .filter((s) => (s.minor ?? 0) > 0)
     .map((s, i) => ({
@@ -201,16 +204,7 @@ export default function ExpenseView({
       <div className="inline-row" style={{ margin: "4px 0 12px" }}>
         {e.paid_out ? <span className="badge badge-done">✓ paid out — shares don't count toward balances</span> : null}
         {data.me && data.me === e.payer_member_id && (
-          <button
-            className="link"
-            onClick={async () => {
-              try {
-                await patch({ paid_out: !e.paid_out })
-              } catch {
-                /* payer_only shouldn't happen — button is gated */
-              }
-            }}
-          >
+          <button className="link" onClick={() => patch({ paid_out: !e.paid_out })}>
             {e.paid_out ? "Unmark" : "Mark all paid"}
           </button>
         )}

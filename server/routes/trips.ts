@@ -201,12 +201,9 @@ export function routes(ctx: RouteCtx): Route[] {
         // the only secret guarding a trip: bound guessing per (trip, address)
         const key = `${trip.token}|${clientAddress(req)}`
         if (pwThrottled(key)) return err(429, "too_many_passwords")
-        let ok = false
-        try {
-          ok = await Bun.password.verify(String(body.password ?? ""), trip.password_hash ?? "$invalid$")
-        } catch {
-          ok = false
-        }
+        // a trip without a password can't be unlocked by one
+        if (!trip.password_hash) return err(403, "wrong_password")
+        const ok = await Bun.password.verify(String(body.password ?? ""), trip.password_hash)
         if (!ok) return err(403, "wrong_password")
         pwClear(key)
         grantConsent(s, trip)

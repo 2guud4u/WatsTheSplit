@@ -9,7 +9,6 @@ import type { Journey, Member, Session, Trip } from "./types.ts"
 const COOKIE = "wts_session"
 const now = () => new Date().toISOString()
 
-// Sessions used to have no expiry — a stolen token stayed valid forever.
 // 90 days is long enough for a per-device cookie to survive a trip, short
 // enough that a leaked token is not immortal. The cookie Max-Age and the
 // row's expires_at use the same window so the browser and the server agree.

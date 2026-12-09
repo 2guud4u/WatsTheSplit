@@ -1,21 +1,14 @@
 // End-to-end smoke test: spawns the server on port 3999 with a temp DB
 // seeded with an FX snapshot, then exercises the full flow.
 import { Database } from "bun:sqlite"
+import { rmSync } from "node:fs"
 
 const PORT = 3999
 const BASE = `http://localhost:${PORT}`
 const DB = "/tmp/wts-smoke.db"
 
 // fresh DB + seed rates (USD base): 1 USD = 0.9 EUR, 150 JPY
-try {
-  await Bun.file(DB).delete()
-} catch {}
-try {
-  await Bun.file(DB + "-wal").delete()
-} catch {}
-try {
-  await Bun.file(DB + "-shm").delete()
-} catch {}
+for (const f of [DB, `${DB}-wal`, `${DB}-shm`]) rmSync(f, { force: true })
 {
   const seed = new Database(DB, { create: true })
   seed.exec(
