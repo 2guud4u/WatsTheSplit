@@ -479,7 +479,7 @@ button {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 10px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
   padding: 8px;
 }
 .currency-search {
@@ -648,8 +648,8 @@ button.member-chip:hover:not(:disabled) {
   padding: 2px 10px;
 }
 .paid-chip.on {
-  border-color: var(--success, #4a7c4e);
-  color: var(--success, #4a7c4e);
+  border-color: var(--success);
+  color: var(--success);
 }
 .paid-chip:disabled {
   opacity: 0.45;

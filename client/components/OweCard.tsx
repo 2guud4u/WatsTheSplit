@@ -2,17 +2,7 @@ import React, { useState } from "react"
 import type { PaymentMethod } from "../../shared/wire.ts"
 import { fmtUnits } from "../utils/format.ts"
 
-const AVATAR_COLORS = [
-  "#b56a4c",
-  "#7a9b6d",
-  "#c9a25e",
-  "#8f7fae",
-  "#b07575",
-  "#7d9aa8",
-  "#c9b458",
-  "#a08a6e",
-  "#6d7f9e",
-]
+const AVATAR_COLORS = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4)", "var(--pie-5)", "var(--pie-6)"]
 export function Avatar({ name }: { name: string }) {
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0

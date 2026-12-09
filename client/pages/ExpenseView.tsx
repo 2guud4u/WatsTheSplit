@@ -6,7 +6,7 @@ import type { ExpenseView as ExpenseData } from "../services/api.ts"
 import { api, describeError, isApiError } from "../services/api.ts"
 import { CATEGORIES, CURRENCY_COUNTRIES, decimals, fmt, toMinor } from "../utils/format.ts"
 
-const COLORS = ["#b56a4c", "#7a9b6d", "#c9a25e", "#8f7fae", "#b07575", "#7d9aa8", "#c9b458", "#a08a6e"]
+const PIE = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4)", "var(--pie-5)", "var(--pie-6)"]
 function Pie({ slices, total }: { slices: { label: string; value: number; i: number }[]; total: number }) {
   const R = 60,
     C = 70
@@ -25,7 +25,7 @@ function Pie({ slices, total }: { slices: { label: string; value: number; i: num
           y1 = C + R * Math.sin(angle)
         const x2 = C + R * Math.cos(a2),
           y2 = C + R * Math.sin(a2)
-        const fill = s.i === -1 ? "#d8d8dc" : COLORS[s.i % COLORS.length]
+        const fill = s.i === -1 ? "var(--chip)" : PIE[s.i % PIE.length]
         const d =
           frac >= 0.9999
             ? `M ${C} ${C - R} A ${R} ${R} 0 1 1 ${C - 0.01} ${C - R}`
@@ -57,7 +57,7 @@ function PieLegend({
       {slices.map((s) => (
         <React.Fragment key={s.label + s.i}>
           <span>
-            <span className="swatch" style={{ background: COLORS[s.i % COLORS.length] }} />
+            <span className="swatch" style={{ background: PIE[s.i % PIE.length] }} />
             {s.label}
           </span>
           <span className="amt">{fmt(s.value, currency)}</span>
@@ -66,7 +66,7 @@ function PieLegend({
       {unassigned > 0 && (
         <>
           <span>
-            <span className="swatch" style={{ background: "#d8d8dc" }} />
+            <span className="swatch" style={{ background: "var(--chip)" }} />
             Unassigned
           </span>
           <span className="amt warn">{fmt(unassigned, currency)}</span>
@@ -338,7 +338,7 @@ export default function ExpenseView({
                         width: 10,
                         height: 10,
                         borderRadius: 5,
-                        background: COLORS[i % COLORS.length],
+                        background: PIE[i % PIE.length],
                         marginRight: 6,
                       }}
                     />
