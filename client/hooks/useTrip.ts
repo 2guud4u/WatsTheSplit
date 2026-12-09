@@ -46,7 +46,7 @@ export function useTrip(token: string) {
       }
       void load()
     })().catch(() => {})
-    const onFocus = () => load()
+    const onFocus = () => void load()
     addEventListener("focus", onFocus)
     return () => {
       removeEventListener("focus", onFocus)

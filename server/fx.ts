@@ -100,7 +100,7 @@ function backfillMissingRates() {
 
 export function startFxLoop() {
   void refreshRates()
-  setInterval(refreshRates, FETCH_MS).unref()
+  setInterval(() => void refreshRates(), FETCH_MS).unref()
 }
 
 export type RateInfo = {

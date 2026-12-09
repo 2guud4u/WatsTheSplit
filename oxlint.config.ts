@@ -33,7 +33,6 @@ export default defineConfig({
     "react/set-state-in-effect": "off",
     "typescript/array-type": "off",
     "typescript/no-empty-object-type": "off",
-    "typescript/no-misused-promises": "off",
     "typescript/no-misused-spread": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unnecessary-type-assertion": "off",
@@ -56,4 +55,12 @@ export default defineConfig({
     "unicorn/prefer-string-replace-all": "off",
     "unicorn/prefer-top-level-await": "off",
   },
+  overrides: [
+    {
+      // async event handlers are the house pattern and React ignores what a
+      // handler returns; non-attribute callbacks stay checked
+      files: ["**/*.tsx"],
+      rules: { "typescript/no-misused-promises": ["error", { checksVoidReturn: { attributes: false } }] },
+    },
+  ],
 })
