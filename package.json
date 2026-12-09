@@ -10,7 +10,7 @@
     "start": "bun server/index.ts",
     "smoke": "bun test/smoke.ts",
     "prepare": "husky",
-    "lint": "biome check",
+    "lint": "oxlint . && biome check",
     "format": "biome check --write",
     "typecheck": "tsc --noEmit",
     "lint:staged": "lint-staged",
@@ -25,17 +25,21 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",
+    "@cloudflare/oxlint-config": "^0.2.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",
     "bun-types": "^1.4.3",
     "husky": "9",
     "lint-staged": "15",
+    "oxlint": "^1.94.0",
+    "tsrs": "^7.1.0-beta.tsrs2",
     "typescript": "^5.8.3",
     "vite": "^6.4.6"
   },
   "lint-staged": {
     "*.ts?(x)": [
+      "bunx oxlint",
       "bunx biome check --write --no-errors-on-unmatched"
     ],
     "*.{json,md,css,html}": [

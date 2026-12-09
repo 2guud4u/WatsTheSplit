@@ -16,12 +16,12 @@ One standard, all three.
 ## Tooling (the gate)
 
 - `bun run build` / `bun run start` / `bun dev` / `bun dev:server` / `bun dev:client`
-- `bun run lint` — Biome check (lint + format + import order; zero errors)
+- `bun run lint` — Oxlint (`@cloudflare/oxlint-config`, `oxlint.config.ts`) + Biome check (format + import order); zero errors
 - `bun run typecheck` — `tsc --noEmit`
 - `bun run smoke` — the end-to-end test
-- pre-commit (husky + lint-staged) runs Biome on staged files + `tsc --noEmit`
-- the GitHub Actions `Gate` job runs Biome + `tsc --noEmit` + build on every PR
-- config: `biome.json`, `tsconfig.json`
+- pre-commit (husky + lint-staged) runs Oxlint + Biome on staged files + `tsc --noEmit`
+- the GitHub Actions `Gate` job runs Oxlint + Biome + `tsc --noEmit` + build on every PR
+- config: `oxlint.config.ts`, `biome.json` (formatter + import order only), `tsconfig.json`
 
 ## File naming
 
