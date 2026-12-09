@@ -31,7 +31,6 @@ export default defineConfig({
     "react/no-unescaped-entities": "off",
     "react/refs": "off",
     "react/set-state-in-effect": "off",
-    "react-hooks/exhaustive-deps": "off",
     "typescript/array-type": "off",
     "typescript/no-empty-object-type": "off",
     "typescript/no-misused-promises": "off",

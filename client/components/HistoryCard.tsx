@@ -31,8 +31,10 @@ export function HistoryCard(props: Props) {
 
   useEffect(() => {
     void load()
+    // bumping the counter on teardown drops any read still in flight
+    const counter = latest
     return () => {
-      latest.current++
+      counter.current++
     }
   }, [load])
   useTripEvents(isTrip ? [token] : props.trips.map((t) => t.token), load)

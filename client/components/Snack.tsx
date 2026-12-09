@@ -38,14 +38,15 @@ export default function SnackRoot() {
   const startExit = (id: number) => startExitRef.current(id)
 
   useEffect(() => {
+    const pending = timers.current
     bus = (m) => {
       setSnacks((prev) => [...prev, m])
       const t = setTimeout(() => startExitRef.current(m.id), m.duration)
-      timers.current.set(m.id, t)
+      pending.set(m.id, t)
     }
     return () => {
       bus = null
-      timers.current.forEach(clearTimeout)
+      pending.forEach(clearTimeout)
     }
   }, [])
 
