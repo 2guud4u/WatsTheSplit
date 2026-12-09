@@ -348,7 +348,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   // viewer gets the SSE stream: events are view tier, not edit
   const vsse = await viewer.raw(`/api/trips/${token}/events`)
   check("viewer SSE streams", vsse.status === 200 && vsse.headers.get("content-type") === "text/event-stream")
-  vsse.body?.cancel()
+  await vsse.body?.cancel()
 
   // but cannot mutate
   const vm = await viewer.post(`/api/trips/${token}/expenses`, { name: "x", currency: "USD", total_minor: 1 })

@@ -34,7 +34,6 @@ export default defineConfig({
     "react-hooks/exhaustive-deps": "off",
     "typescript/array-type": "off",
     "typescript/no-empty-object-type": "off",
-    "typescript/no-floating-promises": "off",
     "typescript/no-misused-promises": "off",
     "typescript/no-misused-spread": "off",
     "typescript/no-non-null-assertion": "off",
@@ -58,12 +57,4 @@ export default defineConfig({
     "unicorn/prefer-string-replace-all": "off",
     "unicorn/prefer-top-level-await": "off",
   },
-  // the preset re-enables this for TS files via an override, so the temporary
-  // off has to be repeated after it
-  overrides: [
-    {
-      files: ["**/*.ts", "**/*.tsx"],
-      rules: { "typescript/no-floating-promises": "off" },
-    },
-  ],
 })
