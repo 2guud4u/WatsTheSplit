@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from "react"
+import type { ReactNode } from "react"
+import { useState } from "react"
 import { Modal } from "./Modal.tsx"
 
 /** The settings popup shell shared by Trip and Journey: the wide modal, its

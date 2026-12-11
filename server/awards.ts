@@ -1,5 +1,7 @@
-import { type AwardCandidate, type AwardRule, type Reading, rankAward } from "./awardSelection.ts"
-import { type Amount, mutualCounts, type PersonStats, partners, type TripStats, tally } from "./stats.ts"
+import type { AwardCandidate, AwardRule, Reading } from "./awardSelection.ts"
+import { rankAward } from "./awardSelection.ts"
+import type { Amount, PersonStats, TripStats } from "./stats.ts"
+import { mutualCounts, partners, tally } from "./stats.ts"
 
 const catChampion = [
   ["Food", "🍽️", "MVP · Most Voracious Person", "The Buffet Battalion"],

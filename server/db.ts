@@ -1,4 +1,5 @@
-import { Database, type SQLQueryBindings, type Statement } from "bun:sqlite"
+import type { SQLQueryBindings, Statement } from "bun:sqlite"
+import { Database } from "bun:sqlite"
 import { runMigrations } from "./migrate.ts"
 import { createSchema } from "./schema.ts"
 

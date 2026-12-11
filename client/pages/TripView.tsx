@@ -23,8 +23,8 @@ import { SignInButton } from "../components/SignIn.tsx"
 import { showSnack } from "../components/Snack.tsx"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
 import { useTrip } from "../hooks/useTrip.ts"
-import type { ClaimInput, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
-import { BASE, type Config, describeError, type Me } from "../services/api.ts"
+import type { ClaimInput, Config, Me, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
+import { BASE, describeError } from "../services/api.ts"
 import { CATEGORIES, decimals, flag, fmt, fmtUnits, toMinor } from "../utils/format.ts"
 
 // One owe-card with its own details modal. Defined at module level (NOT inside

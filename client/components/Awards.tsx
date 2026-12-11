@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useRef, useState } from "react"
+import type { ReactNode } from "react"
+import { useId, useRef, useState } from "react"
 import type { Award, FunBoard, TripReview, WrappedPersonal } from "../services/api.ts"
 import { CATEGORIES, fmtUnits } from "../utils/format.ts"
 

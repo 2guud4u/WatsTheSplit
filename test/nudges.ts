@@ -4,7 +4,8 @@
 // In-process app, :memory: db, captured mailer — same harness as test/app.ts.
 
 import { createApp } from "../server/app.ts"
-import { captureMailer, type SentMail } from "../server/auth.ts"
+import type { SentMail } from "../server/auth.ts"
+import { captureMailer } from "../server/auth.ts"
 import { openDb } from "../server/db.ts"
 import { runNudgeTick } from "../server/nudge.ts"
 

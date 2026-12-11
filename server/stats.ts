@@ -1,5 +1,6 @@
 import { decimals } from "./currencies.ts"
-import { effectiveRate, effectiveShares, type TripRows } from "./ledger.ts"
+import type { TripRows } from "./ledger.ts"
+import { effectiveRate, effectiveShares } from "./ledger.ts"
 
 export type Amount = { units: number; count: number }
 

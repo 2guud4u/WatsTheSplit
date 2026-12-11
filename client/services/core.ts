@@ -1,6 +1,7 @@
 import type { ErrorCode } from "../../shared/wire.ts"
 import type { Args, CallKey, Handled, Handlers, HrefKey, Params, Res } from "./routes.ts"
-import { ApiError, BASE, browserTransport, type Transport } from "./transport.ts"
+import type { Transport } from "./transport.ts"
+import { ApiError, BASE, browserTransport } from "./transport.ts"
 
 export function createApi(t: Transport) {
   // Session bootstrap: the first request goes out alone so the session cookie

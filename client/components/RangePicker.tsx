@@ -1,5 +1,6 @@
 import React from "react"
-import { type DateRange, DayPicker } from "react-day-picker"
+import type { DateRange } from "react-day-picker"
+import { DayPicker } from "react-day-picker"
 
 // Drag-to-select range picker over react-day-picker. A plain click starts or
 // finishes a range; a drag across days commits immediately on pointerup. In
