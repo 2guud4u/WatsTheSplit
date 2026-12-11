@@ -1,5 +1,6 @@
 import type { ErrorCode } from "../shared/wire.ts"
 import { db, stmt } from "./db.ts"
+import { err } from "./http.ts"
 import { journeyTrips } from "./ledger.ts"
 import type { Journey, Member, Session, Trip } from "./types.ts"
 
@@ -242,13 +243,6 @@ const notFoundFor: Record<EntityKind, [number, ErrorCode]> = {
   member: [404, "member_not_found"],
   settlement: [404, "settlement_not_found"],
 }
-
-const json = (data: unknown, init: ResponseInit = {}) =>
-  new Response(JSON.stringify(data), {
-    ...init,
-    headers: { "content-type": "application/json", ...(init.headers ?? {}) },
-  })
-const err = (status: number, error: ErrorCode, extra: object = {}) => json({ error, ...extra }, { status })
 
 export function resolveTrip(s: Session, ref: EntityRef, tier: "view" | "edit"): TripAccess | Response {
   const kind = Object.keys(ref)[0] as EntityKind

@@ -1,9 +1,9 @@
-import type { ErrorCode } from "../shared/wire.ts"
 import { ensureSession, setCookieSecure } from "./access.ts"
 import type { Mailer } from "./auth.ts"
 import { createAuth } from "./auth.ts"
 import { readBodyWithLimit } from "./body.ts"
 import { db, stmt } from "./db.ts"
+import { err, json } from "./http.ts"
 import { routes as authRoutes } from "./routes/auth.ts"
 import { routes as expenseRoutes } from "./routes/expenses.ts"
 import { routes as itemRoutes } from "./routes/items.ts"
@@ -67,12 +67,6 @@ export function createApp(deps: AppDeps) {
   setCookieSecure(BASE_URL.startsWith("https://"))
   const DIST = deps.dist
 
-  const json = (data: unknown, init: ResponseInit = {}) =>
-    new Response(JSON.stringify(data), {
-      ...init,
-      headers: { "content-type": "application/json", ...(init.headers ?? {}) },
-    })
-  const err = (status: number, error: ErrorCode, extra: object = {}) => json({ error, ...extra }, { status })
   const now = deps.now ?? (() => new Date().toISOString())
 
   // Lazy prepared statements — getDb() isn't open until openDb() runs at boot.
