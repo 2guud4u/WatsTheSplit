@@ -324,14 +324,11 @@ function CategoryPie({ categories, currency }: { categories: { cat: string; unit
   const total = categories.reduce((sum, row) => sum + row.units, 0)
   const radius = 62
   const circumference = 2 * Math.PI * radius
-  let consumed = 0
-  const slices = categories.map((row) => {
-    const share = total > 0 ? row.units / total : 0
-    const dash = share * circumference
-    const a0 = consumed / circumference
-    consumed += dash
-    const a1 = consumed / circumference
-    return { ...row, share, dash, offset: a0 * circumference, hit: wedgePath(a0, a1) }
+  const shares = categories.map((row) => (total > 0 ? row.units / total : 0))
+  const slices = categories.map((row, i) => {
+    const share = shares[i] ?? 0
+    const a0 = shares.slice(0, i).reduce((sum, v) => sum + v, 0)
+    return { ...row, share, dash: share * circumference, offset: a0 * circumference, hit: wedgePath(a0, a0 + share) }
   })
   const active = selected === null ? null : (slices[selected] ?? null)
   const toggle = (i: number) => setSelected(selected === i ? null : i)
