@@ -69,7 +69,7 @@ class Dev {
     })
     const sc = res.headers.get("set-cookie")
     if (sc) {
-      this.cookie = sc.split(";")[0]
+      this.cookie = sc.split(";")[0] ?? ""
     }
     return { status: res.status, data: await res.json().catch(() => ({})) }
   }

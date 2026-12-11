@@ -26,3 +26,5 @@ process.on("SIGTERM", () => {
 const codes = await Promise.race(procs.map((p) => p.exited))
 stop()
 process.exit(codes)
+
+export {}

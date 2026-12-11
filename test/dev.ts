@@ -34,7 +34,7 @@ export class Dev {
     )
     const sc = res.headers.get("set-cookie")
     if (sc) {
-      this.cookie = sc.split(";")[0]
+      this.cookie = sc.split(";")[0] ?? ""
     }
     return readReply(res)
   }
@@ -53,7 +53,7 @@ export class Dev {
   del(p: string, b?: unknown) {
     return this.req("DELETE", p, b ?? {})
   }
-  async postRaw(p: string, buf: Uint8Array, contentType: string) {
+  async postRaw(p: string, buf: Uint8Array<ArrayBuffer>, contentType: string) {
     const res = await this.app(
       new Request(`http://test${p}`, {
         method: "POST",

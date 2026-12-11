@@ -318,7 +318,7 @@ async function threeWay(app: (req: Request) => Promise<Response>, sent: SentMail
   const put = await alice.put("/api/me", { opt_out_nudge: true })
   check(
     "opt-out saved",
-    put.status === 200 && put.data.user && (put.data.user as Record<string, unknown>).opt_out_nudge === true,
+    put.status === 200 && (put.data.user as Record<string, unknown> | undefined)?.opt_out_nudge === true,
     put.data
   )
   sent.length = 0
