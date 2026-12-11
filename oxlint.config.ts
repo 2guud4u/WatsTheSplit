@@ -19,7 +19,6 @@ export default defineConfig({
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
     "react/immutability": "off",
-    "react/refs": "off",
     "react/set-state-in-effect": "off",
     // the preset wants Array<T>; this codebase writes T[] everywhere (208 sites) and
     // nothing but style depends on it, so converting is pure churn

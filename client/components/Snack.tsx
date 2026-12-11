@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react"
+import React, { useCallback, useEffect, useRef, useState } from "react"
 
 // A transient confirmation bar. Fire it from anywhere with showSnack();
 // SnackRoot (mounted once in App) is the only thing that renders it, so it
@@ -21,8 +21,7 @@ export default function SnackRoot() {
   const [leaving, setLeaving] = useState<Set<number>>(new Set())
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
 
-  const startExitRef = useRef<(id: number) => void>(() => {})
-  startExitRef.current = (id: number) => {
+  const startExit = useCallback((id: number) => {
     clearTimeout(timers.current.get(id))
     timers.current.delete(id)
     setLeaving((prev) => new Set(prev).add(id))
@@ -34,21 +33,20 @@ export default function SnackRoot() {
         return n
       })
     }, EXIT)
-  }
-  const startExit = (id: number) => startExitRef.current(id)
+  }, [])
 
   useEffect(() => {
     const pending = timers.current
     bus = (m) => {
       setSnacks((prev) => [...prev, m])
-      const t = setTimeout(() => startExitRef.current(m.id), m.duration)
+      const t = setTimeout(() => startExit(m.id), m.duration)
       pending.set(m.id, t)
     }
     return () => {
       bus = null
       pending.forEach(clearTimeout)
     }
-  }, [])
+  }, [startExit])
 
   return (
     <div className="snack-layer">
