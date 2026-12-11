@@ -3,10 +3,12 @@
 // (rate limit, wrong code, claim→Linked promotion) and the legacy-path redirect.
 
 import { historyEntrySentence } from "../client/utils/format.ts"
+import type { AppDeps } from "../server/app.ts"
 import { createApp } from "../server/app.ts"
 import { captureMailer } from "../server/auth.ts"
 import { openDb } from "../server/db.ts"
 import type { HistoryEntry, JourneyHistoryEntry } from "../shared/wire.ts"
+import { Dev } from "./dev.ts"
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
@@ -23,55 +25,12 @@ const DIST = new URL("../dist", import.meta.url).pathname
 function newApp(now?: () => string) {
   openDb(":memory:")
   const { mailer, sent } = captureMailer()
-  const app = createApp({ mailer, baseUrl: "http://test", dist: DIST, ...(now ? { now } : {}) })
+  const deps: AppDeps = { mailer, baseUrl: "http://test", dist: DIST }
+  if (now) {
+    deps.now = now
+  }
+  const app = createApp(deps)
   return { app, sent }
-}
-
-class Dev {
-  cookie = ""
-  constructor(private app: (req: Request) => Promise<Response>) {}
-  async req(method: string, path: string, body?: unknown) {
-    const res = await this.app(
-      new Request(`http://test${path}`, {
-        method,
-        headers: {
-          "x-wts": "1",
-          ...(this.cookie ? { cookie: this.cookie } : {}),
-          ...(body !== undefined ? { "content-type": "application/json" } : {}),
-        },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      })
-    )
-    const sc = res.headers.get("set-cookie")
-    if (sc) {
-      this.cookie = sc.split(";")[0]
-    }
-    const data: unknown = await res.json().catch(() => ({}))
-    return { status: res.status, data: data && typeof data === "object" ? (data as Record<string, unknown>) : {} }
-  }
-  get(p: string) {
-    return this.req("GET", p)
-  }
-  post(p: string, b?: unknown) {
-    return this.req("POST", p, b ?? {})
-  }
-  patch(p: string, b: unknown) {
-    return this.req("PATCH", p, b)
-  }
-  async postRaw(p: string, buf: Uint8Array, contentType: string) {
-    const res = await this.app(
-      new Request(`http://test${p}`, {
-        method: "POST",
-        headers: { "x-wts": "1", "content-type": contentType, ...(this.cookie ? { cookie: this.cookie } : {}) },
-        body: buf,
-      })
-    )
-    const data: unknown = await res.json().catch(() => ({}))
-    return { status: res.status, data: data && typeof data === "object" ? (data as Record<string, unknown>) : {} }
-  }
-  async raw(p: string) {
-    return this.app(new Request(`http://test${p}`, { headers: this.cookie ? { cookie: this.cookie } : {} }))
-  }
 }
 
 const codeOf = (text: string) => /code is ([A-Z0-9]{4})/.exec(text)?.[1] ?? ""

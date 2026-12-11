@@ -55,13 +55,16 @@ const check = (name: string, cond: boolean, extra?: unknown) => {
 class Dev {
   cookie = ""
   async req(method: string, path: string, body?: unknown) {
+    const headers: Record<string, string> = { "x-wts": "1" }
+    if (this.cookie) {
+      headers.cookie = this.cookie
+    }
+    if (body !== undefined) {
+      headers["content-type"] = "application/json"
+    }
     const res = await fetch(BASE + path, {
       method,
-      headers: {
-        "x-wts": "1",
-        ...(this.cookie ? { cookie: this.cookie } : {}),
-        ...(body !== undefined ? { "content-type": "application/json" } : {}),
-      },
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
     const sc = res.headers.get("set-cookie")

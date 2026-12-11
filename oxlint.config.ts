@@ -13,7 +13,6 @@ export default defineConfig({
     // the suggested .values().filter().map() needs the ES2025 iterator-helpers lib, and the
     // client ships to browsers without guaranteed support; the arrays here are tiny
     "quality/no-array-filter-map": "off",
-    "quality/no-conditional-empty-object-spread": "off",
     "quality/no-known-value-widening": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",

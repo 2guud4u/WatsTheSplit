@@ -95,13 +95,15 @@ export type Transport = {
 export const browserTransport = (base: string): Transport => ({
   send: async ({ method, path, json, file }) => {
     try {
+      const headers: Record<string, string> = { "x-wts": "1" }
+      if (file !== undefined) {
+        headers["content-type"] = file.type
+      } else if (json !== undefined) {
+        headers["content-type"] = "application/json"
+      }
       const res = await fetch(base + path, {
         method,
-        headers: {
-          "x-wts": "1",
-          ...(json !== undefined ? { "content-type": "application/json" } : {}),
-          ...(file !== undefined ? { "content-type": file.type } : {}),
-        },
+        headers,
         body: file ?? (json !== undefined ? JSON.stringify(json) : undefined),
         credentials: "same-origin",
       })

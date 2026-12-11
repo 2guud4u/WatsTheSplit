@@ -40,12 +40,14 @@ function board(
   const viewer = viewerKey === null ? undefined : st.people.get(viewerKey)
   const recap = selectRecapAwards(candidates, page, viewerKey)
   const personal = viewer && personalReview(viewer, format, recap.personal.map(toAward))
-  return {
-    awards: page.map(toAward),
-    review: review(st, format),
-    ...(personal ? { personal } : {}),
-    ...(recap.group ? { recap_award: toAward(recap.group) } : {}),
+  const board: FunBoard = { awards: page.map(toAward), review: review(st, format) }
+  if (personal) {
+    board.personal = personal
   }
+  if (recap.group) {
+    board.recap_award = toAward(recap.group)
+  }
+  return board
 }
 
 /** Build the Trip recap using the same Balances as the Trip view. */

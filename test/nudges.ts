@@ -8,6 +8,7 @@ import type { SentMail } from "../server/auth.ts"
 import { captureMailer } from "../server/auth.ts"
 import { openDb } from "../server/db.ts"
 import { runNudgeTick } from "../server/nudge.ts"
+import { Dev } from "./dev.ts"
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
@@ -26,45 +27,6 @@ function newApp() {
   const { mailer, sent } = captureMailer()
   const app = createApp({ mailer, baseUrl: "http://test", dist: DIST })
   return { app, mailer, sent }
-}
-
-class Dev {
-  cookie = ""
-  constructor(private app: (req: Request) => Promise<Response>) {}
-  async req(method: string, path: string, body?: unknown) {
-    const res = await this.app(
-      new Request(`http://test${path}`, {
-        method,
-        headers: {
-          "x-wts": "1",
-          ...(this.cookie ? { cookie: this.cookie } : {}),
-          ...(body !== undefined ? { "content-type": "application/json" } : {}),
-        },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      })
-    )
-    const sc = res.headers.get("set-cookie")
-    if (sc) {
-      this.cookie = sc.split(";")[0]
-    }
-    const data: unknown = await res.json().catch(() => ({}))
-    return { status: res.status, data: data && typeof data === "object" ? (data as Record<string, unknown>) : {} }
-  }
-  get(p: string) {
-    return this.req("GET", p)
-  }
-  post(p: string, b?: unknown) {
-    return this.req("POST", p, b ?? {})
-  }
-  patch(p: string, b: unknown) {
-    return this.req("PATCH", p, b)
-  }
-  put(p: string, b: unknown) {
-    return this.req("PUT", p, b)
-  }
-  del(p: string, b?: unknown) {
-    return this.req("DELETE", p, b ?? {})
-  }
 }
 
 const str = (v: unknown) => (typeof v === "string" ? v : "")
