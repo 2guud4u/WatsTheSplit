@@ -288,7 +288,7 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
     const byDebtor = new Map<string, Map<string, DebtItem>>()
     for (const s of scopeList) {
       for (const [email, items] of s.owed) {
-        const creds = byDebtor.get(email) ?? new Map()
+        const creds = byDebtor.get(email) ?? new Map<string, DebtItem>()
         for (const i of items) {
           const c = creds.get(i.credKey)
           if (c) {

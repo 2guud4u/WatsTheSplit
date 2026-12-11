@@ -9,8 +9,8 @@ function decodeValue(raw: string | null): HistoryValue | null {
     return null
   }
   try {
-    const value = JSON.parse(raw)
-    if (value && typeof value === "object" && typeof value.kind === "string") {
+    const value: unknown = JSON.parse(raw)
+    if (value && typeof value === "object" && "kind" in value && typeof value.kind === "string") {
       return value as HistoryValue
     }
   } catch {

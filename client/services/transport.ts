@@ -107,7 +107,7 @@ export const browserTransport = (base: string): Transport => ({
         body: file ?? (json !== undefined ? JSON.stringify(json) : undefined),
         credentials: "same-origin",
       })
-      const data = await res.json().catch(() => ({}))
+      const data: unknown = await res.json().catch(() => ({}))
       return { status: res.status, data }
     } catch {
       return { status: 0, data: {} }

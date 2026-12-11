@@ -161,7 +161,7 @@ export function createApp(deps: AppDeps) {
         return err(413, "too_large")
       }
       try {
-        body = JSON.parse(new TextDecoder().decode(buf))
+        body = JSON.parse(new TextDecoder().decode(buf)) as Body
       } catch {
         return err(400, "bad_json")
       }
