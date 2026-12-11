@@ -270,7 +270,7 @@ export default function JourneyView({
           }
           return (
             <div className="card">
-              {mine.size === 0 && <p className="muted">You haven't joined a trip yet — showing everything.</p>}
+              {mine.size === 0 && <p className="muted">You haven&apos;t joined a trip yet — showing everything.</p>}
               {rows.length === 0 && mine.size > 0 && (
                 <p className="muted">{tab === "owed" ? "Nobody owes you." : "You owe nobody."}</p>
               )}

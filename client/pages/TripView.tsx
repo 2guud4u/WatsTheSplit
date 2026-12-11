@@ -491,7 +491,9 @@ export default function TripView({
                   {data.unfinished_count > 1 ? "them" : "it"} before settling.
                 </p>
               )}
-              {!me && <p className="muted">You haven't picked your name yet — showing everyone's balances.</p>}
+              {!me && (
+                <p className="muted">You haven&apos;t picked your name yet — showing everyone&apos;s balances.</p>
+              )}
               {tab === "owed" &&
                 me &&
                 (oweYou.length === 0 ? (

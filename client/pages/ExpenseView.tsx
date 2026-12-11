@@ -209,7 +209,9 @@ export default function ExpenseView({
         back={back}
       />
       <div className="inline-row" style={{ margin: "4px 0 12px" }}>
-        {e.paid_out ? <span className="badge badge-done">✓ paid out — shares don't count toward balances</span> : null}
+        {e.paid_out ? (
+          <span className="badge badge-done">✓ paid out — shares don&apos;t count toward balances</span>
+        ) : null}
         {data.me && data.me === e.payer_member_id && (
           <button type="button" className="link" onClick={() => patch({ paid_out: !e.paid_out })}>
             {e.paid_out ? "Unmark" : "Mark all paid"}
@@ -281,7 +283,7 @@ export default function ExpenseView({
 
         <details className="card">
           <summary>
-            Who's in · {partIds.size} of {data.members.length}
+            Who&apos;s in · {partIds.size} of {data.members.length}
           </summary>
           <div className="card-body">
             <div className="inline-row">

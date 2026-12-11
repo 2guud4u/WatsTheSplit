@@ -68,7 +68,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
         {err && <div className="error">{err}</div>}
         {!compact && (
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            We'll email you a 4-letter code — no password.
+            We&apos;ll email you a 4-letter code — no password.
           </p>
         )}
       </div>

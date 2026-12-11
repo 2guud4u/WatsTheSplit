@@ -122,7 +122,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
       {showJourney && (
         <Modal title="Create a journey" onClose={() => setShowJourney(false)}>
           <p className="muted">
-            A journey shares one "who owes who" balance across trips that settle in the same currency.
+            A journey shares one &quot;who owes who&quot; balance across trips that settle in the same currency.
           </p>
           <div className="field">
             <label className="field-label">Name</label>

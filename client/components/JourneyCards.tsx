@@ -429,7 +429,7 @@ export function MarkPaidModal({
       {blocked.length > 0 && (
         <p className="warn">
           Pick your name in {blocked.map((p) => p.trip_name).join(", ")} first — you can only record payments in trips
-          you've joined.
+          you&apos;ve joined.
         </p>
       )}
       {error && <div className="error">{error}</div>}
@@ -503,7 +503,7 @@ export function JourneySettings({
         <div className="field">
           <label className="field-label">Trip dates</label>
           <TripDatesSettings trips={data.trips} setTripDates={setTripDates} />
-          <p className="muted">Each trip's own range; pick a trip, then drag or click across the calendar.</p>
+          <p className="muted">Each trip&apos;s own range; pick a trip, then drag or click across the calendar.</p>
         </div>
       </SettingsSection>
 

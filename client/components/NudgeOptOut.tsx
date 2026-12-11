@@ -35,7 +35,7 @@ export function NudgeOptOut({ account, reloadMe }: { account: Me; reloadMe: () =
         <span>after a trip or journey ends</span>
       </label>
       {errText && <p className="error field-error">{errText}</p>}
-      <p className="muted">Sent only to your signed-in email; you'll also hear when someone still owes you.</p>
+      <p className="muted">Sent only to your signed-in email; you&apos;ll also hear when someone still owes you.</p>
     </div>
   )
 }
