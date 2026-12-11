@@ -8,7 +8,9 @@ const stop = () => {
   for (const p of procs) {
     try {
       p.kill()
-    } catch {}
+    } catch {
+      // already exited
+    }
   }
 }
 process.on("SIGINT", () => {

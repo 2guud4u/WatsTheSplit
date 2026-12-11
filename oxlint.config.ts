@@ -10,7 +10,6 @@ export default defineConfig({
   rules: {
     "@nkzw/no-instanceof": "off",
     "no-console": "off",
-    "no-empty": "off",
     "no-promise-executor-return": "off",
     "no-unused-vars": "off",
     "import/no-namespace": "off",
