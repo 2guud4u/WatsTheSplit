@@ -48,7 +48,6 @@ export default defineConfig({
     "unicorn/consistent-function-scoping": "off",
     "unicorn/no-useless-spread": "off",
     "unicorn/prefer-array-some": "off",
-    "unicorn/prefer-number-properties": "off",
     "unicorn/prefer-set-has": "off",
     "unicorn/prefer-top-level-await": "off",
   },
