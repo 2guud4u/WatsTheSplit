@@ -1,5 +1,6 @@
 import React, { useState } from "react"
 import { api } from "../services/api.ts"
+import { Modal } from "./Modal.tsx"
 
 // Email-code sign-in: type email → we send a 4-char code → type it → signed in.
 export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compact?: boolean }) {
@@ -119,17 +120,14 @@ export function SignInButton({ onSignedIn, label = "Sign in" }: { onSignedIn: ()
         {label}
       </button>
       {open && (
-        <div className="modal-bg" onClick={() => setOpen(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Sign in</h3>
-            <SignIn
-              onSignedIn={() => {
-                setOpen(false)
-                onSignedIn()
-              }}
-            />
-          </div>
-        </div>
+        <Modal title="Sign in" onClose={() => setOpen(false)}>
+          <SignIn
+            onSignedIn={() => {
+              setOpen(false)
+              onSignedIn()
+            }}
+          />
+        </Modal>
       )}
     </>
   )

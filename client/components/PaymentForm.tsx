@@ -1,5 +1,6 @@
 import type React from "react"
 import { useRef, useState } from "react"
+import { Modal } from "./Modal.tsx"
 import { showSnack } from "./Snack.tsx"
 
 // The "How to pay you?" form: three optional slots (phone, Venmo, Cash App).
@@ -123,24 +124,21 @@ export function PaymentPromptModal({
   onSave: (p: PaymentValues) => Promise<void>
 }) {
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>How to pay you?</h3>
-        <p className="muted">
-          Others in the trip use this to send you their balance. Leave blank to skip — you can add it later in Settings.
-        </p>
-        <PaymentForm
-          initial={initial}
-          onSaved={onSaved}
-          onSave={onSave}
-          extraAction={
-            <button className="link" onClick={onClose}>
-              Skip
-            </button>
-          }
-        />
-      </div>
-    </div>
+    <Modal title="How to pay you?" onClose={onClose}>
+      <p className="muted">
+        Others in the trip use this to send you their balance. Leave blank to skip — you can add it later in Settings.
+      </p>
+      <PaymentForm
+        initial={initial}
+        onSaved={onSaved}
+        onSave={onSave}
+        extraAction={
+          <button className="link" onClick={onClose}>
+            Skip
+          </button>
+        }
+      />
+    </Modal>
   )
 }
 

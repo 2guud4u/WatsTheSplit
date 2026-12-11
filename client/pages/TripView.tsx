@@ -5,6 +5,7 @@ import { ClaimCard } from "../components/ClaimCard.tsx"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
 import { ExpenseListRow } from "../components/ExpenseListRow.tsx"
 import { HistoryCard } from "../components/HistoryCard.tsx"
+import { Modal } from "../components/Modal.tsx"
 import { memberName, OweCard } from "../components/OweCard.tsx"
 import { OweDetailsModal } from "../components/OweDetailsModal.tsx"
 import { PageHead, Tabs } from "../components/PageHead.tsx"
@@ -178,6 +179,7 @@ export default function TripView({
               onClick={async () => {
                 const r = await actions.unlock(password)
                 if (r === "bad") setPwErr("Wrong password")
+                else if (r === "offline") setPwErr("Couldn’t open the trip. Check your connection and try again.")
                 else if (r === "wait") setPwErr("Too many tries — wait a bit before trying again")
               }}
             >
@@ -190,7 +192,17 @@ export default function TripView({
     )
   }
 
-  if (!data) return <p className="muted">Loading…</p>
+  if (!data)
+    return vm.loadError ? (
+      <div className="card">
+        <p className="error" role="alert">
+          {vm.loadError}
+        </p>
+        <button onClick={() => void vm.load()}>Try again</button>
+      </div>
+    ) : (
+      <p className="muted">Loading…</p>
+    )
   const t = data.trip
   const currencies = config?.currencies ?? []
 
@@ -211,39 +223,41 @@ export default function TripView({
   const meMember = me ? data.members.find((m) => m.id === me.id) : null
   const draftActive = !!(expName.trim() || expTotal || settle.from || settle.to || settle.amount)
   const requestSwitch = (input: ClaimInput, label: string) =>
-    me ? setPendingSwitch({ input, label }) : void actions.claim(input)
+    me ? setPendingSwitch({ input, label }) : actions.claim(input)
   const switchModal = pendingSwitch && me && (
-    <div className="modal-bg" onClick={() => setPendingSwitch(null)}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>
+    <Modal
+      title={
+        <>
           Switch from {me.name} to {pendingSwitch.label}?
-        </h3>
-        {meMember?.used && (
-          <p className="warn">
-            Expenses and payments recorded under {me.name} stay attributed to {me.name}.
-          </p>
-        )}
-        {draftActive && <p className="warn">Anything typed but not saved will be discarded.</p>}
-        <div className="modal-btns">
-          <button onClick={() => setPendingSwitch(null)}>cancel</button>
-          <button
-            className="primary"
-            onClick={async () => {
-              const p = pendingSwitch
-              setPendingSwitch(null)
-              await actions.claim(p.input)
-              setSwitching(false)
-              setExpName("")
-              setExpTotal("")
-              setExpPayer("")
-              setSettle({ from: "", to: "", amount: "" })
-            }}
-          >
-            Switch
-          </button>
-        </div>
+        </>
+      }
+      onClose={() => setPendingSwitch(null)}
+    >
+      {meMember?.used && (
+        <p className="warn">
+          Expenses and payments recorded under {me.name} stay attributed to {me.name}.
+        </p>
+      )}
+      {draftActive && <p className="warn">Anything typed but not saved will be discarded.</p>}
+      <div className="modal-btns">
+        <button onClick={() => setPendingSwitch(null)}>cancel</button>
+        <button
+          className="primary"
+          onClick={async () => {
+            const p = pendingSwitch
+            setPendingSwitch(null)
+            await actions.claim(p.input)
+            setSwitching(false)
+            setExpName("")
+            setExpTotal("")
+            setExpPayer("")
+            setSettle({ from: "", to: "", amount: "" })
+          }}
+        >
+          Switch
+        </button>
       </div>
-    </div>
+    </Modal>
   )
 
   const claimProps = {
@@ -352,12 +366,9 @@ export default function TripView({
       </div>
 
       {showInvite && (
-        <div className="modal-bg" onClick={() => setShowInvite(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Invite</h3>
-            <ShareLink url={inviteUrl} note="Anyone with this link can join — keep it private." />
-          </div>
-        </div>
+        <Modal title="Invite" onClose={() => setShowInvite(false)}>
+          <ShareLink url={inviteUrl} note="Anyone with this link can join — keep it private." />
+        </Modal>
       )}
 
       {showSettings && (
@@ -387,48 +398,45 @@ export default function TripView({
         />
       )}
       {categoryPrompt && (
-        <div
-          className="modal-bg"
-          onClick={() => {
+        <Modal
+          title="What category is this?"
+          onClose={() => {
             setCategoryPrompt(null)
             location.hash = `#/t/${token}/e/${categoryPrompt}`
           }}
         >
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>What category is this?</h3>
-            <p className="muted">
-              Wrapped is on for this trip — categories power its silly awards. You can skip and change it later on the
-              expense.
-            </p>
-            <div className="inline-row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
-              {Object.entries(CATEGORIES).map(([cat, emoji]) => (
-                <button
-                  key={cat}
-                  className="member-chip"
-                  onClick={async () => {
-                    const id = categoryPrompt
-                    setCategoryPrompt(null)
-                    await actions.patchExpense(id, { category: cat })
-                    location.hash = `#/t/${token}/e/${id}`
-                  }}
-                >
-                  {emoji} {cat}
-                </button>
-              ))}
-            </div>
-            <div className="modal-btns">
+          <p className="muted">
+            Wrapped is on for this trip — categories power its silly awards. You can skip and change it later on the
+            expense.
+          </p>
+          <div className="inline-row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+            {Object.entries(CATEGORIES).map(([cat, emoji]) => (
               <button
-                className="link"
-                onClick={() => {
+                key={cat}
+                className="member-chip"
+                onClick={async () => {
+                  const id = categoryPrompt
                   setCategoryPrompt(null)
-                  location.hash = `#/t/${token}/e/${categoryPrompt}`
+                  await actions.patchExpense(id, { category: cat })
+                  location.hash = `#/t/${token}/e/${id}`
                 }}
               >
-                skip for now
+                {emoji} {cat}
               </button>
-            </div>
+            ))}
           </div>
-        </div>
+          <div className="modal-btns">
+            <button
+              className="link"
+              onClick={() => {
+                setCategoryPrompt(null)
+                location.hash = `#/t/${token}/e/${categoryPrompt}`
+              }}
+            >
+              skip for now
+            </button>
+          </div>
+        </Modal>
       )}
       <Tabs
         value={tab}
@@ -597,48 +605,58 @@ export default function TripView({
             </p>
           )}
           <div className="card">
-            <div className="inline-row">
-              <input
-                className="full-width"
-                value={expName}
-                placeholder="Expense name"
-                onChange={(e) => setExpName(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && createExpense()}
-              />
-              <input
-                className="amount"
-                value={expTotal}
-                placeholder="Total"
-                inputMode="decimal"
-                onChange={(e) => setExpTotal(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && createExpense()}
-              />
-              <button className="primary" onClick={createExpense} disabled={readOnly || !expName.trim() || !expTotal}>
-                Add
-              </button>
-            </div>
-            <details className="expand">
-              <summary>Payer &amp; currency</summary>
-              <div className="inline-row">
-                <div className="field">
-                  <label className="field-label">Currency</label>
-                  <CurrencyPicker value={expCur ?? t.trip_currency} options={currencies} onChange={setExpCur} />
+            {readOnly ? (
+              <p className="muted">Pick your name above to add expenses.</p>
+            ) : (
+              <>
+                <div className="inline-row">
+                  <input
+                    className="full-width"
+                    value={expName}
+                    placeholder="Expense name"
+                    onChange={(e) => setExpName(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && createExpense()}
+                  />
+                  <input
+                    className="amount"
+                    value={expTotal}
+                    placeholder="Total"
+                    inputMode="decimal"
+                    onChange={(e) => setExpTotal(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && createExpense()}
+                  />
+                  <button
+                    className="primary"
+                    onClick={createExpense}
+                    disabled={readOnly || !expName.trim() || !expTotal}
+                  >
+                    Add
+                  </button>
                 </div>
-                <div className="field">
-                  <label className="field-label">Paid by</label>
-                  <select value={expPayer || me?.id} onChange={(e) => setExpPayer(e.target.value)}>
-                    <option value={me?.id}>{me?.name} (you)</option>
-                    {data.members
-                      .filter((m) => m.id !== me?.id)
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-            </details>
+                <details className="expand">
+                  <summary>Payer &amp; currency</summary>
+                  <div className="inline-row">
+                    <div className="field">
+                      <label className="field-label">Currency</label>
+                      <CurrencyPicker value={expCur ?? t.trip_currency} options={currencies} onChange={setExpCur} />
+                    </div>
+                    <div className="field">
+                      <label className="field-label">Paid by</label>
+                      <select value={expPayer || me?.id} onChange={(e) => setExpPayer(e.target.value)}>
+                        <option value={me?.id}>{me?.name} (you)</option>
+                        {data.members
+                          .filter((m) => m.id !== me?.id)
+                          .map((m) => (
+                            <option key={m.id} value={m.id}>
+                              {m.name}
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  </div>
+                </details>
+              </>
+            )}
             {data.expenses.map((e) => (
               <ExpenseListRow
                 key={e.id}

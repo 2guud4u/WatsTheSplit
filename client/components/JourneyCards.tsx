@@ -11,6 +11,7 @@ import { describeError } from "../services/api.ts"
 import { dayISO, decimals, flag, fmt, fmtDay, fmtUnits } from "../utils/format.ts"
 import { PickChip, SelfChip } from "./Chips.tsx"
 import { ExpenseListRow } from "./ExpenseListRow.tsx"
+import { Modal } from "./Modal.tsx"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { OweDetailsModal } from "./OweDetailsModal.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
@@ -365,61 +366,63 @@ export function MarkPaidModal({
   }
 
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>
+    <Modal
+      title={
+        <>
           Settle {from} ↔ {to}
-        </h3>
-        <label className="list-row">
+        </>
+      }
+      onClose={onClose}
+    >
+      <label className="list-row">
+        <span>
+          <input
+            type="checkbox"
+            checked={all}
+            onChange={(e) => setPicked(new Set(e.target.checked ? parts.map((p) => p.trip_token) : []))}
+          />{" "}
+          All trips
+        </span>
+        <b>
+          {from} owes {to} {fmtUnits(transfer.amount, currency)}
+        </b>
+      </label>
+      {parts.map((p) => (
+        <label key={p.trip_token} className="list-row" style={{ paddingLeft: 22 }}>
           <span>
             <input
               type="checkbox"
-              checked={all}
-              onChange={(e) => setPicked(new Set(e.target.checked ? parts.map((p) => p.trip_token) : []))}
+              checked={picked.has(p.trip_token)}
+              onChange={(e) => toggle(p.trip_token, e.target.checked)}
             />{" "}
-            All trips
+            {p.trip_name}
           </span>
-          <b>
-            {from} owes {to} {fmtUnits(transfer.amount, currency)}
-          </b>
+          <span className={p.against ? "muted" : ""}>
+            {p.against ? `${to} owes ${from}` : `${from} owes ${to}`} {fmtUnits(p.amount, currency)}
+          </span>
         </label>
-        {parts.map((p) => (
-          <label key={p.trip_token} className="list-row" style={{ paddingLeft: 22 }}>
-            <span>
-              <input
-                type="checkbox"
-                checked={picked.has(p.trip_token)}
-                onChange={(e) => toggle(p.trip_token, e.target.checked)}
-              />{" "}
-              {p.trip_name}
-            </span>
-            <span className={p.against ? "muted" : ""}>
-              {p.against ? `${to} owes ${from}` : `${from} owes ${to}`} {fmtUnits(p.amount, currency)}
-            </span>
-          </label>
-        ))}
-        {chosen.some((p) => p.against) && chosen.some((p) => !p.against) && (
-          <p className="muted">
-            Each ticked trip is recorded in full so it ends at zero; in real life only the net changes hands.
-          </p>
-        )}
-        {blocked.length > 0 && (
-          <p className="warn">
-            Pick your name in {blocked.map((p) => p.trip_name).join(", ")} first — you can only record payments in trips
-            you've joined.
-          </p>
-        )}
-        {error && <div className="error">{error}</div>}
-        <div className="modal-btns">
-          <button className="link" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="primary" disabled={busy || chosen.length === 0 || blocked.length > 0} onClick={submit}>
-            Record: {label}
-          </button>
-        </div>
+      ))}
+      {chosen.some((p) => p.against) && chosen.some((p) => !p.against) && (
+        <p className="muted">
+          Each ticked trip is recorded in full so it ends at zero; in real life only the net changes hands.
+        </p>
+      )}
+      {blocked.length > 0 && (
+        <p className="warn">
+          Pick your name in {blocked.map((p) => p.trip_name).join(", ")} first — you can only record payments in trips
+          you've joined.
+        </p>
+      )}
+      {error && <div className="error">{error}</div>}
+      <div className="modal-btns">
+        <button className="link" onClick={onClose}>
+          Cancel
+        </button>
+        <button className="primary" disabled={busy || chosen.length === 0 || blocked.length > 0} onClick={submit}>
+          Record: {label}
+        </button>
       </div>
-    </div>
+    </Modal>
   )
 }
 

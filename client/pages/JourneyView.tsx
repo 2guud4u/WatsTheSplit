@@ -3,6 +3,7 @@ import { Awards } from "../components/Awards.tsx"
 import { PickChip, SelfChip } from "../components/Chips.tsx"
 import { HistoryCard } from "../components/HistoryCard.tsx"
 import { DetailModal, JourneySettings, MarkPaidModal, TripsTab } from "../components/JourneyCards.tsx"
+import { Modal } from "../components/Modal.tsx"
 import { OweCard } from "../components/OweCard.tsx"
 import { PageHead, Tabs } from "../components/PageHead.tsx"
 import { ShareLink } from "../components/ShareLink.tsx"
@@ -178,15 +179,9 @@ export default function JourneyView({
       })()}
 
       {showInvite && (
-        <div className="modal-bg" onClick={() => setShowInvite(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Invite</h3>
-            <ShareLink
-              url={link}
-              note="Anyone with this link can view the trips and add themselves — keep it private."
-            />
-          </div>
-        </div>
+        <Modal title="Invite" onClose={() => setShowInvite(false)}>
+          <ShareLink url={link} note="Anyone with this link can view the trips and add themselves — keep it private." />
+        </Modal>
       )}
 
       {showSettings && (
@@ -355,46 +350,45 @@ export default function JourneyView({
       )}
       {tab === "history" && <HistoryCard journey={token} trips={data.trips} />}
       {pendingClaim && (
-        <div className="modal-bg" onClick={() => setPendingClaim(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>
+        <Modal
+          title={
+            <>
               Switch to {pendingClaim.label} in {pendingClaim.t.name}?
-            </h3>
-            {pendingClaim.curUsed && (
-              <p className="warn">Expenses and payments recorded under your current name stay attributed to it.</p>
-            )}
-            <div className="modal-btns">
-              <button onClick={() => setPendingClaim(null)}>cancel</button>
-              <button className="primary" onClick={confirmClaim}>
-                Switch
-              </button>
-            </div>
+            </>
+          }
+          onClose={() => setPendingClaim(null)}
+        >
+          {pendingClaim.curUsed && (
+            <p className="warn">Expenses and payments recorded under your current name stay attributed to it.</p>
+          )}
+          <div className="modal-btns">
+            <button onClick={() => setPendingClaim(null)}>cancel</button>
+            <button className="primary" onClick={confirmClaim}>
+              Switch
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
       {newNameFor && (
-        <div className="modal-bg" onClick={() => setNewNameFor(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Join {newNameFor.name} as</h3>
-            <div className="field">
-              <label className="field-label">Your name</label>
-              <input
-                className="full-width"
-                autoFocus
-                value={newNameDraft}
-                placeholder="e.g. Dave"
-                onChange={(e) => setNewNameDraft(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && confirmNewName()}
-              />
-            </div>
-            <div className="modal-btns">
-              <button onClick={() => setNewNameFor(null)}>cancel</button>
-              <button className="primary" disabled={!newNameDraft.trim()} onClick={confirmNewName}>
-                Join
-              </button>
-            </div>
+        <Modal title={<>Join {newNameFor.name} as</>} onClose={() => setNewNameFor(null)}>
+          <div className="field">
+            <label className="field-label">Your name</label>
+            <input
+              className="full-width"
+              autoFocus
+              value={newNameDraft}
+              placeholder="e.g. Dave"
+              onChange={(e) => setNewNameDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && confirmNewName()}
+            />
           </div>
-        </div>
+          <div className="modal-btns">
+            <button onClick={() => setNewNameFor(null)}>cancel</button>
+            <button className="primary" disabled={!newNameDraft.trim()} onClick={confirmNewName}>
+              Join
+            </button>
+          </div>
+        </Modal>
       )}
     </>
   )

@@ -159,28 +159,34 @@
   inset: 0;
   z-index: 50;
   background: color-mix(in srgb, black 35%, transparent);
+  backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
+  animation: modal-scrim-in 160ms ease-out;
 }
 .modal {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 20px 24px;
+  --modal-px: 24px;
+  --modal-py: 20px;
+  padding: var(--modal-py) var(--modal-px);
   width: 100%;
   max-width: 420px;
   max-height: 90vh;
   overflow-y: auto;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
   text-align: left;
+  animation: modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 /* settings popups: wide enough for the date picker and the payment fields */
 .modal.modal-wide {
   max-width: 560px;
 }
-.modal h3 {
+.modal h3,
+.modal .modal-title {
   margin: 0 0 8px;
 }
 .modal-btns {
@@ -191,6 +197,30 @@
 }
 .modal-btns button {
   padding: 8px 16px;
+}
+@keyframes modal-scrim-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .modal-bg,
+  .modal {
+    animation: none;
+  }
 }
 
 /* ---------- settings modal ---------- */
@@ -203,7 +233,7 @@
 }
 h3 + .settings-section {
   border-top: none;
-  margin-top: 2px;
+  margin-top: 10px;
   padding-top: 0;
 }
 /* the app's section-heading look (h2) — group label above its fields */
@@ -218,12 +248,35 @@ h3 + .settings-section {
 .settings-heading.danger {
   color: var(--error);
 }
-/* the shell's own Close: a footer bar bled to the modal edges, so it never
-   reads as one more field action (in-section .modal-btns stay plain) */
+/* the settings modal is tall: pin the title and the Close footer to the panel
+   edges (bled, so they never read as one more field action) so they stay
+   reachable while the body scrolls between them. In-section .modal-btns stay
+   plain. */
+.settings-modal > .modal-title {
+  position: sticky;
+  top: calc(-1 * var(--modal-py));
+  z-index: 1;
+  margin: calc(-1 * var(--modal-py)) calc(-1 * var(--modal-px)) 8px;
+  padding: 16px var(--modal-px) 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
 .settings-modal > .modal-btns {
+  position: sticky;
+  bottom: calc(-1 * var(--modal-py));
+  z-index: 1;
   border-top: 1px solid var(--border);
-  margin: 20px -24px -20px;
-  padding: 14px 24px 0;
+  margin: 20px calc(-1 * var(--modal-px)) calc(-1 * var(--modal-py));
+  padding: 14px var(--modal-px) 16px;
+  background: var(--surface);
+}
+/* fields inside a group breathe apart; explanatory copy hugs its label */
+.settings-section > .field + .field {
+  margin-top: 18px;
+}
+.settings-section .field > p.muted {
+  margin: 6px 0 0;
+  line-height: 1.4;
 }
 /* rows inside a settings group: the label grows, the controls stay right and
    on one line (members rows, journey trip-dates rows) */
@@ -964,7 +1017,8 @@ details summary {
 
   /* modal nearly full-width */
   .modal {
-    padding: 16px;
+    --modal-px: 16px;
+    --modal-py: 16px;
   }
 
   /* header rows and tabs fit 320–480px */
@@ -992,43 +1046,56 @@ details summary {
 }
 
 /* ---------- range date picker ---------- */
-/* compact + centered inside modals; DayPicker's root class is .rdp */
+/* themed from the palette (the library's defaults are blue) and sized for
+   thumbs: 44×38 cells fill a phone-width modal body. DayPicker's root class
+   is .rdp-root */
 .rdp-root.rdp-root {
   /* .rdp-months is `max-width: fit-content` — center the row, not the root */
   display: flex;
   justify-content: center;
   margin: 0 auto;
-  --rdp-day-height: 30px;
-  --rdp-day-width: 34px;
-  --rdp-day_button-height: 28px;
-  --rdp-day_button-width: 28px;
-  --rdp-nav-height: 30px;
-  --rdp-day_button-border-radius: 8px;
-  font-size: 12.5px;
+  --rdp-accent-color: var(--accent);
+  --rdp-accent-background-color: var(--accent-tint);
+  --rdp-range_middle-color: var(--fg);
+  --rdp-range_start-color: var(--surface);
+  --rdp-range_end-color: var(--surface);
+  --rdp-weekday-opacity: 1;
+  --rdp-day-height: 38px;
+  --rdp-day-width: 44px;
+  --rdp-day_button-height: 36px;
+  --rdp-day_button-width: 36px;
+  --rdp-day_button-border-radius: 10px;
+  --rdp-nav_button-height: 36px;
+  --rdp-nav_button-width: 36px;
+  --rdp-nav-height: 36px;
+  font-size: 14px;
 }
 .rdp-month_caption {
   padding: 0;
-  font-size: 14px;
+  font-size: 15px;
+  font-weight: 600;
 }
 .rdp-weekday {
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--muted);
 }
 .rdp-weekdays th {
-  padding: 2px 0;
+  padding: 2px 0 4px;
 }
 .rdp-chevron {
   width: 16px;
   height: 16px;
 }
-.rdp-selected .rdp-day_button {
-  background: var(--accent) !important;
-  color: #fdfbf7 !important;
+/* the library enlarges and bolds every selected day; only the range ends earn weight */
+.rdp-root .rdp-selected {
+  font-size: inherit;
+  font-weight: 600;
 }
-.rdp-range_middle {
-  background: color-mix(in srgb, var(--accent) 18%, transparent);
+.rdp-root .rdp-range_middle {
+  font-weight: 400;
 }
-.rdp-day_button:hover {
+.rdp-day:not(.rdp-selected) .rdp-day_button:hover {
   background: var(--chip);
 }
 
