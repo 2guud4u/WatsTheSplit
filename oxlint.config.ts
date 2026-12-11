@@ -18,6 +18,8 @@ export default defineConfig({
     // the Record<string, …> lookup tables (CATEGORIES, CC, CURRENCY_COUNTRIES, ZERO/THREE) are
     // indexed by runtime strings; literal key types would make every lookup a type error
     "quality/no-known-value-widening": "off",
+    // Promise<unknown>/() => unknown on callbacks and handler maps mean "result ignored", and
+    // Promise<Ok> is not assignable to Promise<void>, so narrowing them forces wrapper awaits
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
     "react/set-state-in-effect": "off",
