@@ -109,7 +109,7 @@ check("create without password rejected", r.status === 400 && r.data.error === "
 // fun leaderboard needs an end date (unlocks on the end day)
 r = await bob.post("/api/trips", { name: "Undated", trip_currency: "USD", settle_currency: "USD", password: "x" })
 const undated = r.data.token
-r = await bob.post(`/api/trips/${undated}/password`, { password: "x" })
+await bob.post(`/api/trips/${undated}/password`, { password: "x" })
 r = await bob.patch(`/api/trips/${undated}/settings`, { fun_leaderboard: true })
 check("wrapped enable needs end date", r.status === 400 && r.data.error === "end_date_required")
 r = await bob.patch(`/api/trips/${undated}/settings`, { end_date: "2026-12-01", fun_leaderboard: true })

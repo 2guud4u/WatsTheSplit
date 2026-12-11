@@ -21,7 +21,7 @@ export function routes(ctx: RouteCtx): Route[] {
         const memberId = String(body.member_id ?? "")
         const newName = String(body.name ?? "").trim()
         return mutateTrip(t.token, () => {
-          let member: Member | null = null
+          let member: Member | null
           if (memberId) {
             member = qMember.get(memberId)
             if (!member || member.trip_token !== t.token) {
