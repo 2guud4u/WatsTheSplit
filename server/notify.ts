@@ -16,7 +16,7 @@ export function removeListener(tripToken: string, c: ReadableStreamDefaultContro
   listeners.get(tripToken)?.delete(c)
 }
 
-export function trip(token: string) {
+export function notifyTrip(token: string) {
   const set = listeners.get(token)
   if (!set) {
     return
@@ -30,11 +30,11 @@ export function trip(token: string) {
   }
 }
 
-export function journey(journeyToken: string) {
+export function notifyJourney(journeyToken: string) {
   const trips = db
     .query<{ trip_token: string }, [string]>("SELECT trip_token FROM journey_trips WHERE journey_token = ?")
     .all(journeyToken)
   for (const t of trips) {
-    trip(t.trip_token)
+    notifyTrip(t.trip_token)
   }
 }

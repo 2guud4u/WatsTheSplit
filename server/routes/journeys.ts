@@ -14,7 +14,7 @@ import { db, stmt } from "../db.ts"
 import { journeyHistory } from "../history.ts"
 import { expensePayload, journeyBalance, journeyTrips, loadJourneyRows } from "../ledger.ts"
 import { abort, logJourneyChange, mutateJourney } from "../mutate.ts"
-import * as notify from "../notify.ts"
+import { notifyJourney, notifyTrip } from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import type { Journey, Trip } from "../types.ts"
 import { journeyBoard } from "../wrapped.ts"
@@ -279,7 +279,7 @@ export function routes(ctx: RouteCtx): Route[] {
           return err(404, "journey_not_found")
         }
         grantJourneyAccess(s, j)
-        notify.journey(j.token)
+        notifyJourney(j.token)
         return json({ ok: true })
       },
     ],
@@ -352,7 +352,7 @@ export function routes(ctx: RouteCtx): Route[] {
           return json({ ok: true })
         })
         if (!(r instanceof Response) || r.status < 400) {
-          notify.trip(m[2] ?? "")
+          notifyTrip(m[2] ?? "")
         }
         return r
       },
@@ -565,7 +565,7 @@ export function routes(ctx: RouteCtx): Route[] {
         // journey fan-out pings member trips already; the removed trips are gone
         // from journey_trips, so ping them explicitly too
         for (const t of trips) {
-          notify.trip(t.token)
+          notifyTrip(t.token)
         }
         return r
       },

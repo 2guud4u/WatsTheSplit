@@ -9,7 +9,7 @@ import { crossRate, latestProviderTimestamp } from "../fx.ts"
 import { tripHistory } from "../history.ts"
 import { effectiveShares, expensePayload, loadTripRows, tripBalances } from "../ledger.ts"
 import { abort, mutate, mutateTrip } from "../mutate.ts"
-import * as notify from "../notify.ts"
+import { addListener, removeListener } from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 import { funBoard } from "../wrapped.ts"
 import { tripWrappedCutoff } from "../wrappedTime.ts"
@@ -366,10 +366,10 @@ export function routes(ctx: RouteCtx): Route[] {
           start(c) {
             ctrl = c
             c.enqueue(": connected\n\n")
-            notify.addListener(token, c)
+            addListener(token, c)
           },
           cancel() {
-            notify.removeListener(token, ctrl)
+            removeListener(token, ctrl)
           },
         })
         return new Response(stream, {

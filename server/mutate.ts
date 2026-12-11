@@ -1,7 +1,7 @@
 import type { HistoryValue, JourneyHistoryKind } from "../shared/wire.ts"
 import { db } from "./db.ts"
 import { crossRate } from "./fx.ts"
-import * as notify from "./notify.ts"
+import { notifyJourney, notifyTrip } from "./notify.ts"
 
 // One seam for every trip/journey mutation: writes run inside a transaction,
 // SSE fan-out fires only after commit. Throw `Abort(err(...))` from inside an
@@ -30,7 +30,7 @@ function transact<T>(fn: () => T): T | Response {
   }
 }
 
-/** Trip-scoped mutation: transaction + notify.trip after commit. */
+/** Trip-scoped mutation: transaction + notifyTrip after commit. */
 // A Response returned *from* fn is passed through; fan-out fires only for
 // success (<400). Use abort(err(...)) after writes to force a rollback.
 function mutate_<T>(fanout: () => void, fn: () => T): T | Response {
@@ -41,14 +41,14 @@ function mutate_<T>(fanout: () => void, fn: () => T): T | Response {
   return r
 }
 
-/** Trip-scoped mutation: transaction + notify.trip after commit. */
+/** Journey-scoped mutation: transaction + notifyJourney after commit. */
 export function mutateTrip<T>(tripToken: string, fn: () => T): T | Response {
-  return mutate_(() => notify.trip(tripToken), fn)
+  return mutate_(() => notifyTrip(tripToken), fn)
 }
 
 /** Journey-scoped mutation: transaction + fan-out to every member trip. */
 export function mutateJourney<T>(journeyToken: string, fn: () => T): T | Response {
-  return mutate_(() => notify.journey(journeyToken), fn)
+  return mutate_(() => notifyJourney(journeyToken), fn)
 }
 
 /** Untyped mutation (auth, session linking): transaction, no fan-out. */

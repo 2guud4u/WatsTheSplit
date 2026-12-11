@@ -4,7 +4,7 @@ import { rotateSession, sessionCookie } from "../access.ts"
 import { CURRENCIES } from "../currencies.ts"
 import { db, stmt } from "../db.ts"
 import { mutate } from "../mutate.ts"
-import * as notify from "../notify.ts"
+import { notifyTrip } from "../notify.ts"
 import type { Route, RouteCtx } from "../routes.ts"
 
 export function routes(ctx: RouteCtx): Route[] {
@@ -193,7 +193,7 @@ export function routes(ctx: RouteCtx): Route[] {
           return result
         }
         for (const { trip_token } of result.trips) {
-          notify.trip(trip_token)
+          notifyTrip(trip_token)
         }
         // the rotated token rides out on this response's cookie
         return new Response(JSON.stringify({ ok: true }), {
