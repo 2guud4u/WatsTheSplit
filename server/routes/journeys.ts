@@ -190,7 +190,7 @@ export function routes(ctx: RouteCtx): Route[] {
             fun_leaderboard: !!j.fun_leaderboard,
             nudge: j.nudge ?? 3,
             // a creatorless journey (predates owners): any member can ship it once and becomes the owner
-            is_creator: j.created_by_token == null || j.created_by_token === s.token,
+            is_creator: j.created_by_token === null || j.created_by_token === s.token,
           },
           signed_in: !!s.user_sub,
           wrapped_at: wrappedAt === null ? null : new Date(wrappedAt).toISOString(),

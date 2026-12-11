@@ -27,7 +27,7 @@ export function Modal({
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
-  const labelledByAttr = labelledBy ?? (title != null ? titleId : undefined)
+  const labelledByAttr = labelledBy ?? (title !== null && title !== undefined ? titleId : undefined)
 
   // Escape closes; Tab is trapped inside the panel. Capture phase so nested
   // handlers (a form's Enter, a chip's keydown) can't swallow the keys first.
@@ -89,7 +89,7 @@ export function Modal({
         aria-labelledby={labelledByAttr}
         onClick={(e) => e.stopPropagation()}
       >
-        {title != null && (
+        {title !== null && title !== undefined && (
           <h3 id={titleId} className="modal-title">
             {title}
           </h3>

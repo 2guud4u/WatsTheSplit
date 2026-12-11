@@ -9,7 +9,6 @@ export default defineConfig({
   // re-enabled (with fixes) or justified in its own commit.
   rules: {
     "@nkzw/no-instanceof": "off",
-    eqeqeq: "off",
     "no-console": "off",
     "no-empty": "off",
     "no-promise-executor-return": "off",
