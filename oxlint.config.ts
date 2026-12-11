@@ -24,6 +24,9 @@ export default defineConfig({
     // Record<string, unknown> is the wire boundary: request Body, ApiError.data and parsed JSON
     // replies, narrowed at each use
     "quality/no-unsafe-dictionary-type": "off",
+    // fetch-on-mount (void load()) is the data pattern in every hook; flagging it means adopting a
+    // query library, not fixing a bug. The two derived-state cases (MoneyField, the payment
+    // prompt) would be worth fixing separately
     "react/set-state-in-effect": "off",
     // the preset wants Array<T>; this codebase writes T[] everywhere (208 sites) and
     // nothing but style depends on it, so converting is pure churn
