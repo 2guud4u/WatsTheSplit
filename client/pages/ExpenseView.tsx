@@ -48,12 +48,10 @@ function PieLegend({
   slices,
   unassigned,
   currency,
-  members,
 }: {
   slices: { label: string; value: number; i: number }[]
   unassigned: number
   currency: string
-  members: { id: string; name: string }[]
 }) {
   return (
     <div className="pie-legend">
@@ -186,6 +184,7 @@ export default function ExpenseView({
   const dec = decimals(e.currency)
   const partIds = new Set((e.participants ?? []).map((p) => p.member_id))
   const readOnly = data.access === "view"
+  const canMarkAllPaid = data.me && data.me === e.payer_member_id
   // inline field edits have no local error slot; a failed save surfaces as an error snack
   const patch = (b: ExpensePatch) =>
     actions.patch(b).catch((error: unknown) => showSnack(describeError(error), { kind: "error" }))
@@ -208,16 +207,21 @@ export default function ExpenseView({
         }
         back={back}
       />
-      <div className="inline-row" style={{ margin: "4px 0 12px" }}>
-        {e.paid_out ? (
-          <span className="badge badge-done">✓ paid out — shares don&apos;t count toward balances</span>
-        ) : null}
-        {data.me && data.me === e.payer_member_id && (
-          <button type="button" className="link" onClick={() => patch({ paid_out: !e.paid_out })}>
-            {e.paid_out ? "Unmark" : "Mark all paid"}
-          </button>
-        )}
-      </div>
+      {(e.paid_out || canMarkAllPaid) && (
+        <div className="inline-row" style={{ margin: "4px 0 12px" }}>
+          {e.paid_out && <span className="muted">Paid out · Excluded from balances</span>}
+          {canMarkAllPaid && (
+            <button
+              type="button"
+              className="link"
+              aria-label={e.paid_out ? "Undo paid-out status" : undefined}
+              onClick={() => patch({ paid_out: !e.paid_out })}
+            >
+              {e.paid_out ? "Undo" : "Mark all paid"}
+            </button>
+          )}
+        </div>
+      )}
 
       <fieldset className="plain-fieldset" disabled={readOnly}>
         <details className="card">
@@ -269,21 +273,18 @@ export default function ExpenseView({
                 </select>
               </div>
             </div>
-            <p className="muted">
-              Rate locked at creation:{" "}
-              {e.currency === t.settle_currency
-                ? `1 ${e.currency} = 1 ${t.settle_currency}`
-                : e.rate
-                  ? `1 ${e.currency} = ${e.rate} ${t.settle_currency}`
-                  : "unavailable"}
-              {e.rate_timestamp && ` · rate as of ${new Date(e.rate_timestamp).toLocaleString()}`}
-            </p>
+            {e.currency !== t.settle_currency && (
+              <p className="muted">
+                {e.rate ? `Locked rate: 1 ${e.currency} = ${e.rate} ${t.settle_currency}` : "No exchange rate"}
+                {e.rate_timestamp && ` · ${new Date(e.rate_timestamp).toLocaleString()}`}
+              </p>
+            )}
           </div>
         </details>
 
         <details className="card">
           <summary>
-            Who&apos;s in · {partIds.size} of {data.members.length}
+            Participants · {partIds.size} of {data.members.length}
           </summary>
           <div className="card-body">
             <div className="inline-row">
@@ -306,29 +307,18 @@ export default function ExpenseView({
         <details className="card" open>
           <summary>Split</summary>
           <div className="card-body">
-            <div className="inline-row" style={{ justifyContent: "flex-end" }}>
-              <div className="split-card">
-                <Pie slices={slices} total={e.total_minor} />
-                <PieLegend
-                  slices={slices}
-                  unassigned={Math.max(0, e.unassigned_minor)}
-                  currency={e.currency}
-                  members={data.members}
-                />
-              </div>
-            </div>
-            <p>
-              Total {fmt(e.total_minor, e.currency)} · assigned {fmt(e.assigned_minor, e.currency)} ·{" "}
-              {Math.abs(e.unassigned_minor) < 1 ? (
-                <b style={{ color: "var(--success)" }}>fully assigned ✓</b>
-              ) : e.over ? (
-                <b className="error">over by {fmt(-e.unassigned_minor, e.currency)}</b>
-              ) : (
+            <div className="inline-row expense-split-total">
+              <span>
+                Total <b className="amt">{fmt(e.total_minor, e.currency)}</b>
+              </span>
+              {e.over ? (
+                <b className="error">Over by {fmt(-e.unassigned_minor, e.currency)}</b>
+              ) : e.unassigned_minor > 0 ? (
                 <b className="error">{fmt(e.unassigned_minor, e.currency)} unassigned</b>
+              ) : (
+                <span className="muted">Fully split</span>
               )}
-            </p>
-
-            <h3 style={{ margin: "8px 0" }}>Amounts</h3>
+            </div>
             {(e.participants ?? []).map((p, i) => {
               const canToggle = data.me === e.payer_member_id || data.me === p.member_id
               const isPayer = p.member_id === e.payer_member_id
@@ -349,6 +339,7 @@ export default function ExpenseView({
                     {isPayer && <span className="pill"> (payer)</span>}
                   </span>
                   <input
+                    aria-label={`Share for ${p.name}`}
                     className="amount"
                     inputMode="decimal"
                     defaultValue={p.share_minor === null ? "" : String(p.share_minor / 10 ** dec)}
@@ -378,7 +369,7 @@ export default function ExpenseView({
                         await actions.setPaid(p.member_id, !p.paid)
                       }}
                     >
-                      {p.paid ? "✓ paid" : "paid"}
+                      {p.paid ? "✓ Paid" : "Mark paid"}
                     </button>
                   )}
                 </div>
@@ -391,7 +382,7 @@ export default function ExpenseView({
                   await actions.split({ type: "equal_rest" })
                 }}
               >
-                Split unassigned equally
+                Split rest equally
               </button>
               <button
                 type="button"
@@ -399,9 +390,16 @@ export default function ExpenseView({
                   await actions.split({ type: "proportional" })
                 }}
               >
-                Spread unassigned proportionally
+                Split rest proportionally
               </button>
             </div>
+            <details className="expand">
+              <summary>Split breakdown</summary>
+              <div className="split-card">
+                <Pie slices={slices} total={e.total_minor} />
+                <PieLegend slices={slices} unassigned={Math.max(0, e.unassigned_minor)} currency={e.currency} />
+              </div>
+            </details>
 
             <h3>Items</h3>
             {(e.items ?? []).map((it) => (

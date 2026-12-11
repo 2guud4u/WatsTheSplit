@@ -332,44 +332,41 @@ export default function TripView({
   return (
     <>
       <PageHead title={t.name} back={{ href: "#/", label: "home" }} />
-      <p className="muted" style={{ marginTop: 0 }}>
-        {data.current_rate && t.trip_currency !== t.settle_currency
-          ? `1 ${t.trip_currency} ≈ ${data.current_rate.rate.toPrecision(6)} ${t.settle_currency} · 1 ${t.settle_currency} ≈ ${(1 / data.current_rate.rate).toPrecision(6)} ${t.trip_currency}`
-          : t.trip_currency === t.settle_currency
-            ? "same currency — no conversion"
-            : "no exchange rate yet"}
-      </p>
-      <p className="muted">
-        {t.start_date && t.end_date ? `${t.start_date} → ${t.end_date} · ` : ""}
-        {t.trip_currency} trip · settles in {t.settle_currency}
-        {data.fx_timestamp && ` · rates as of ${new Date(data.fx_timestamp).toLocaleString()}`}
-        {t.has_password && " · 🔒"}
-        {data.journey && (
-          <>
-            {" "}
-            · part of <a href={`#/j/${data.journey.token}`}>{data.journey.name}</a>
-          </>
+      <details className="expand trip-details">
+        <summary>Trip details</summary>
+        <p className="muted">
+          {t.trip_currency === t.settle_currency
+            ? `Currency: ${t.trip_currency}`
+            : `Trip currency: ${t.trip_currency} · Settles in ${t.settle_currency}`}
+        </p>
+        {t.trip_currency !== t.settle_currency && (
+          <p className="muted">
+            {data.current_rate
+              ? `1 ${t.trip_currency} ≈ ${data.current_rate.rate.toPrecision(6)} ${t.settle_currency} · 1 ${t.settle_currency} ≈ ${(1 / data.current_rate.rate).toPrecision(6)} ${t.trip_currency}`
+              : "No exchange rate yet"}
+            {data.fx_timestamp && ` · Updated ${new Date(data.fx_timestamp).toLocaleString()}`}
+          </p>
         )}
-      </p>
+        {t.start_date && t.end_date && (
+          <p className="muted">
+            {t.start_date} to {t.end_date}
+          </p>
+        )}
+        {t.has_password && <p className="muted">Password protected</p>}
+        {data.journey && (
+          <p className="muted">
+            Journey: <a href={`#/j/${data.journey.token}`}>{data.journey.name}</a>
+          </p>
+        )}
+      </details>
 
       {readOnly && !me && <ClaimCard {...claimProps} />}
-      <div className="inline-row" style={{ marginBottom: 12 }}>
+      <div className="inline-row">
         {me && <SelfChip name={me.name} linked={me.linked} crown={me.id === data.creator_id} />}
         {me && (
           <button type="button" className="link" onClick={() => setSwitching(true)}>
-            Not {me.name}?
+            Switch name
           </button>
-        )}
-        {me && !me.linked && (
-          <>
-            <span className="muted">not signed in — anyone can claim you</span>
-            <SignInButton
-              onSignedIn={() => {
-                reloadMe()
-                void load()
-              }}
-            />
-          </>
         )}
         {!readOnly && (
           <button type="button" className="link" onClick={() => setShowInvite(!showInvite)}>
@@ -382,6 +379,17 @@ export default function TripView({
           </button>
         )}
       </div>
+      {me && !me.linked && (
+        <div className="inline-row">
+          <span className="muted">Anyone can claim your name.</span>
+          <SignInButton
+            onSignedIn={() => {
+              reloadMe()
+              void load()
+            }}
+          />
+        </div>
+      )}
 
       {showInvite && (
         <Modal title="Invite" onClose={() => setShowInvite(false)}>
@@ -417,16 +425,13 @@ export default function TripView({
       )}
       {categoryPrompt && (
         <Modal
-          title="What category is this?"
+          title="Expense category"
           onClose={() => {
             setCategoryPrompt(null)
             location.hash = `#/t/${token}/e/${categoryPrompt}`
           }}
         >
-          <p className="muted">
-            Wrapped is on for this trip — categories power its silly awards. You can skip and change it later on the
-            expense.
-          </p>
+          <p className="muted">Categories feed Trip Wrapped. You can add one later.</p>
           <div className="inline-row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
             {Object.entries(CATEGORIES).map(([cat, emoji]) => (
               <button
@@ -453,7 +458,7 @@ export default function TripView({
                 location.hash = `#/t/${token}/e/${categoryPrompt}`
               }}
             >
-              skip for now
+              Skip
             </button>
           </div>
         </Modal>
@@ -479,15 +484,16 @@ export default function TripView({
             <div className="card">
               {data.no_rate_count > 0 && (
                 <p className="warn" style={{ marginTop: 0 }}>
-                  {data.no_rate_count} expense{data.no_rate_count > 1 ? "s" : ""} ha
-                  {data.no_rate_count > 1 ? "ve" : "s"} no exchange rate and {data.no_rate_count > 1 ? "are" : "is"} not
-                  counted in these balances.
+                  {data.no_rate_count === 1
+                    ? "1 expense has no exchange rate and is excluded from balances."
+                    : `${data.no_rate_count} expenses have no exchange rate and are excluded from balances.`}
                 </p>
               )}
               {data.unfinished_count > 0 && (
                 <p className="warn" style={{ marginTop: 0 }}>
-                  {data.unfinished_count} expense{data.unfinished_count > 1 ? "s are" : " is"} not fully split — open{" "}
-                  {data.unfinished_count > 1 ? "them" : "it"} before settling.
+                  {data.unfinished_count === 1
+                    ? "Finish splitting 1 expense before settling."
+                    : `Finish splitting ${data.unfinished_count} expenses before settling.`}
                 </p>
               )}
               {!me && (
@@ -621,12 +627,6 @@ export default function TripView({
 
       {tab === "expenses" && (
         <>
-          <h2>Expenses</h2>
-          {data.unfinished_count > 0 && (
-            <p className="warn">
-              {data.unfinished_count} expense{data.unfinished_count > 1 ? "s are" : " is"} not fully split yet.
-            </p>
-          )}
           <div className="card">
             {readOnly ? (
               <p className="muted">Pick your name above to add expenses.</p>
@@ -689,21 +689,19 @@ export default function TripView({
                 href={`#/t/${token}/e/${e.id}`}
                 label={e.category ? `${CATEGORIES[e.category] ?? ""} ${e.name}` : e.name}
               >
-                {fmt(e.total_minor, e.currency)}{" "}
-                {e.unassigned_minor === 0 ? (
-                  <span className="badge badge-done">✓ assigned</span>
-                ) : e.over ? (
-                  <span className="badge badge-unassigned">over by {fmt(-e.unassigned_minor, e.currency)}</span>
-                ) : (
+                <span className="amt">{fmt(e.total_minor, e.currency)}</span>{" "}
+                {e.over ? (
+                  <span className="badge badge-unassigned">Over by {fmt(-e.unassigned_minor, e.currency)}</span>
+                ) : e.unassigned_minor > 0 ? (
                   <span className="badge badge-unassigned">{fmt(e.unassigned_minor, e.currency)} unassigned</span>
-                )}
+                ) : null}
                 {e.rate === null && e.currency !== t.settle_currency && (
                   <span className="badge badge-unassigned" title="Not counted in balances">
-                    no rate
+                    No rate
                   </span>
                 )}
                 {e.paid_out ? (
-                  <span className="badge badge-done">✓ paid</span>
+                  <span className="badge badge-done">✓ Paid</span>
                 ) : (
                   (e.paid_count ?? 0) > 0 && (
                     <span className="badge badge-done">
