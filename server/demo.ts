@@ -112,22 +112,22 @@ export function seedDemo(): string | null {
     const dinner = addExpense({
       name: "Khao Soi dinner",
       currency: "THB",
-      totalMinor: 142000,
+      totalMinor: 142_000,
       payer: "Alice",
       category: "Food",
       rate: 0.0281,
       when: "2026-10-11T12:00:00Z",
     })
-    addItem(dinner, "Khao soi", 56000, ["Alice", "Bob", "Carol", "Dave"])
-    addItem(dinner, "Pad see ew", 30000, ["Bob", "Carol"])
-    addItem(dinner, "Mango sticky rice", 32000, ["Alice", "Dave"])
-    addItem(dinner, "Chang beers", 24000, ["Bob", "Dave"])
+    addItem(dinner, "Khao soi", 56_000, ["Alice", "Bob", "Carol", "Dave"])
+    addItem(dinner, "Pad see ew", 30_000, ["Bob", "Carol"])
+    addItem(dinner, "Mango sticky rice", 32_000, ["Alice", "Dave"])
+    addItem(dinner, "Chang beers", 24_000, ["Bob", "Dave"])
 
     // 2) Equal split: everyone, share_minor NULL.
     const taxi = addExpense({
       name: "Songthaew to Old City",
       currency: "THB",
-      totalMinor: 40000,
+      totalMinor: 40_000,
       payer: "Bob",
       category: "Transport",
       rate: 0.0281,
@@ -141,27 +141,27 @@ export function seedDemo(): string | null {
     const market = addExpense({
       name: "Night market snacks",
       currency: "THB",
-      totalMinor: 60000,
+      totalMinor: 60_000,
       payer: "Carol",
       category: "Food",
       rate: 0.0281,
       when: "2026-10-12T14:00:00Z",
     })
-    share(market, "Carol", 20000)
-    share(market, "Dave", 20000)
+    share(market, "Carol", 20_000)
+    share(market, "Dave", 20_000)
 
     // 4) Over-assigned: typed shares exceed the total → "over" badge.
     const store = addExpense({
       name: "7-Eleven run",
       currency: "THB",
-      totalMinor: 28000,
+      totalMinor: 28_000,
       payer: "Dave",
       category: "Shopping",
       rate: 0.0281,
       when: "2026-10-12T19:00:00Z",
     })
-    share(store, "Alice", 15000)
-    share(store, "Dave", 15000)
+    share(store, "Alice", 15_000)
+    share(store, "Dave", 15_000)
 
     // 5) EUR expense with a locked rate.
     const museum = addExpense({
@@ -180,7 +180,7 @@ export function seedDemo(): string | null {
     const temple = addExpense({
       name: "Temple donation",
       currency: "XTS",
-      totalMinor: 2000000,
+      totalMinor: 2_000_000,
       payer: "Bob",
       category: "Other",
       rate: null,
@@ -193,49 +193,49 @@ export function seedDemo(): string | null {
     const crawl = addExpense({
       name: "Riverside bar crawl",
       currency: "THB",
-      totalMinor: 180000,
+      totalMinor: 180_000,
       payer: "Dave",
       category: "Drinks",
       rate: 0.0281,
       when: "2026-10-13T20:00:00Z",
     })
-    addItem(crawl, "Cocktails", 120000, ["Alice", "Dave"])
-    addItem(crawl, "Shots", 60000, ["Bob", "Carol", "Dave"])
+    addItem(crawl, "Cocktails", 120_000, ["Alice", "Dave"])
+    addItem(crawl, "Shots", 60_000, ["Bob", "Carol", "Dave"])
 
     // 8–10) New categories + creator spread (Alice files the most → Tax Man).
     const cafe = addExpense({
       name: "Café crawl",
       currency: "THB",
-      totalMinor: 32000,
+      totalMinor: 32_000,
       payer: "Carol",
       category: "Coffee",
       rate: 0.0281,
       when: "2026-10-12T09:00:00Z",
     })
-    share(cafe, "Alice", 20000)
-    share(cafe, "Carol", 12000)
+    share(cafe, "Alice", 20_000)
+    share(cafe, "Carol", 12_000)
     const spa = addExpense({
       name: "Massage hour",
       currency: "THB",
-      totalMinor: 70000,
+      totalMinor: 70_000,
       payer: "Alice",
       category: "Wellness",
       rate: 0.0281,
       when: "2026-10-13T13:00:00Z",
     })
-    share(spa, "Alice", 40000)
-    share(spa, "Dave", 30000)
+    share(spa, "Alice", 40_000)
+    share(spa, "Dave", 30_000)
     const club = addExpense({
       name: "Rooftop club",
       currency: "THB",
-      totalMinor: 90000,
+      totalMinor: 90_000,
       payer: "Bob",
       category: "Nightlife",
       rate: 0.0281,
       when: "2026-10-13T23:00:00Z",
     })
-    addItem(club, "Bottle service", 60000, ["Bob", "Carol"])
-    addItem(club, "Cover charge", 30000, ["Alice", "Bob", "Carol", "Dave"])
+    addItem(club, "Bottle service", 60_000, ["Bob", "Carol"])
+    addItem(club, "Cover charge", 30_000, ["Alice", "Bob", "Carol", "Dave"])
 
     // expense creators for the Tax Man award (Alice: 3, Bob: 2, Carol: 2, Dave: 2)
     const creators: [string, string][] = [

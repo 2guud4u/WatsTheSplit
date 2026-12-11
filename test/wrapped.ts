@@ -94,7 +94,7 @@ const expense = (
     "other",
     [
       ["alex1", 1000],
-      ["other", 17000],
+      ["other", 17_000],
     ],
     "Lodging",
     "2026-01-02"
@@ -316,10 +316,10 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
     ["d", "D"],
   ])
   for (let i = 0; i < 2; i++) {
-    settle(rows, "a", "b", 10001)
-    settle(rows, "b", "a", 10001)
-    settle(rows, "c", "d", 10000)
-    settle(rows, "d", "c", 10000)
+    settle(rows, "a", "b", 10_001)
+    settle(rows, "b", "a", 10_001)
+    settle(rows, "c", "d", 10_000)
+    settle(rows, "d", "c", 10_000)
   }
   for (const m of rows.members) {
     m.detail_views = m.id === "a" ? 8 : m.id === "b" ? 1 : 0
@@ -360,10 +360,10 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
     const fromA = Math.floor(moneyRecords / 2)
     const fromB = moneyRecords - fromA
     for (let i = 0; i < fromA; i++) {
-      settle(rows, "a", "b", 20000 / fromA)
+      settle(rows, "a", "b", 20_000 / fromA)
     }
     for (let i = 0; i < fromB; i++) {
-      settle(rows, "b", "a", 20000 / fromB)
+      settle(rows, "b", "a", 20_000 / fromB)
     }
     settle(rows, "c", "d", otherGross / 2)
     settle(rows, "d", "c", otherGross / 2)
@@ -379,7 +379,7 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
   // the same Auditor at eight views is stronger.
   check(
     "Receipt Auditor reaches full support at eight views",
-    receiptFirst(7, 0, 4, 21000) === false && receiptFirst(8, 0, 4, 21000) === true
+    receiptFirst(7, 0, 4, 21_000) === false && receiptFirst(8, 0, 4, 21_000) === true
   )
   check(
     "Extra views beyond eight do not strengthen the same proportional receipt lead",
@@ -387,10 +387,10 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
   )
   check(
     "Money Couple strength saturates at four records, not at a gross dollar amount",
-    receiptFirst(8, 0, 3, 16000) === true &&
-      receiptFirst(8, 0, 4, 16000) === false &&
-      receiptFirst(8, 3, 4, 16000) === true &&
-      receiptFirst(8, 3, 8, 16000) === true
+    receiptFirst(8, 0, 3, 16_000) === true &&
+      receiptFirst(8, 0, 4, 16_000) === false &&
+      receiptFirst(8, 3, 4, 16_000) === true &&
+      receiptFirst(8, 3, 8, 16_000) === true
   )
 }
 
