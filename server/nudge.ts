@@ -409,8 +409,8 @@ export function startNudgeLoop(deps: NudgeDeps) {
     }
     ticking = true
     runNudgeTick(deps)
-      .catch((e) => {
-        console.error("nudge tick failed:", e)
+      .catch((error) => {
+        console.error("nudge tick failed:", error)
       })
       .finally(() => {
         ticking = false

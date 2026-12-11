@@ -130,8 +130,8 @@ export default function JourneyView({
       } else if (p && "name" in p.input) {
         await actions.claimByName(p.t.token, p.input.name)
       }
-    } catch (e) {
-      alert(describeError(e))
+    } catch (error) {
+      alert(describeError(error))
     }
   }
   const openNewName = (t: JTrip) => {

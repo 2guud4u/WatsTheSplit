@@ -22,11 +22,11 @@ function transact<T>(fn: () => T): T | Response {
   const tx = db.transaction(fn)
   try {
     return tx()
-  } catch (e) {
-    if (e instanceof Abort) {
-      return e.res
+  } catch (error) {
+    if (error instanceof Abort) {
+      return error.res
     }
-    throw e
+    throw error
   }
 }
 

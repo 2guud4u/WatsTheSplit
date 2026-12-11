@@ -260,8 +260,8 @@ export function seedDemo(): string | null {
 
     db.exec("COMMIT")
     return DEMO_TOKEN
-  } catch (e) {
+  } catch (error) {
     db.exec("ROLLBACK")
-    throw e
+    throw error
   }
 }

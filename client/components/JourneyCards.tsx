@@ -54,8 +54,8 @@ function TripDatesSettings({
     }
     try {
       await setTripDates(openTrip.token, r?.from ? dayISO(r.from) : null, r?.to ? dayISO(r.to) : null)
-    } catch (e) {
-      setErr(describeError(e))
+    } catch (error) {
+      setErr(describeError(error))
     }
   }
   return (
@@ -370,8 +370,8 @@ export function MarkPaidModal({
         await settlePart(p, minor)
       }
       onDone()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "error")
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : "error")
       setBusy(false)
     }
   }
@@ -515,8 +515,8 @@ export function JourneySettings({
                 setFunErr("")
                 try {
                   await patchSettings({ fun_leaderboard: e.target.checked })
-                } catch (err) {
-                  setFunErr(describeError(err))
+                } catch (error) {
+                  setFunErr(describeError(error))
                 }
               }}
             />
@@ -538,8 +538,8 @@ export function JourneySettings({
                   setNudgeErr("")
                   try {
                     await patchSettings({ nudge: Number(e.target.value) })
-                  } catch (err) {
-                    setNudgeErr(describeError(err))
+                  } catch (error) {
+                    setNudgeErr(describeError(error))
                   }
                 }}
               >

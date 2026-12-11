@@ -123,8 +123,8 @@ export function Settings({
                     setFunErr("")
                     try {
                       await actions.patchSettings({ fun_leaderboard: e.target.checked })
-                    } catch (err) {
-                      setFunErr(describeError(err))
+                    } catch (error) {
+                      setFunErr(describeError(error))
                     }
                   }}
                 />
@@ -158,8 +158,8 @@ export function Settings({
                   setNudgeErr("")
                   try {
                     await actions.patchSettings({ nudge: Number(e.target.value) })
-                  } catch (err) {
-                    setNudgeErr(describeError(err))
+                  } catch (error) {
+                    setNudgeErr(describeError(error))
                   }
                 }}
               >

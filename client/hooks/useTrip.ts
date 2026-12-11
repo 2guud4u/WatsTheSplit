@@ -23,8 +23,8 @@ export function useTrip(token: string) {
   const load = useCallback(async () => {
     const d = await api
       .call("GET /api/trips/:trip", { trip: token }, { password_required: () => "locked" as const })
-      .catch((err) => {
-        setLoadError(describeError(err))
+      .catch((error) => {
+        setLoadError(describeError(error))
         return null
       })
     if (d === "locked") {

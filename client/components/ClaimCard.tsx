@@ -39,8 +39,8 @@ export function ClaimCard({
     try {
       await requestSwitch(input, label)
       setNewName("")
-    } catch (err) {
-      setError(describeError(err))
+    } catch (error_) {
+      setError(describeError(error_))
     } finally {
       setJoining(false)
     }

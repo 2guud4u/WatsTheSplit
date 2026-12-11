@@ -32,7 +32,7 @@ try {
   if (seedDemo()) {
     console.log(`demo trip: http://localhost:${PORT}/#/t/${DEMO_TOKEN}`)
   }
-} catch (e) {
-  console.error("demo seed failed:", e)
+} catch (error) {
+  console.error("demo seed failed:", error)
 }
 console.log(`WatsTheSplit on http://localhost:${PORT}`)

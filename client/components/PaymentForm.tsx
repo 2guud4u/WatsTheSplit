@@ -43,8 +43,8 @@ export function PaymentForm({
       await onSave(p)
       showSnack("How to pay you saved")
       onSaved?.()
-    } catch (e) {
-      showSnack(e instanceof Error ? e.message : "Couldn't save", { kind: "error" })
+    } catch (error) {
+      showSnack(error instanceof Error ? error.message : "Couldn't save", { kind: "error" })
     }
     setBusy(false)
   }

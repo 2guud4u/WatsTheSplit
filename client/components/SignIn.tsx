@@ -20,8 +20,8 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
     try {
       await api.call("POST /api/auth/email", { email: email.trim() })
       setSent(true)
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "send failed")
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "send failed")
     }
     setBusy(false)
   }
@@ -43,8 +43,8 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
       } else {
         onSignedIn()
       }
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "verify failed")
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "verify failed")
     }
     setBusy(false)
   }

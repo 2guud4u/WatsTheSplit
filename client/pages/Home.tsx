@@ -38,8 +38,8 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
         trip_tokens: [...jPicked],
       })
       location.hash = `#/j/${r.token}`
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : String(error))
     }
   }
 
@@ -64,8 +64,8 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
         members,
       })
       location.hash = `#/t/${r.token}`
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : String(error))
     }
   }
 

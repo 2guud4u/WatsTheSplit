@@ -15,8 +15,8 @@ export function useJourney(token: string) {
     try {
       setData(await api.call("GET /api/journeys/:journey", { journey: token }))
       setErr("")
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "error")
+    } catch (error) {
+      setErr(error instanceof Error ? error.message : "error")
     }
   }, [token])
 
@@ -36,8 +36,8 @@ export function useJourney(token: string) {
       try {
         await api.call("POST /api/journeys/:journey/merge", { journey: token, member_ids: memberIds })
         void load()
-      } catch (e) {
-        setErr(e instanceof Error ? e.message : "error")
+      } catch (error) {
+        setErr(error instanceof Error ? error.message : "error")
       }
     },
     unmerge: async (memberId: string) => {

@@ -85,8 +85,8 @@ export function createAuth({
           `Your WatsTheSplit code: ${code}`,
           `Your sign-in code is ${code} (valid 10 minutes).\n\nOpen WatsTheSplit: ${baseUrl}/\n`
         )
-      } catch (e) {
-        console.error("send failed:", e)
+      } catch (error) {
+        console.error("send failed:", error)
         return "send_failed"
       }
       db.run(

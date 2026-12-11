@@ -25,9 +25,9 @@ export function NudgeOptOut({ account, reloadMe }: { account: Me; reloadMe: () =
             try {
               await api.call("PUT /api/me", { opt_out_nudge: !e.target.checked })
               reloadMe()
-            } catch (err) {
-              if (isApiError(err)) {
-                setErrText(describeError(err))
+            } catch (error) {
+              if (isApiError(error)) {
+                setErrText(describeError(error))
               }
             }
           }}
