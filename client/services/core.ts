@@ -45,7 +45,7 @@ export function createApi(t: Transport) {
     const on = (rest[1] ?? {}) as Record<string, (e: ApiError) => unknown>
     const body: Record<string, unknown> = {}
     let file: Blob | undefined
-    const path = tpl.replace(paramRe, (_m, name: string) => encodeURIComponent(String(input[name])))
+    const path = tpl.replaceAll(paramRe, (_m, name: string) => encodeURIComponent(String(input[name])))
     for (const [k, v] of Object.entries(input)) {
       if (!tpl.includes(`:${k}`)) {
         body[k] = v
@@ -128,7 +128,7 @@ export function createApi(t: Transport) {
 
   const href = <K extends HrefKey>(route: K, params: Params<K>): string => {
     const [, tpl] = route.split(" ", 2) as [string, string]
-    const path = tpl.replace(paramRe, (_m, name: string) =>
+    const path = tpl.replaceAll(paramRe, (_m, name: string) =>
       encodeURIComponent(String((params as Record<string, unknown>)[name]))
     )
     return t.url(path)

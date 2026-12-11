@@ -54,7 +54,7 @@ export function routes(ctx: RouteCtx): Route[] {
         if (!pw) {
           return err(400, "password_required")
         }
-        const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16)
+        const token = crypto.randomUUID().replaceAll("-", "").slice(0, 16)
         // optional pre-added members: comma/line-separated, deduped case-insensitively
         const raw = Array.isArray(body.members) ? body.members.join(",") : String(body.members ?? "")
         const seen = new Map<string, string>()

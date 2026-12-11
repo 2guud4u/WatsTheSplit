@@ -113,7 +113,7 @@ export function routes(ctx: RouteCtx): Route[] {
           return err(400, "settle_currency_mismatch")
         }
         const tokens = picked.map((t) => t.token)
-        const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16)
+        const token = crypto.randomUUID().replaceAll("-", "").slice(0, 16)
         return mutateJourney(token, () => {
           // the creating session is the Journey Owner (mirrors trips.created_by_token)
           db.run(
