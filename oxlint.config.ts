@@ -9,7 +9,6 @@ export default defineConfig({
   // re-enabled (with fixes) or justified in its own commit.
   rules: {
     "@nkzw/no-instanceof": "off",
-    "no-console": "off",
     // the suggested .values().filter().map() needs the ES2025 iterator-helpers lib, and the
     // client ships to browsers without guaranteed support; the arrays here are tiny
     "quality/no-array-filter-map": "off",
@@ -24,6 +23,11 @@ export default defineConfig({
     "typescript/no-unsafe-type-assertion": "off",
   },
   overrides: [
+    {
+      // logging is how the server, the dev script and the tests report; the client has none
+      files: ["server/**", "scripts/**", "test/**"],
+      rules: { "no-console": "off" },
+    },
     {
       // test/ doesn't use the *.test.ts naming the preset keys its test-file
       // exemptions on; these files read untyped JSON replies by design
