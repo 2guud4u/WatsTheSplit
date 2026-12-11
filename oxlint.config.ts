@@ -5,8 +5,7 @@ export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
-  // Temporarily off to land the preset as a passing baseline; each is
-  // re-enabled (with fixes) or justified in its own commit.
+  // Preset rules this project keeps off, each with its reason.
   rules: {
     // `x instanceof Response` is the one guard the access layer (resolveTrip, resolveJourney)
     // and the Abort/ApiError seams use to tell a result from an early reply; replacing it
