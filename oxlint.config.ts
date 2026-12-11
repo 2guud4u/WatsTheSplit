@@ -12,7 +12,6 @@ export default defineConfig({
     "no-console": "off",
     "no-empty": "off",
     "no-promise-executor-return": "off",
-    "no-unused-expressions": "off",
     "no-unused-vars": "off",
     "import/no-namespace": "off",
     "quality/no-array-filter-map": "off",

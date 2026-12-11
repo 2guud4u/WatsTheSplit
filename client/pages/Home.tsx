@@ -148,7 +148,11 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                       onClick={() =>
                         setJPicked((s) => {
                           const n = new Set(s)
-                          n.has(t.token) ? n.delete(t.token) : n.add(t.token)
+                          if (n.has(t.token)) {
+                            n.delete(t.token)
+                          } else {
+                            n.add(t.token)
+                          }
                           return n
                         })
                       }
