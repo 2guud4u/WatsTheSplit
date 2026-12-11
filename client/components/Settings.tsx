@@ -29,6 +29,7 @@ function SettingsDates({
       {(range?.from || range?.to) && (
         <div className="clear-row">
           <button
+            type="button"
             className="link"
             onClick={async () => {
               setRange(undefined)
@@ -192,6 +193,7 @@ export function Settings({
               onChange={(e) => setPw(e.target.value)}
             />
             <button
+              type="button"
               disabled={!pw}
               onClick={async () => {
                 await actions.patchSettings({ password: pw })
@@ -217,12 +219,13 @@ export function Settings({
               </span>
               <span>
                 {!m.is_me && !m.linked && (
-                  <button className="link" onClick={() => onSwitch(m.id, m.name)}>
+                  <button type="button" className="link" onClick={() => onSwitch(m.id, m.name)}>
                     this is me
                   </button>
                 )}
                 {!m.used && !m.is_me && (
                   <button
+                    type="button"
                     className="link danger"
                     onClick={async () => {
                       await actions.removeMember(m.id)
@@ -242,6 +245,7 @@ export function Settings({
               onChange={(e) => setNewMember(e.target.value)}
             />
             <button
+              type="button"
               disabled={!newMember.trim()}
               onClick={async () => {
                 await actions.addMember(newMember.trim())

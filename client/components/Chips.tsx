@@ -19,7 +19,7 @@ export function PickChip({
   onClick: () => void
 }) {
   return (
-    <button className="member-chip" disabled={disabled} onClick={onClick}>
+    <button type="button" className="member-chip" disabled={disabled} onClick={onClick}>
       <Avatar name={name} />
       {name}
       {linked && <span className="pill">🔒</span>}

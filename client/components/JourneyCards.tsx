@@ -67,7 +67,7 @@ function TripDatesSettings({
             📅{" "}
             {t.start_date ? `${fmtDay(t.start_date)}${t.end_date ? ` → ${fmtDay(t.end_date)}` : " → …"}` : "No dates"}
           </span>
-          <button className="link" onClick={() => toggle(t)}>
+          <button type="button" className="link" onClick={() => toggle(t)}>
             {openFor === t.token ? "done" : t.start_date ? "edit dates" : "add dates"}
           </button>
         </div>
@@ -84,6 +84,7 @@ function TripDatesSettings({
           {(range?.from || range?.to) && (
             <div className="clear-row">
               <button
+                type="button"
                 className="link"
                 onClick={async () => {
                   setRange(undefined)
@@ -139,7 +140,12 @@ export function TripsTab({
                 {t.access === "view" ? "view only" : flag(t.settle_currency ?? "") + " " + t.settle_currency}
               </span>
               {t.access === "edit" && (
-                <button className="link" style={{ marginLeft: 10 }} onClick={() => actions.removeTrip(t.token)}>
+                <button
+                  type="button"
+                  className="link"
+                  style={{ marginLeft: 10 }}
+                  onClick={() => actions.removeTrip(t.token)}
+                >
                   remove
                 </button>
               )}
@@ -159,7 +165,7 @@ export function TripsTab({
                 />
               )
             )}
-            <button className="link" onClick={() => openNewName(t)}>
+            <button type="button" className="link" onClick={() => openNewName(t)}>
               + new name
             </button>
           </div>
@@ -189,6 +195,7 @@ export function TripsTab({
                   ))}
                   {hidden > 0 && !expanded && (
                     <button
+                      type="button"
                       className="link"
                       style={{ marginTop: 6 }}
                       onClick={() => {
@@ -200,6 +207,7 @@ export function TripsTab({
                   )}
                   {hidden > 0 && expanded && (
                     <button
+                      type="button"
                       className="link"
                       style={{ marginTop: 6 }}
                       onClick={() => {
@@ -218,7 +226,7 @@ export function TripsTab({
             })()}
         </div>
       ))}
-      <button className="link" onClick={() => setAddOpen(!addOpen)}>
+      <button type="button" className="link" onClick={() => setAddOpen(!addOpen)}>
         + Add a trip
       </button>
       {addOpen && (
@@ -230,7 +238,7 @@ export function TripsTab({
               <div key={t.token} className="list-row">
                 <span className={ok ? "" : "muted"}>{t.name}</span>
                 {ok ? (
-                  <button className="link" onClick={() => addTrip(t.token)}>
+                  <button type="button" className="link" onClick={() => addTrip(t.token)}>
                     add
                   </button>
                 ) : (
@@ -426,10 +434,15 @@ export function MarkPaidModal({
       )}
       {error && <div className="error">{error}</div>}
       <div className="modal-btns">
-        <button className="link" onClick={onClose}>
+        <button type="button" className="link" onClick={onClose}>
           Cancel
         </button>
-        <button className="primary" disabled={busy || chosen.length === 0 || blocked.length > 0} onClick={submit}>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || chosen.length === 0 || blocked.length > 0}
+          onClick={submit}
+        >
           Record: {label}
         </button>
       </div>

@@ -94,7 +94,7 @@ export function ClaimCard({
           placeholder="Your name"
           onChange={(e) => setNewName(e.target.value)}
         />
-        <button className="primary" disabled={joining || !newName.trim()}>
+        <button type="submit" className="primary" disabled={joining || !newName.trim()}>
           Join as new
         </button>
       </form>
@@ -120,7 +120,7 @@ export function ClaimCard({
         </div>
       )}
       {onCancel && (
-        <button className="link" style={{ marginTop: 8 }} onClick={onCancel}>
+        <button type="button" className="link" style={{ marginTop: 8 }} onClick={onCancel}>
           cancel
         </button>
       )}

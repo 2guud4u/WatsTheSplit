@@ -19,7 +19,6 @@ export default defineConfig({
     "quality/no-object-parameters": "off",
     "quality/no-unknown-returns": "off",
     "quality/no-unsafe-dictionary-type": "off",
-    "react/button-has-type": "off",
     "react/immutability": "off",
     "react/no-unescaped-entities": "off",
     "react/refs": "off",

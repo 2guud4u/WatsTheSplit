@@ -53,7 +53,12 @@ export function OweDetailsModal({
       {tabs && tabs.length > 1 && (
         <div className="tabs">
           {tabs.map((t) => (
-            <button key={t.key} className={activeTab === t.key ? "active" : ""} onClick={() => onTab?.(t.key)}>
+            <button
+              type="button"
+              key={t.key}
+              className={activeTab === t.key ? "active" : ""}
+              onClick={() => onTab?.(t.key)}
+            >
               {t.label}
             </button>
           ))}
@@ -90,11 +95,13 @@ export function OweDetailsModal({
       </div>
       <div className="modal-btns">
         {hasRate && (
-          <button className="link" onClick={onShowRate}>
+          <button type="button" className="link" onClick={onShowRate}>
             {showRate ? "hide exchange math" : "show exchange math"}
           </button>
         )}
-        <button onClick={onClose}>close</button>
+        <button type="button" onClick={onClose}>
+          close
+        </button>
       </div>
     </Modal>
   )

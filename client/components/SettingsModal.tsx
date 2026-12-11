@@ -11,7 +11,9 @@ export function SettingsModal({ onClose, children }: { onClose: () => void; chil
     <Modal title="Settings" onClose={onClose} wide className="settings-modal">
       {children}
       <div className="modal-btns">
-        <button onClick={onClose}>Close</button>
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
       </div>
     </Modal>
   )
@@ -60,6 +62,7 @@ export function DangerZone({
             onChange={(e) => setTyped(e.target.value)}
           />
           <button
+            type="button"
             className="link"
             onClick={() => {
               setOpen(false)
@@ -68,13 +71,13 @@ export function DangerZone({
           >
             Cancel
           </button>
-          <button className="danger" disabled={typed !== name} onClick={() => onConfirm(typed)}>
+          <button type="button" className="danger" disabled={typed !== name} onClick={() => onConfirm(typed)}>
             {confirmLabel}
           </button>
         </div>
       ) : (
         <div className="inline-row end">
-          <button className="danger" onClick={() => setOpen(true)}>
+          <button type="button" className="danger" onClick={() => setOpen(true)}>
             {trigger}
           </button>
         </div>

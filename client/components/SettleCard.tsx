@@ -46,6 +46,7 @@ export function SettleCard({
         />
         <span className="muted">{data.trip.settle_currency}</span>
         <button
+          type="button"
           className="primary"
           disabled={!settle.from || !settle.to || settle.from === settle.to || !settle.amount}
           onClick={async () => {

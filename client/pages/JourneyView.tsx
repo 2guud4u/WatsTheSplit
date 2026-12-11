@@ -73,6 +73,7 @@ export default function JourneyView({
           </p>
           <div className="inline-row">
             <button
+              type="button"
               className="primary"
               onClick={async () => {
                 await actions.join()
@@ -182,10 +183,10 @@ export default function JourneyView({
                 />
               </>
             )}
-            <button className="link" onClick={() => setShowInvite(!showInvite)}>
+            <button type="button" className="link" onClick={() => setShowInvite(!showInvite)}>
               Invite
             </button>
-            <button className="link" onClick={() => setShowSettings(!showSettings)}>
+            <button type="button" className="link" onClick={() => setShowSettings(!showSettings)}>
               Settings
             </button>
           </div>
@@ -324,7 +325,7 @@ export default function JourneyView({
                   <span>
                     <b>{h.name}</b> appears in {h.trips.join(" and ")} — same person?
                   </span>
-                  <button className="link" onClick={() => actions.merge(h.member_ids)}>
+                  <button type="button" className="link" onClick={() => actions.merge(h.member_ids)}>
                     merge
                   </button>
                 </div>
@@ -346,6 +347,7 @@ export default function JourneyView({
                     <span className="muted">
                       {ms.map((m) => (
                         <button
+                          type="button"
                           key={m.id}
                           className="link"
                           style={{ fontSize: 11 }}
@@ -376,8 +378,10 @@ export default function JourneyView({
             <p className="warn">Expenses and payments recorded under your current name stay attributed to it.</p>
           )}
           <div className="modal-btns">
-            <button onClick={() => setPendingClaim(null)}>cancel</button>
-            <button className="primary" onClick={confirmClaim}>
+            <button type="button" onClick={() => setPendingClaim(null)}>
+              cancel
+            </button>
+            <button type="button" className="primary" onClick={confirmClaim}>
               Switch
             </button>
           </div>
@@ -397,8 +401,10 @@ export default function JourneyView({
             />
           </div>
           <div className="modal-btns">
-            <button onClick={() => setNewNameFor(null)}>cancel</button>
-            <button className="primary" disabled={!newNameDraft.trim()} onClick={confirmNewName}>
+            <button type="button" onClick={() => setNewNameFor(null)}>
+              cancel
+            </button>
+            <button type="button" className="primary" disabled={!newNameDraft.trim()} onClick={confirmNewName}>
               Join
             </button>
           </div>

@@ -180,6 +180,7 @@ export default function TripView({
               onKeyDown={(e) => e.key === "Enter" && document.getElementById("pwgo")?.click()}
             />
             <button
+              type="button"
               id="pwgo"
               className="primary"
               onClick={async () => {
@@ -208,7 +209,9 @@ export default function TripView({
         <p className="error" role="alert">
           {vm.loadError}
         </p>
-        <button onClick={() => void vm.load()}>Try again</button>
+        <button type="button" onClick={() => void vm.load()}>
+          Try again
+        </button>
       </div>
     ) : (
       <p className="muted">Loading…</p>
@@ -251,8 +254,11 @@ export default function TripView({
       )}
       {draftActive && <p className="warn">Anything typed but not saved will be discarded.</p>}
       <div className="modal-btns">
-        <button onClick={() => setPendingSwitch(null)}>cancel</button>
+        <button type="button" onClick={() => setPendingSwitch(null)}>
+          cancel
+        </button>
         <button
+          type="button"
           className="primary"
           onClick={async () => {
             const p = pendingSwitch
@@ -351,7 +357,7 @@ export default function TripView({
       <div className="inline-row" style={{ marginBottom: 12 }}>
         {me && <SelfChip name={me.name} linked={me.linked} crown={me.id === data.creator_id} />}
         {me && (
-          <button className="link" onClick={() => setSwitching(true)}>
+          <button type="button" className="link" onClick={() => setSwitching(true)}>
             Not {me.name}?
           </button>
         )}
@@ -367,12 +373,12 @@ export default function TripView({
           </>
         )}
         {!readOnly && (
-          <button className="link" onClick={() => setShowInvite(!showInvite)}>
+          <button type="button" className="link" onClick={() => setShowInvite(!showInvite)}>
             Invite
           </button>
         )}
         {!readOnly && (
-          <button className="link" onClick={() => setShowSettings(!showSettings)}>
+          <button type="button" className="link" onClick={() => setShowSettings(!showSettings)}>
             Settings
           </button>
         )}
@@ -425,6 +431,7 @@ export default function TripView({
           <div className="inline-row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
             {Object.entries(CATEGORIES).map(([cat, emoji]) => (
               <button
+                type="button"
                 key={cat}
                 className="member-chip"
                 onClick={async () => {
@@ -440,6 +447,7 @@ export default function TripView({
           </div>
           <div className="modal-btns">
             <button
+              type="button"
               className="link"
               onClick={() => {
                 setCategoryPrompt(null)
@@ -563,6 +571,7 @@ export default function TripView({
                         {fmt(s.amount_minor, t.settle_currency)}
                         {!readOnly && (
                           <button
+                            type="button"
                             className="link danger"
                             onClick={async () => {
                               await actions.deleteSettlement(s.id)
@@ -639,6 +648,7 @@ export default function TripView({
                     onKeyDown={(e) => e.key === "Enter" && createExpense()}
                   />
                   <button
+                    type="button"
                     className="primary"
                     onClick={createExpense}
                     disabled={readOnly || !expName.trim() || !expTotal}

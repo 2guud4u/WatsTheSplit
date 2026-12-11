@@ -104,7 +104,7 @@ export function PaymentForm({
       {!autoSave && (
         <div className="modal-btns">
           {extraAction}
-          <button className="primary" disabled={busy} onClick={save}>
+          <button type="button" className="primary" disabled={busy} onClick={save}>
             {busy ? "…" : saveLabel}
           </button>
         </div>
@@ -136,7 +136,7 @@ export function PaymentPromptModal({
         onSaved={onSaved}
         onSave={onSave}
         extraAction={
-          <button className="link" onClick={onClose}>
+          <button type="button" className="link" onClick={onClose}>
             Skip
           </button>
         }

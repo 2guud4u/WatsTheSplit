@@ -28,6 +28,7 @@ export function Tabs<T extends string>({
     <div className="tabs">
       {tabs.map(([k, label]) => (
         <button
+          type="button"
           key={k}
           aria-label={k === highlight ? `${label}, new` : undefined}
           aria-pressed={value === k}

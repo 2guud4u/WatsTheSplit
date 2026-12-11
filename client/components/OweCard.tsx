@@ -64,12 +64,12 @@ export function OweCard({
         {pl && <span className="owe-pay muted">{pl}</span>}
       </span>
       {onConfirm && (
-        <button className="owe-confirm" onClick={onConfirm}>
+        <button type="button" className="owe-confirm" onClick={onConfirm}>
           ✓ confirm paid
         </button>
       )}
       {onDetails && (
-        <button className="owe-math-link" onClick={onDetails}>
+        <button type="button" className="owe-math-link" onClick={onDetails}>
           details
         </button>
       )}

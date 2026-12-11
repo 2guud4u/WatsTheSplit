@@ -91,6 +91,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                 Signed in as <b>{me.user.name || me.user.email}</b>
               </span>
               <button
+                type="button"
                 className="link"
                 onClick={async () => {
                   await homeActions.signOut()
@@ -110,10 +111,12 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
       </div>
 
       <div className="inline-row">
-        <button className="primary" onClick={openCreateModal}>
+        <button type="button" className="primary" onClick={openCreateModal}>
           Create a trip
         </button>
-        <button onClick={openJourneyModal}>Create a journey</button>
+        <button type="button" onClick={openJourneyModal}>
+          Create a journey
+        </button>
       </div>
 
       {showJourney && (
@@ -141,6 +144,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                   const blocked = !!jCur && t.settle_currency !== jCur
                   return (
                     <button
+                      type="button"
                       key={t.token}
                       disabled={blocked}
                       className={`name-chip${jPicked.has(t.token) ? " name-chip-picked" : ""}`}
@@ -172,10 +176,15 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
           </div>
           {err && <div className="error">{err}</div>}
           <div className="modal-btns">
-            <button className="link" onClick={() => setShowJourney(false)}>
+            <button type="button" className="link" onClick={() => setShowJourney(false)}>
               Cancel
             </button>
-            <button className="primary" onClick={createJourney} disabled={!jName.trim() || jPicked.size === 0}>
+            <button
+              type="button"
+              className="primary"
+              onClick={createJourney}
+              disabled={!jName.trim() || jPicked.size === 0}
+            >
               Create journey
             </button>
           </div>
@@ -224,6 +233,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                   <span key={m} className="name-chip">
                     {m}
                     <button
+                      type="button"
                       className="name-chip-x"
                       onClick={() => setMembers(members.filter((x) => x !== m))}
                       aria-label={`Remove ${m}`}
@@ -247,7 +257,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                   }
                 }}
               />
-              <button onClick={addMember} disabled={!memberInput.trim()}>
+              <button type="button" onClick={addMember} disabled={!memberInput.trim()}>
                 Add
               </button>
             </div>
@@ -261,6 +271,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                   <div className="name-chips">
                     {opts.slice(0, 8).map((s) => (
                       <button
+                        type="button"
                         key={s}
                         className="name-chip"
                         style={{ cursor: "pointer" }}
@@ -288,10 +299,11 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
           </details>
           {err && <div className="error">{err}</div>}
           <div className="modal-btns">
-            <button className="link" onClick={() => setShowCreate(false)}>
+            <button type="button" className="link" onClick={() => setShowCreate(false)}>
               Cancel
             </button>
             <button
+              type="button"
               className="primary"
               onClick={create}
               disabled={!name.trim() || !tripCur || !settleCur || !pw.trim()}

@@ -61,7 +61,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
             onChange={(e) => setEmail(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && send()}
           />
-          <button className="primary" onClick={send} disabled={busy || !email.includes("@")}>
+          <button type="button" className="primary" onClick={send} disabled={busy || !email.includes("@")}>
             {busy ? "…" : "Send code"}
           </button>
         </div>
@@ -90,12 +90,13 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
           onKeyDown={(e) => e.key === "Enter" && verify()}
           autoFocus
         />
-        <button className="primary" onClick={verify} disabled={busy || code.length !== 4}>
+        <button type="button" className="primary" onClick={verify} disabled={busy || code.length !== 4}>
           {busy ? "…" : "Sign in"}
         </button>
       </div>
       <div className="inline-row" style={{ marginTop: 6 }}>
         <button
+          type="button"
           className="link"
           onClick={() => {
             setSent(false)
@@ -105,7 +106,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
         >
           different email
         </button>
-        <button className="link" onClick={send} disabled={busy}>
+        <button type="button" className="link" onClick={send} disabled={busy}>
           resend
         </button>
       </div>
@@ -119,7 +120,7 @@ export function SignInButton({ onSignedIn, label = "Sign in" }: { onSignedIn: ()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="link" onClick={() => setOpen(true)}>
+      <button type="button" className="link" onClick={() => setOpen(true)}>
         {label}
       </button>
       {open && (

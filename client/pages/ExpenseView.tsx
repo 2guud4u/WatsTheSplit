@@ -156,6 +156,7 @@ export default function ExpenseView({
           </p>
           {canOpenReadOnly && (
             <button
+              type="button"
               className="primary"
               disabled={journeyOpening}
               onClick={async () => {
@@ -210,7 +211,7 @@ export default function ExpenseView({
       <div className="inline-row" style={{ margin: "4px 0 12px" }}>
         {e.paid_out ? <span className="badge badge-done">✓ paid out — shares don't count toward balances</span> : null}
         {data.me && data.me === e.payer_member_id && (
-          <button className="link" onClick={() => patch({ paid_out: !e.paid_out })}>
+          <button type="button" className="link" onClick={() => patch({ paid_out: !e.paid_out })}>
             {e.paid_out ? "Unmark" : "Mark all paid"}
           </button>
         )}
@@ -365,6 +366,7 @@ export default function ExpenseView({
                   />
                   {!isPayer && (
                     <button
+                      type="button"
                       className={`pill paid-chip${p.paid ? " on" : ""}`}
                       disabled={!canToggle}
                       title={
@@ -382,6 +384,7 @@ export default function ExpenseView({
             })}
             <div className="inline-row" style={{ marginTop: 8 }}>
               <button
+                type="button"
                 onClick={async () => {
                   await actions.split({ type: "equal_rest" })
                 }}
@@ -389,6 +392,7 @@ export default function ExpenseView({
                 Split unassigned equally
               </button>
               <button
+                type="button"
                 onClick={async () => {
                   await actions.split({ type: "proportional" })
                 }}
@@ -420,6 +424,7 @@ export default function ExpenseView({
                     }}
                   />
                   <button
+                    type="button"
                     aria-label={`Remove ${it.name}`}
                     className="link danger"
                     onClick={() => actions.deleteItem(it.id)}
@@ -457,6 +462,7 @@ export default function ExpenseView({
                 onChange={(sharers) => setItemDraft({ ...itemDraft, sharers })}
               />
               <button
+                type="button"
                 className="primary"
                 disabled={!itemDraft.name.trim() || !itemDraft.price}
                 onClick={async () => {
@@ -503,6 +509,7 @@ export default function ExpenseView({
                     <img src={api.href("GET /api/photos/:photo", { photo: id })} alt="expense photo" />
                   </a>
                   <button
+                    type="button"
                     className="link danger photo-del"
                     onClick={async () => {
                       await actions.deletePhoto(id)
@@ -519,6 +526,7 @@ export default function ExpenseView({
 
       {data.access === "edit" && (
         <button
+          type="button"
           className="danger"
           onClick={async () => {
             if (!confirm(`Delete "${e.name}"? This cannot be undone.`)) {

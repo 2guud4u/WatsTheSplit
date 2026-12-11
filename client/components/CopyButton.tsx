@@ -5,6 +5,7 @@ export function CopyButton({ text, className = "" }: { text: string; className?:
   const [copied, setCopied] = useState(false)
   return (
     <button
+      type="button"
       className={className}
       onClick={async () => {
         await navigator.clipboard?.writeText(text)
