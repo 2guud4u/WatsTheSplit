@@ -10,7 +10,6 @@ export default defineConfig({
   rules: {
     "@nkzw/no-instanceof": "off",
     "no-console": "off",
-    "no-promise-executor-return": "off",
     // the suggested .values().filter().map() needs the ES2025 iterator-helpers lib, and the
     // client ships to browsers without guaranteed support; the arrays here are tiny
     "quality/no-array-filter-map": "off",

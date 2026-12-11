@@ -35,7 +35,7 @@ const proc = Bun.spawn(["bun", "server/index.ts"], {
   stdout: "inherit",
   stderr: "inherit",
 })
-await new Promise((r) => setTimeout(r, 800))
+await Bun.sleep(800)
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
@@ -278,7 +278,7 @@ const sseTimer = setTimeout(() => sseTimeout.reject(new Error("no SSE")), 3000)
 const { value } = await Promise.race([reader.read(), sseTimeout.promise])
 clearTimeout(sseTimer)
 check("SSE fires on mutation", new TextDecoder().decode(value).includes("data:"))
-reader.cancel().catch(() => {})
+await reader.cancel().catch(() => {})
 
 // --- delete trip requires name ---
 r = await alice.del(T, { name: "wrong" })
