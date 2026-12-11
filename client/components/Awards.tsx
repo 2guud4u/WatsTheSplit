@@ -289,6 +289,8 @@ function SpendingDetails({
 
 const PIE_COLORS = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4)", "var(--pie-5)", "var(--pie-6)"]
 
+const point = (r: number, a: number) => `${80 + r * Math.cos(2 * Math.PI * a)} ${80 + r * Math.sin(2 * Math.PI * a)}`
+
 // Donut ring sector matching the slice's angular span, so the whole slice —
 // arc, gaps, and the area under the center label — is clickable, while the
 // empty middle stays inert. A 100% share can't be one arc (its endpoints
@@ -296,7 +298,6 @@ const PIE_COLORS = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4
 function wedgePath(a0: number, a1: number): string {
   const outer = 78
   const inner = 46
-  const point = (r: number, a: number) => `${80 + r * Math.cos(2 * Math.PI * a)} ${80 + r * Math.sin(2 * Math.PI * a)}`
   const sweep = a1 - a0
   if (sweep >= 0.9999) {
     return [

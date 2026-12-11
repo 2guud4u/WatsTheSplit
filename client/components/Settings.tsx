@@ -2,7 +2,7 @@ import { useState } from "react"
 import type { DateRange } from "react-day-picker"
 import type { Me, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
-import { flag } from "../utils/format.ts"
+import { flag, parseDay } from "../utils/format.ts"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
 import { RangePicker } from "./RangePicker.tsx"
@@ -15,8 +15,10 @@ function SettingsDates({
   t: { start_date: string | null; end_date: string | null }
   actions: { patchSettings: (p: TripSettingsPatch) => Promise<void> }
 }) {
-  const parse = (s: string | null) => (s ? new Date(s + "T00:00:00") : undefined)
-  const [range, setRange] = useState<DateRange | undefined>({ from: parse(t.start_date), to: parse(t.end_date) })
+  const [range, setRange] = useState<DateRange | undefined>({
+    from: t.start_date ? parseDay(t.start_date) : undefined,
+    to: t.end_date ? parseDay(t.end_date) : undefined,
+  })
   const save = async (r: DateRange | undefined) => {
     await actions.patchSettings({
       start_date: r?.from ? r.from.toISOString().slice(0, 10) : null,

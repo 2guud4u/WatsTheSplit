@@ -125,14 +125,15 @@ export type RateInfo = {
   providerTimestamp: string | null
 }
 
+const row = (code: string) =>
+  db
+    .query<{ usd_rate: number; provider_timestamp: string }, [string]>(
+      "SELECT usd_rate, provider_timestamp FROM fx_latest WHERE code = ?"
+    )
+    .get(code)
+
 // rate = units of `to` per 1 unit of `from`, via the stored USD base.
 export function crossRate(from: string, to: string): RateInfo | null {
-  const row = (code: string) =>
-    db
-      .query<{ usd_rate: number; provider_timestamp: string }, [string]>(
-        "SELECT usd_rate, provider_timestamp FROM fx_latest WHERE code = ?"
-      )
-      .get(code)
   const f = row(from)
   const t = row(to)
   if (!f || !t) {

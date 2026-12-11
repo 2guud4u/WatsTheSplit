@@ -75,6 +75,11 @@ class Dev {
 }
 
 const codeOf = (text: string) => /code is ([A-Z0-9]{4})/.exec(text)?.[1] ?? ""
+const h = (r: { data: Record<string, unknown> }) => r.data.history as JourneyHistoryEntry[]
+const hasReview = (view: { status: number; data: Record<string, unknown> }, expenseCount: number) => {
+  const fun = view.data.fun as { review?: { expenseCount?: number } } | null | undefined
+  return view.status === 200 && fun?.review?.expenseCount === expenseCount
+}
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 
 // ---- config + legacy-path redirect ----
@@ -443,8 +448,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const { app } = newApp()
   const d = new Dev(app)
 
-  const h = (r: { data: Record<string, unknown> }) => r.data.history as JourneyHistoryEntry[]
-
   // two password trips; consent (entering the password) grants edit
   const t1 = await d.post("/api/trips", { name: "T1", trip_currency: "USD", settle_currency: "USD", password: "pw" })
   const t2 = await d.post("/api/trips", { name: "T2", trip_currency: "USD", settle_currency: "USD", password: "pw" })
@@ -595,10 +598,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const enabled = await d.patch(`${journeyPath}/settings`, { fun_leaderboard: true })
   check("Journey Wrapped enabled", enabled.status === 200, enabled.data)
 
-  const hasReview = (view: { status: number; data: Record<string, unknown> }, expenseCount: number) => {
-    const fun = view.data.fun as { review?: { expenseCount?: number } } | null | undefined
-    return view.status === 200 && fun?.review?.expenseCount === expenseCount
-  }
   const tripBefore = await d.get(earlier.path)
   check("Trip Wrapped is hidden 1 ms before UTC midnight", tripBefore.status === 200 && tripBefore.data.fun === null)
   instant = "2026-05-10T00:00:00.000Z"

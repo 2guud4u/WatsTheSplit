@@ -12,6 +12,14 @@ import { Modal } from "./Modal.tsx"
 // the caller); entries it returns null for stay plain text. `tabs` (one per
 // trip, on the journey page) lets the caller switch which trip's entries are
 // shown; switching tabs resets the rate toggle.
+// the Locked Rate, trimmed to 2 significant figures (the stored value is
+// untouched; the UI just stops printing 15 decimals)
+const rate = (r: number) =>
+  r
+    .toPrecision(2)
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "")
+
 export function OweDetailsModal({
   title,
   currency,
@@ -40,13 +48,6 @@ export function OweDetailsModal({
   onTab?: (k: string) => void
 }) {
   const dec = decimals(currency)
-  // the Locked Rate, trimmed to 2 significant figures (the stored value is
-  // untouched; the UI just stops printing 15 decimals)
-  const rate = (r: number) =>
-    r
-      .toPrecision(2)
-      .replace(/(\.\d*?)0+$/, "$1")
-      .replace(/\.$/, "")
   const hasRate = entries.some((en) => en.kind === "expense" && en.rate !== null && en.rate !== undefined)
   return (
     <Modal title={title} onClose={onClose}>

@@ -209,6 +209,9 @@ export const CATEGORIES: Record<string, string> = {
   Wellness: "💆",
   Other: "📦",
 }
+/** An ISO date (YYYY-MM-DD) as a local-midnight Date. */
+export const parseDay = (iso: string) => new Date(`${iso}T00:00:00`)
+
 export const catLabel = (c: string | null | undefined) => (c ? `${CATEGORIES[c] ?? "📦"} ${c}` : "")
 
 // Render a HistoryValue as a human-readable label.

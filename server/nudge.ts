@@ -273,6 +273,9 @@ type NudgeRow = { email: string; sends: number; last_sent_at: string | null; not
  * Creditor Notices. State advances only after a successful send, so a mailer
  * failure retries on the next tick. Returns the number of emails sent.
  */
+const owingAmount = (creds?: Map<string, DebtItem>) =>
+  !!creds && [...creds.values()].some((i) => roundTo(i.amount, i.currency) !== 0)
+
 export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
   const { mailer, baseUrl, now } = deps
   const nowMs = now().getTime()
@@ -303,9 +306,6 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
   // creditor lists are the full enabled picture (minus the owner's off trips),
   // not just due scopes: "everyone who still owes you"
   const allDebts = merge(enabled)
-
-  const owingAmount = (creds?: Map<string, DebtItem>) =>
-    !!creds && [...creds.values()].some((i) => roundTo(i.amount, i.currency) !== 0)
 
   // ---------- nudges: first at scope due, then every 7 days, cap NUDGE_CAP ----------
   for (const [email, creds] of dueDebts) {

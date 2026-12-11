@@ -11,6 +11,8 @@ const check = (name: string, cond: boolean, extra?: unknown) => {
   failed = 1
 }
 
+const isAuditor = (award: { title: string }) => award.title === "The Receipt Auditor"
+
 const wrappedTrip = (token: string, members: [string, string][]): TripRows => ({
   trip: {
     token,
@@ -457,7 +459,6 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
       { member_id: "a2", group_id: "viewer" },
     ]
   )
-  const isAuditor = (award: { title: string }) => award.title === "The Receipt Auditor"
   const actual = [funBoard(first, "a1"), journeyBoard(rows, ["a2"])]
   const namesakes = [funBoard(first, "b"), journeyBoard(rows, ["b"])]
   check(

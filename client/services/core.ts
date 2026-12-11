@@ -3,6 +3,12 @@ import type { Args, CallKey, Handled, Handlers, HrefKey, Params, Res } from "./r
 import type { Transport } from "./transport.ts"
 import { ApiError, BASE, browserTransport } from "./transport.ts"
 
+const notify = (active: Set<() => void>) => {
+  for (const listener of active) {
+    listener()
+  }
+}
+
 export function createApi(t: Transport) {
   // Session bootstrap: the first request goes out alone so the session cookie
   // exists before any parallel requests mint their own (the old ?pw= race).
@@ -30,11 +36,6 @@ export function createApi(t: Transport) {
   // this covers our own in case the stream is lagging or closed).
   const listeners = new Set<() => void>()
   const subscriptions = new Map<string, { listeners: Set<() => void>; close: () => void }>()
-  const notify = (active: Set<() => void>) => {
-    for (const listener of active) {
-      listener()
-    }
-  }
 
   const call = async <K extends CallKey, H extends Handlers<K> = object>(
     route: K,

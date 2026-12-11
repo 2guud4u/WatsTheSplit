@@ -8,7 +8,7 @@ import type {
   Transfer,
 } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
-import { dayISO, decimals, flag, fmt, fmtDay, fmtUnits } from "../utils/format.ts"
+import { dayISO, decimals, flag, fmt, fmtDay, fmtUnits, parseDay } from "../utils/format.ts"
 import { PickChip, SelfChip } from "./Chips.tsx"
 import { ExpenseListRow } from "./ExpenseListRow.tsx"
 import { Modal } from "./Modal.tsx"
@@ -32,7 +32,6 @@ function TripDatesSettings({
   const [openFor, setOpenFor] = useState<string | null>(null)
   const [range, setRange] = useState<DateRange | undefined>()
   const [err, setErr] = useState("")
-  const parse = (s: string | null) => (s ? new Date(s + "T00:00:00") : undefined)
   const openTrip = trips.find((t) => t.token === openFor) ?? null
   // seed the calendar from the trip's saved dates when switching to it
   const toggle = (t: JTrip) => {
@@ -43,7 +42,10 @@ function TripDatesSettings({
       return
     }
     if (openFor !== t.token) {
-      setRange({ from: parse(t.start_date), to: parse(t.end_date) })
+      setRange({
+        from: t.start_date ? parseDay(t.start_date) : undefined,
+        to: t.end_date ? parseDay(t.end_date) : undefined,
+      })
     }
     setErr("")
     setOpenFor(openFor === t.token ? null : t.token)
