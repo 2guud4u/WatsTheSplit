@@ -57,7 +57,7 @@ export function createApi(t: Transport) {
     }
     const isGet = method === "GET"
     if (isGet) {
-      await Promise.allSettled([...inflightWrites])
+      await Promise.allSettled(inflightWrites)
     }
 
     const doSend = async () => sendWire(method, path, file ? undefined : isGet ? undefined : body, file)
