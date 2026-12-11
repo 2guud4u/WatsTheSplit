@@ -39,7 +39,7 @@ export function routes(ctx: RouteCtx): Route[] {
               trip_token: t.token,
               name: newName,
               user_sub: s.user_sub,
-            } as Member
+            }
             db.run("INSERT INTO members (id, trip_token, name, user_sub, created_at) VALUES (?,?,?,?,?)", [
               member.id,
               t.token,
