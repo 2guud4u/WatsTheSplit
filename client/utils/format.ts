@@ -254,6 +254,9 @@ export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): str
     return `${by} removed ${name}`
   }
   const field = e.field
+  if (!field) {
+    return `${by} changed ${name}`
+  }
 
   switch (field) {
     case "name":
@@ -317,9 +320,6 @@ export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): str
       return `${by} added a photo to ${name}`
   }
 
-  if (!field) {
-    return `${by} changed ${name}`
-  }
   const subject = `${field.replaceAll("_", " ")} on ${name}`
   const old = historyValueLabel(e.old_value)
   const next = historyValueLabel(value)
