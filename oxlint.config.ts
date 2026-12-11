@@ -34,6 +34,8 @@ export default defineConfig({
     // each ! sits right after the lookup or guard that makes it safe (a route re-fetching a row
     // its resolver just proved exists, getElementById("root")); a must() helper would only rename it
     "typescript/no-non-null-assertion": "off",
+    // the casts are the typed-API plumbing in client/services/core.ts, DOM event targets, and
+    // lazy db proxies: narrowing facts the compiler cannot see, each at a single boundary
     "typescript/no-unsafe-type-assertion": "off",
   },
   overrides: [
