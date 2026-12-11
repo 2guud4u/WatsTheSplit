@@ -483,8 +483,8 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   // unmerge one
   await d.req("DELETE", `/api/journeys/${jToken}/merge/${oak1}`, {})
   const h1 = await d.get(`/api/journeys/${jToken}/history`)
-  const kinds1 = h(h1).map((e) => e.kind)
-  check("history shows merge + unmerge", kinds1.includes("merge") && kinds1.includes("unmerge"))
+  const kinds1 = new Set(h(h1).map((e) => e.kind))
+  check("history shows merge + unmerge", kinds1.has("merge") && kinds1.has("unmerge"))
   check(
     "history shows a single name for merged copies",
     h(h1).map(historyEntrySentence).includes("Oak merged Oak into one person")
