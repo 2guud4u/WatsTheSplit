@@ -462,7 +462,7 @@ export function routes(ctx: RouteCtx): Route[] {
             logJourneyChange(
               j.token,
               "renamed",
-              { name: name },
+              { name },
               "name",
               { kind: "text", text: j.name },
               { kind: "text", text: name },

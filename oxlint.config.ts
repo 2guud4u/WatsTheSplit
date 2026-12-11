@@ -16,7 +16,6 @@ export default defineConfig({
     "no-unused-expressions": "off",
     "no-unused-vars": "off",
     "no-useless-assignment": "off",
-    "object-shorthand": "off",
     "import/no-namespace": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-conditional-empty-object-spread": "off",
