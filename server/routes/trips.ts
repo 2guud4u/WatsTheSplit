@@ -4,7 +4,7 @@
 
 import { grantConsent, resolveTrip, revokeConsents } from "../access.ts"
 import { isCurrency } from "../currencies.ts"
-import { db, stmt } from "../db.ts"
+import { db } from "../db.ts"
 import { crossRate, latestProviderTimestamp } from "../fx.ts"
 import { tripHistory } from "../history.ts"
 import { effectiveShares, expensePayload, loadTripRows, tripBalances } from "../ledger.ts"
@@ -35,7 +35,7 @@ function pwThrottled(key: string): boolean {
 const pwClear = (key: string) => pwAttempts.delete(key)
 
 export function routes(ctx: RouteCtx): Route[] {
-  const { json, err, now, baseUrl, clientAddress, qTrip, qMember, paymentOfMember, memberIsUsed } = ctx
+  const { json, err, now, baseUrl, clientAddress, qTrip, paymentOfMember, memberIsUsed } = ctx
   return [
     [
       /^\/api\/trips$/,

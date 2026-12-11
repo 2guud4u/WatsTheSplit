@@ -1,9 +1,7 @@
 import type {
   AccessibleTrip,
-  Award,
   ClaimInput,
   Config,
-  ErrorCode,
   ExpensePatch,
   ExpenseView,
   HistoryEntry,

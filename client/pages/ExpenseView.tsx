@@ -3,7 +3,7 @@ import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
 import { PageHead } from "../components/PageHead.tsx"
 import { showSnack } from "../components/Snack.tsx"
 import { useExpense } from "../hooks/useExpense.ts"
-import type { ExpenseView as ExpenseData, ExpensePatch } from "../services/api.ts"
+import type { ExpensePatch } from "../services/api.ts"
 import { api, describeError, isApiError } from "../services/api.ts"
 import { CATEGORIES, CURRENCY_COUNTRIES, decimals, fmt, toMinor } from "../utils/format.ts"
 

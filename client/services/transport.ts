@@ -18,7 +18,7 @@ export class ApiError<C extends string = ErrorCode> extends Error {
   }
 }
 
-export function isApiError<K extends string, P extends string>(e: unknown, ...codes: P[]): e is ApiError<P> {
+export function isApiError<P extends string>(e: unknown, ...codes: P[]): e is ApiError<P> {
   return e instanceof ApiError && (codes.length === 0 || codes.includes(e.code as P))
 }
 

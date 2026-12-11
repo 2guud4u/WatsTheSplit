@@ -11,7 +11,6 @@ export default defineConfig({
     "@nkzw/no-instanceof": "off",
     "no-console": "off",
     "no-promise-executor-return": "off",
-    "no-unused-vars": "off",
     "import/no-namespace": "off",
     "quality/no-array-filter-map": "off",
     "quality/no-conditional-empty-object-spread": "off",

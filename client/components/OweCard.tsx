@@ -1,4 +1,4 @@
-import React, { useState } from "react"
+import React from "react"
 import type { PaymentMethod } from "../../shared/wire.ts"
 import { fmtUnits } from "../utils/format.ts"
 

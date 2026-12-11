@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { Awards } from "../components/Awards.tsx"
-import { PickChip, SelfChip } from "../components/Chips.tsx"
+import { SelfChip } from "../components/Chips.tsx"
 import { HistoryCard } from "../components/HistoryCard.tsx"
 import { DetailModal, JourneySettings, MarkPaidModal, TripsTab } from "../components/JourneyCards.tsx"
 import { Modal } from "../components/Modal.tsx"
@@ -10,13 +10,7 @@ import { ShareLink } from "../components/ShareLink.tsx"
 import { SignInButton } from "../components/SignIn.tsx"
 import { useJourney } from "../hooks/useJourney.ts"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
-import type {
-  JourneyView as JourneyData,
-  JourneySettingsPatch,
-  JourneyTrip as JTrip,
-  Me,
-  Transfer,
-} from "../services/api.ts"
+import type { JourneyView as JourneyData, JourneyTrip as JTrip, Me, Transfer } from "../services/api.ts"
 import { BASE, describeError } from "../services/api.ts"
 import { flag } from "../utils/format.ts"
 

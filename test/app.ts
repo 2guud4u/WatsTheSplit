@@ -478,7 +478,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   // merge the two Oak members
   const m = await d.post(`/api/journeys/${jToken}/merge`, { member_ids: [oak1, oak2] })
   check("merged", m.status === 200, m.data)
-  const gid = str(m.data.group_id)
 
   // unmerge one
   await d.req("DELETE", `/api/journeys/${jToken}/merge/${oak1}`, {})

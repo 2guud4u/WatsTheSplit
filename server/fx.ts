@@ -138,7 +138,7 @@ export function crossRate(from: string, to: string): RateInfo | null {
   if (!f || !t) {
     return null
   }
-  const [maxTs, minTs] = [f.provider_timestamp, t.provider_timestamp].sort()
+  const [, minTs] = [f.provider_timestamp, t.provider_timestamp].sort()
   return {
     rate: t.usd_rate / f.usd_rate,
     provider: "openexchangerates",

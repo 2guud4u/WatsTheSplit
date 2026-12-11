@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { Awards } from "../components/Awards.tsx"
-import { PickChip, SelfChip } from "../components/Chips.tsx"
+import { SelfChip } from "../components/Chips.tsx"
 import { ClaimCard } from "../components/ClaimCard.tsx"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
 import { ExpenseListRow } from "../components/ExpenseListRow.tsx"
@@ -11,7 +11,6 @@ import { OweDetailsModal } from "../components/OweDetailsModal.tsx"
 import { PageHead, Tabs } from "../components/PageHead.tsx"
 import {
   markPaymentPromptSeen,
-  PaymentForm,
   PaymentPromptModal,
   paymentHasInfo,
   paymentPromptSeen,
@@ -23,9 +22,9 @@ import { SignInButton } from "../components/SignIn.tsx"
 import { showSnack } from "../components/Snack.tsx"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
 import { useTrip } from "../hooks/useTrip.ts"
-import type { ClaimInput, Config, Me, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
-import { BASE, describeError } from "../services/api.ts"
-import { CATEGORIES, decimals, flag, fmt, fmtUnits, toMinor } from "../utils/format.ts"
+import type { ClaimInput, Config, Me, TripView as TripData } from "../services/api.ts"
+import { BASE } from "../services/api.ts"
+import { CATEGORIES, decimals, fmt, fmtUnits, toMinor } from "../utils/format.ts"
 
 // One owe-card with its own details modal. Defined at module level (NOT inside
 // TripView's render) so React keeps the same component instance across

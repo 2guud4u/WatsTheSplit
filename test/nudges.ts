@@ -286,7 +286,7 @@ async function threeWay(app: (req: Request) => Promise<Response>, sent: SentMail
 
 {
   const { app, mailer, sent } = newApp()
-  const { alice, carol } = await threeWay(app, sent)
+  await threeWay(app, sent)
 
   // nudge 1 (Jan 5), 2 (Jan 12), 3 (Jan 19) — then silence for the debtor
   for (const d of ["2026-01-05", "2026-01-12", "2026-01-19"]) {

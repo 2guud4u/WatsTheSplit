@@ -1,20 +1,5 @@
 import type { ErrorCode } from "../shared/wire.ts"
-import type { TripAccess } from "./access.ts"
-import {
-  accessibleTrips,
-  ensureSession,
-  grantConsent,
-  grantJourneyAccess,
-  hasAccess,
-  journeyAccess,
-  journeyGrant,
-  linkedMember,
-  myMember,
-  resolveJourney,
-  resolveTrip,
-  revokeConsents,
-  setCookieSecure,
-} from "./access.ts"
+import { ensureSession, setCookieSecure } from "./access.ts"
 import type { Mailer } from "./auth.ts"
 import { createAuth } from "./auth.ts"
 import { readBodyWithLimit } from "./body.ts"
@@ -81,7 +66,6 @@ export function createApp(deps: AppDeps) {
   // localhost dev over http would otherwise drop the session cookie.
   setCookieSecure(BASE_URL.startsWith("https://"))
   const DIST = deps.dist
-  const COOKIE = "wts_session"
 
   const json = (data: unknown, init: ResponseInit = {}) =>
     new Response(JSON.stringify(data), {
@@ -95,9 +79,6 @@ export function createApp(deps: AppDeps) {
   const qMember = { get: (id: string) => stmt<Member, [string]>("SELECT * FROM members WHERE id = ?").get(id) }
   const qTrip = { get: (t: string) => stmt<Trip, [string]>("SELECT * FROM trips WHERE token = ?").get(t) }
   const qJourney = { get: (t: string) => stmt<Journey, [string]>("SELECT * FROM journeys WHERE token = ?").get(t) }
-  const qSession = {
-    get: (t: string) => stmt<Session, [string]>("SELECT token, user_sub FROM sessions WHERE token = ?").get(t),
-  }
   const qExpense = { get: (id: string) => stmt<ExpenseRow, [string]>("SELECT * FROM expenses WHERE id = ?").get(id) }
   const qItem = {
     get: (id: string) =>
@@ -110,10 +91,6 @@ export function createApp(deps: AppDeps) {
       stmt<{ id: string; expense_id: string; mime: string; data: Uint8Array }, [string]>(
         "SELECT id, expense_id, mime, data FROM expense_photos WHERE id = ?"
       ).get(id),
-  }
-  const qSettlement = {
-    get: (id: string) =>
-      stmt<{ id: string; trip_token: string }, [string]>("SELECT id, trip_token FROM settlements WHERE id = ?").get(id),
   }
 
   // A linked member's Payment Method is their account's (shared across all trips).
