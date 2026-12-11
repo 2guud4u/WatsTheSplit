@@ -170,7 +170,7 @@ export function createApp(deps: AppDeps) {
         "SELECT id FROM members WHERE trip_token = ? AND name = ? COLLATE NOCASE"
       )
       .all(tripToken, name)
-      .find((m) => m.id !== excludeId)
+      .some((m) => m.id !== excludeId)
   }
 
   type Body = Record<string, unknown>
