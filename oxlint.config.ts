@@ -21,6 +21,8 @@ export default defineConfig({
     // Promise<unknown>/() => unknown on callbacks and handler maps mean "result ignored", and
     // Promise<Ok> is not assignable to Promise<void>, so narrowing them forces wrapper awaits
     "quality/no-unknown-returns": "off",
+    // Record<string, unknown> is the wire boundary: request Body, ApiError.data and parsed JSON
+    // replies, narrowed at each use
     "quality/no-unsafe-dictionary-type": "off",
     "react/set-state-in-effect": "off",
     // the preset wants Array<T>; this codebase writes T[] everywhere (208 sites) and
