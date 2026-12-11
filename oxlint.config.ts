@@ -30,6 +30,8 @@ export default defineConfig({
     "react/no-unescaped-entities": "off",
     "react/refs": "off",
     "react/set-state-in-effect": "off",
+    // the preset wants Array<T>; this codebase writes T[] everywhere (208 sites) and
+    // nothing but style depends on it, so converting is pure churn
     "typescript/array-type": "off",
     "typescript/no-empty-object-type": "off",
     "typescript/no-misused-spread": "off",
