@@ -36,7 +36,7 @@ export function createApi(t: Transport) {
     }
   }
 
-  const call = async <K extends CallKey, H extends Handlers<K> = {}>(
+  const call = async <K extends CallKey, H extends Handlers<K> = object>(
     route: K,
     ...rest: Args<K, H>
   ): Promise<Res<K> | Handled<H>> => {

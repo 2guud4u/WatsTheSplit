@@ -34,8 +34,8 @@ type TripGate = "trip_not_found" | "password_required"
 type JourneyGate = "journey_not_found" | "no_access"
 
 interface Routes {
-  "GET /api/config": R<{}, Config>
-  "GET /api/me": R<{}, Me>
+  "GET /api/config": R<object, Config>
+  "GET /api/me": R<object, Me>
   "PUT /api/me": R<{ payment?: PaymentMethod; opt_out_nudge?: boolean }, Me, "not_signed_in">
   "POST /api/auth/email": R<{ email: string }, Ok, "bad_email" | "too_many_codes" | "send_failed">
   "POST /api/auth/email/verify": R<
@@ -43,15 +43,15 @@ interface Routes {
     Ok,
     "no_code" | "code_expired" | "too_many_attempts" | "wrong_code"
   >
-  "POST /api/auth/signout": R<{}, Ok>
-  "GET /api/my-trips": R<{}, MyTrips>
-  "GET /api/my-journeys": R<{}, MyJourneys>
-  "GET /api/accessible-trips": R<{}, { trips: AccessibleTrip[] }>
-  "GET /api/member-suggestions": R<{}, MemberSuggestions>
+  "POST /api/auth/signout": R<object, Ok>
+  "GET /api/my-trips": R<object, MyTrips>
+  "GET /api/my-journeys": R<object, MyJourneys>
+  "GET /api/accessible-trips": R<object, { trips: AccessibleTrip[] }>
+  "GET /api/member-suggestions": R<object, MemberSuggestions>
 
   "POST /api/trips": R<NewTrip, { token: string; url: string }, "name_required" | "bad_currency" | "password_required">
-  "GET /api/trips/:trip": R<{}, TripView, TripGate>
-  "GET /api/trips/:trip/history": R<{}, { history: HistoryEntry[] }, TripGate>
+  "GET /api/trips/:trip": R<object, TripView, TripGate>
+  "GET /api/trips/:trip/history": R<object, { history: HistoryEntry[] }, TripGate>
   "DELETE /api/trips/:trip": R<{ name: string }, Ok, TripGate | "name_mismatch">
   "POST /api/trips/:trip/password": R<
     { password: string },
@@ -69,7 +69,7 @@ interface Routes {
     TripGate | "member_not_found" | "member_linked" | "name_taken" | "member_or_name_required"
   >
   "POST /api/trips/:trip/members": R<{ name: string }, { id: string }, TripGate | "name_required" | "name_taken">
-  "POST /api/trips/:trip/detail-view": R<{}, Ok, TripGate>
+  "POST /api/trips/:trip/detail-view": R<object, Ok, TripGate>
   "POST /api/trips/:trip/expenses": R<
     NewExpense,
     { id: string },
@@ -82,15 +82,15 @@ interface Routes {
     Ok,
     TripGate | "member_not_found" | "name_required" | "name_taken" | "not_your_member"
   >
-  "DELETE /api/members/:member": R<{}, Ok, TripGate | "member_not_found" | "member_in_use" | "cannot_remove_self">
+  "DELETE /api/members/:member": R<object, Ok, TripGate | "member_not_found" | "member_in_use" | "cannot_remove_self">
 
-  "GET /api/expenses/:expense": R<{}, ExpenseView, "expense_not_found" | "password_required">
+  "GET /api/expenses/:expense": R<object, ExpenseView, "expense_not_found" | "password_required">
   "PATCH /api/expenses/:expense": R<
     ExpensePatch,
     Ok,
     "expense_not_found" | "password_required" | "bad_total" | "bad_payer" | "payer_only" | "bad_currency"
   >
-  "DELETE /api/expenses/:expense": R<{}, Ok, "expense_not_found" | "password_required">
+  "DELETE /api/expenses/:expense": R<object, Ok, "expense_not_found" | "password_required">
   "PUT /api/expenses/:expense/paid": R<
     { member_id: string; paid: boolean },
     Ok,
@@ -118,27 +118,27 @@ interface Routes {
     "expense_not_found" | "password_required" | "not_image" | "empty" | "too_large"
   >
   "PATCH /api/items/:item": R<ItemPatch, Ok, "item_not_found" | "password_required" | "member_not_found" | "bad_amount">
-  "DELETE /api/items/:item": R<{}, Ok, "item_not_found" | "password_required">
-  "DELETE /api/photos/:photo": R<{}, Ok, "photo_not_found" | "password_required">
-  "DELETE /api/settlements/:settlement": R<{}, Ok, "settlement_not_found" | "password_required">
+  "DELETE /api/items/:item": R<object, Ok, "item_not_found" | "password_required">
+  "DELETE /api/photos/:photo": R<object, Ok, "photo_not_found" | "password_required">
+  "DELETE /api/settlements/:settlement": R<object, Ok, "settlement_not_found" | "password_required">
 
   "POST /api/journeys": R<NewJourney, { token: string }, "no_trips" | "settle_currency_mismatch">
-  "GET /api/journeys/:journey": R<{}, JourneyView, JourneyGate>
-  "GET /api/journeys/:journey/history": R<{}, { history: JourneyHistoryEntry[] }, JourneyGate>
+  "GET /api/journeys/:journey": R<object, JourneyView, JourneyGate>
+  "GET /api/journeys/:journey/history": R<object, { history: JourneyHistoryEntry[] }, JourneyGate>
   "DELETE /api/journeys/:journey": R<{ name: string }, Ok, JourneyGate | "name_mismatch">
-  "POST /api/journeys/:journey/join": R<{}, Ok, "journey_not_found">
+  "POST /api/journeys/:journey/join": R<object, Ok, "journey_not_found">
   "POST /api/journeys/:journey/trips": R<
     { trip_token: string },
     Ok,
     JourneyGate | "trip_not_found" | "no_trip_access" | "already_in_journey" | "settle_currency_mismatch"
   >
-  "DELETE /api/journeys/:journey/trips/:trip": R<{}, Ok, JourneyGate>
+  "DELETE /api/journeys/:journey/trips/:trip": R<object, Ok, JourneyGate>
   "POST /api/journeys/:journey/merge": R<
     { member_ids: string[] },
     Ok & { group_id: string },
     JourneyGate | "need_two_members"
   >
-  "DELETE /api/journeys/:journey/merge/:member": R<{}, Ok, JourneyGate>
+  "DELETE /api/journeys/:journey/merge/:member": R<object, Ok, JourneyGate>
   "PATCH /api/journeys/:journey/settings": R<
     JourneySettingsPatch,
     Ok,
@@ -155,14 +155,14 @@ type PathParams<P> = P extends `${string}:${infer N}/${infer Rest}`
   ? { [k in N]: string } & PathParams<`/${Rest}`>
   : P extends `${string}:${infer N}`
     ? { [k in N]: string }
-    : {}
-type Params<K> = K extends `${string} ${infer P}` ? PathParams<P> : {}
+    : object
+type Params<K> = K extends `${string} ${infer P}` ? PathParams<P> : object
 type Body<K extends CallKey> = Routes[K] extends { body: infer B } ? B : never
 type Res<K extends CallKey> = Routes[K] extends { res: infer R } ? R : never
 type Codes<K extends CallKey> = Routes[K] extends { err: infer E } ? E : never
 type Input<K extends CallKey> = Params<K> & (Body<K> extends Blob ? { file: Blob } : Body<K>)
 
-type Args<K extends CallKey, H> = {} extends Input<K> ? [input?: Input<K>, on?: H] : [input: Input<K>, on?: H]
+type Args<K extends CallKey, H> = object extends Input<K> ? [input?: Input<K>, on?: H] : [input: Input<K>, on?: H]
 type Handlers<K extends CallKey> = { [C in Codes<K> & string]?: (e: ApiError<C>) => unknown }
 type Handled<H> = { [C in keyof H]: H[C] extends (...a: unknown[]) => infer T ? Awaited<T> : never }[keyof H]
 

@@ -26,7 +26,6 @@ export default defineConfig({
     // the preset wants Array<T>; this codebase writes T[] everywhere (208 sites) and
     // nothing but style depends on it, so converting is pure churn
     "typescript/array-type": "off",
-    "typescript/no-empty-object-type": "off",
     "typescript/no-misused-spread": "off",
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-argument": "off",
