@@ -8,6 +8,9 @@ export default defineConfig({
   // Temporarily off to land the preset as a passing baseline; each is
   // re-enabled (with fixes) or justified in its own commit.
   rules: {
+    // `x instanceof Response` is the one guard the access layer (resolveTrip, resolveJourney)
+    // and the Abort/ApiError seams use to tell a result from an early reply; replacing it
+    // means re-modelling those unions, not tidying 38 call sites
     "@nkzw/no-instanceof": "off",
     // the suggested .values().filter().map() needs the ES2025 iterator-helpers lib, and the
     // client ships to browsers without guaranteed support; the arrays here are tiny
