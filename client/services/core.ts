@@ -30,7 +30,9 @@ export function createApi(t: Transport) {
   const listeners = new Set<() => void>()
   const subscriptions = new Map<string, { listeners: Set<() => void>; close: () => void }>()
   const notify = (active: Set<() => void>) => {
-    for (const listener of active) listener()
+    for (const listener of active) {
+      listener()
+    }
   }
 
   const call = async <K extends CallKey, H extends Handlers<K> = {}>(
@@ -43,13 +45,19 @@ export function createApi(t: Transport) {
     const body: Record<string, unknown> = {}
     let file: Blob | undefined
     const path = tpl.replace(paramRe, (_m, name: string) => encodeURIComponent(String(input[name])))
-    for (const [k, v] of Object.entries(input)) if (!tpl.includes(`:${k}`)) body[k] = v
+    for (const [k, v] of Object.entries(input)) {
+      if (!tpl.includes(`:${k}`)) {
+        body[k] = v
+      }
+    }
     if ("file" in body) {
       file = body.file as Blob
       delete body.file
     }
     const isGet = method === "GET"
-    if (isGet) await Promise.allSettled([...inflightWrites])
+    if (isGet) {
+      await Promise.allSettled([...inflightWrites])
+    }
 
     const doSend = async () => sendWire(method, path, file ? undefined : isGet ? undefined : body, file)
     let r: { status: number; data: unknown }
@@ -69,14 +77,20 @@ export function createApi(t: Transport) {
       }
     }
     const data = (r.data ?? {}) as Record<string, unknown>
-    if (r.status === 0) throw new ApiError(0, "network" as ErrorCode)
+    if (r.status === 0) {
+      throw new ApiError(0, "network" as ErrorCode)
+    }
     if (r.status >= 400) {
       const code = String(data.error ?? `http_${r.status}`) as ErrorCode
       const h = (on as Record<string, ((e: ApiError) => unknown) | undefined>)[code]
-      if (h) return h(new ApiError(r.status, code, data)) as Handled<H>
+      if (h) {
+        return h(new ApiError(r.status, code, data)) as Handled<H>
+      }
       throw new ApiError(r.status, code, data)
     }
-    if (!isGet) notify(listeners)
+    if (!isGet) {
+      notify(listeners)
+    }
     // Cast = wire contract: the Routes table declares the shape the server
     // produces for this key; nothing validates it at runtime.
     return data as Res<K>
@@ -87,17 +101,22 @@ export function createApi(t: Transport) {
     listeners.add(l)
     for (const tok of tripTokens) {
       const sub = subscriptions.get(tok)
-      if (sub) sub.listeners.add(l)
-      else {
+      if (sub) {
+        sub.listeners.add(l)
+      } else {
         const active = new Set([l])
         subscriptions.set(tok, { listeners: active, close: t.subscribe(tok, () => notify(active)) })
       }
     }
     return () => {
-      if (!listeners.delete(l)) return
+      if (!listeners.delete(l)) {
+        return
+      }
       for (const tok of tripTokens) {
         const sub = subscriptions.get(tok)
-        if (!sub?.listeners.delete(l)) continue
+        if (!sub?.listeners.delete(l)) {
+          continue
+        }
         if (!sub.listeners.size) {
           sub.close()
           subscriptions.delete(tok)

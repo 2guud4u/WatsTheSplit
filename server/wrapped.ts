@@ -23,7 +23,9 @@ function board(
     const labels: string[] = []
     for (const key of members) {
       const person = st.people.get(key)
-      if (person) labels.push(person.name)
+      if (person) {
+        labels.push(person.name)
+      }
     }
     return {
       emoji: rule.emoji,
@@ -53,12 +55,18 @@ export function funBoard(
   const keys = new Map<string, string>()
   for (const m of rows.members) {
     keys.set(m.id, m.id)
-    if (!m.opted_out_fun) people.set(m.id, personStats(m.name, m.detail_views ?? 0))
+    if (!m.opted_out_fun) {
+      people.set(m.id, personStats(m.name, m.detail_views ?? 0))
+    }
   }
   const st = emptyStats(people, rows.members.length)
   collectStats(st, rows, keys)
   const outgoing = new Map<string, Amount>()
-  for (const { from, amount } of pairs) if (people.has(from)) tally(outgoing, from, amount)
+  for (const { from, amount } of pairs) {
+    if (people.has(from)) {
+      tally(outgoing, from, amount)
+    }
+  }
   return board(st, rows.trip.settle_currency, outgoing, pairs.length > 0, false, viewerMemberId)
 }
 
@@ -68,9 +76,15 @@ export function journeyBoard(
   myMemberIds: readonly string[] = [],
   { persons, transfers } = journeyBalance(jr)
 ): FunBoard {
-  if (jr.trips.length === 0) return { awards: [] }
+  if (jr.trips.length === 0) {
+    return { awards: [] }
+  }
   const members = new Map<string, Member>()
-  for (const trip of jr.trips) for (const member of trip.members) members.set(member.id, member)
+  for (const trip of jr.trips) {
+    for (const member of trip.members) {
+      members.set(member.id, member)
+    }
+  }
   const keys = new Map<string, string>()
   const personKeys = new Map<string, string>()
   const people = new Map<string, PersonStats>()
@@ -83,15 +97,21 @@ export function journeyBoard(
     for (const memberId of person.memberIds) {
       keys.set(memberId, key)
       const member = members.get(memberId)
-      if (member?.opted_out_fun) hidden = true
+      if (member?.opted_out_fun) {
+        hidden = true
+      }
       views += member?.detail_views ?? 0
     }
-    if (!hidden) people.set(key, personStats(person.name, views))
+    if (!hidden) {
+      people.set(key, personStats(person.name, views))
+    }
   }
   let viewerKey: string | null = null
   for (const id of myMemberIds) {
     const key = keys.get(id)
-    if (!key) continue
+    if (!key) {
+      continue
+    }
     if (viewerKey !== null && viewerKey !== key) {
       viewerKey = null
       break
@@ -99,11 +119,15 @@ export function journeyBoard(
     viewerKey = key
   }
   const st = emptyStats(people, persons.size)
-  for (const trip of jr.trips) collectStats(st, trip, keys)
+  for (const trip of jr.trips) {
+    collectStats(st, trip, keys)
+  }
   const outgoing = new Map<string, Amount>()
   for (const { from_key, amount } of transfers) {
     const key = personKeys.get(from_key)
-    if (key && people.has(key)) tally(outgoing, key, amount)
+    if (key && people.has(key)) {
+      tally(outgoing, key, amount)
+    }
   }
   return board(st, jr.journey.settle_currency, outgoing, transfers.length > 0, true, viewerKey)
 }

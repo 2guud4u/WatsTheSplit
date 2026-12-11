@@ -6,7 +6,9 @@ let _db: Database | null = null
 
 /** The open database. Throws if openDb() hasn't run — every import below must stay lazy. */
 export const getDb = () => {
-  if (!_db) throw new Error("openDb() must run before any db use")
+  if (!_db) {
+    throw new Error("openDb() must run before any db use")
+  }
   return _db
 }
 

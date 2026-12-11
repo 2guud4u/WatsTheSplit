@@ -7,7 +7,9 @@ import { db } from "./db.ts"
 const listeners = new Map<string, Set<ReadableStreamDefaultController>>()
 
 export function addListener(tripToken: string, c: ReadableStreamDefaultController) {
-  if (!listeners.has(tripToken)) listeners.set(tripToken, new Set())
+  if (!listeners.has(tripToken)) {
+    listeners.set(tripToken, new Set())
+  }
   listeners.get(tripToken)!.add(c)
 }
 export function removeListener(tripToken: string, c: ReadableStreamDefaultController) {
@@ -16,7 +18,9 @@ export function removeListener(tripToken: string, c: ReadableStreamDefaultContro
 
 export function trip(token: string) {
   const set = listeners.get(token)
-  if (!set) return
+  if (!set) {
+    return
+  }
   for (const c of set) {
     try {
       c.enqueue(`data: {"t":${Date.now()}}\n\n`)
@@ -30,5 +34,7 @@ export function journey(journeyToken: string) {
   const trips = db
     .query<{ trip_token: string }, [string]>("SELECT trip_token FROM journey_trips WHERE journey_token = ?")
     .all(journeyToken)
-  for (const t of trips) trip(t.trip_token)
+  for (const t of trips) {
+    trip(t.trip_token)
+  }
 }

@@ -26,23 +26,31 @@ export function RangePicker({
 
   const onDown = (e: React.PointerEvent) => {
     const d = dayAt(e)
-    if (!d) return
+    if (!d) {
+      return
+    }
     start.current = d
     moved.current = false
     ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
   }
   const onMove = (e: React.PointerEvent) => {
     const s = start.current
-    if (!s) return
+    if (!s) {
+      return
+    }
     const d = dayAt(e)
-    if (!d || d.getTime() === s.getTime()) return
+    if (!d || d.getTime() === s.getTime()) {
+      return
+    }
     moved.current = true
     onChange(s <= d ? { from: s, to: d } : { from: d, to: s })
   }
   const onUp = (e: React.PointerEvent) => {
     const s = start.current
     start.current = null
-    if (!s) return
+    if (!s) {
+      return
+    }
     suppress.current = true
     if (moved.current) {
       moved.current = false

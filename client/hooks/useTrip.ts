@@ -31,7 +31,9 @@ export function useTrip(token: string) {
       setNeedsPassword(true)
       return
     }
-    if (!d) return
+    if (!d) {
+      return
+    }
     setLoadError("")
     setData(d)
     setNeedsPassword(false)
@@ -75,7 +77,9 @@ export function useTrip(token: string) {
           }
         )
         .catch(() => "offline" as const)
-      if (typeof r === "string") return r
+      if (typeof r === "string") {
+        return r
+      }
       setNeedsPassword(false)
       void load()
       return "ok"
@@ -100,7 +104,9 @@ export function useTrip(token: string) {
         await api.call("PUT /api/me", { payment })
       } else {
         const memberId = me?.id
-        if (memberId) await api.call("PATCH /api/members/:member", { member: memberId, payment })
+        if (memberId) {
+          await api.call("PATCH /api/members/:member", { member: memberId, payment })
+        }
       }
       void load()
     },

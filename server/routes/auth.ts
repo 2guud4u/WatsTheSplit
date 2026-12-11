@@ -46,9 +46,12 @@ export function routes(ctx: RouteCtx): Route[] {
       /^\/api\/me$/,
       "PUT",
       async (_req, _m, body, s) => {
-        if (!s.user_sub) return err(401, "not_signed_in")
-        if (body.opt_out_nudge !== undefined)
+        if (!s.user_sub) {
+          return err(401, "not_signed_in")
+        }
+        if (body.opt_out_nudge !== undefined) {
           db.run("UPDATE users SET opt_out_nudge = ? WHERE email = ?", [body.opt_out_nudge ? 1 : 0, s.user_sub])
+        }
         // undefined = don't change; null = clear (set NULL); string = set (trim).
         const p = body.payment as { phone?: unknown; venmo?: unknown; cash_app?: unknown } | undefined
         if (p) {
@@ -59,12 +62,16 @@ export function routes(ctx: RouteCtx): Route[] {
             ["venmo", p.venmo],
             ["cash_app", p.cash_app],
           ] as const) {
-            if (v === undefined) continue
+            if (v === undefined) {
+              continue
+            }
             const val = v === null ? null : String(v).trim() || null
             pairs.push(`${col} = ?`)
             vals.push(val)
           }
-          if (pairs.length) db.run(`UPDATE users SET ${pairs.join(", ")} WHERE email = ?`, [...vals, s.user_sub])
+          if (pairs.length) {
+            db.run(`UPDATE users SET ${pairs.join(", ")} WHERE email = ?`, [...vals, s.user_sub])
+          }
         }
         const user = stmt<
           {
@@ -95,10 +102,16 @@ export function routes(ctx: RouteCtx): Route[] {
         const email = String(body.email ?? "")
           .trim()
           .toLowerCase()
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err(400, "bad_email")
+        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+          return err(400, "bad_email")
+        }
         const r = await auth.sendCode(email)
-        if (r === "rate_limited") return err(429, "too_many_codes")
-        if (r === "send_failed") return err(502, "send_failed")
+        if (r === "rate_limited") {
+          return err(429, "too_many_codes")
+        }
+        if (r === "send_failed") {
+          return err(502, "send_failed")
+        }
         return json({ ok: true })
       },
     ],
@@ -111,10 +124,18 @@ export function routes(ctx: RouteCtx): Route[] {
           .trim()
           .toLowerCase()
         const r = await auth.checkCode(email, String(body.code ?? ""))
-        if (r === "no_code") return err(400, "no_code")
-        if (r === "code_expired") return err(400, "code_expired")
-        if (r === "too_many_attempts") return err(429, "too_many_attempts")
-        if (r === "wrong_code") return err(403, "wrong_code")
+        if (r === "no_code") {
+          return err(400, "no_code")
+        }
+        if (r === "code_expired") {
+          return err(400, "code_expired")
+        }
+        if (r === "too_many_attempts") {
+          return err(429, "too_many_attempts")
+        }
+        if (r === "wrong_code") {
+          return err(403, "wrong_code")
+        }
         const result = mutate(() => {
           db.run("INSERT INTO users (email) VALUES (?) ON CONFLICT(email) DO NOTHING", [email])
           // Signing in locks the names this device already picked: each unlinked
@@ -156,7 +177,9 @@ export function routes(ctx: RouteCtx): Route[] {
               vals.push(m.cash_app)
             }
           }
-          if (pairs.length) db.run(`UPDATE users SET ${pairs.join(", ")} WHERE email = ?`, [...vals, email])
+          if (pairs.length) {
+            db.run(`UPDATE users SET ${pairs.join(", ")} WHERE email = ?`, [...vals, email])
+          }
           const trips = db
             .query<{ trip_token: string }, [string]>("SELECT trip_token FROM claims WHERE session_token = ?")
             .all(s.token)
@@ -166,8 +189,12 @@ export function routes(ctx: RouteCtx): Route[] {
           const newToken = rotateSession(s, email)
           return { trips, newToken }
         })
-        if (result instanceof Response) return result
-        for (const { trip_token } of result.trips) notify.trip(trip_token)
+        if (result instanceof Response) {
+          return result
+        }
+        for (const { trip_token } of result.trips) {
+          notify.trip(trip_token)
+        }
         // the rotated token rides out on this response's cookie
         return new Response(JSON.stringify({ ok: true }), {
           headers: {
@@ -191,7 +218,9 @@ export function routes(ctx: RouteCtx): Route[] {
       /^\/api\/my-trips$/,
       "GET",
       async (_req, _m, _body, s) => {
-        if (!s.user_sub) return json({ trips: [] })
+        if (!s.user_sub) {
+          return json({ trips: [] })
+        }
         return json({
           trips: db
             .query(

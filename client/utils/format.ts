@@ -3,8 +3,12 @@ import type { HistoryEntry, HistoryValue, JourneyHistoryEntry } from "../../shar
 export function decimals(code: string): number {
   const z = "BIF,CLP,DJF,GNF,ISK,JPY,KMF,KRW,PYG,RWF,UGX,VND,VUV,XAF,XOF,XPF"
   const t = "BHD,IQD,JOD,KWD,LYD,OMR,TND"
-  if (z.includes(code)) return 0
-  if (t.includes(code)) return 3
+  if (z.includes(code)) {
+    return 0
+  }
+  if (t.includes(code)) {
+    return 3
+  }
   return 2
 }
 // accepts thousands separators: "1,234.56" -> 123456
@@ -183,7 +187,9 @@ const CC: Record<string, string> = {
 }
 export function flag(code: string): string {
   const cc = CC[code]
-  if (!cc) return "🏳️"
+  if (!cc) {
+    return "🏳️"
+  }
   return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
 }
 
@@ -232,15 +238,21 @@ const historyValueLabel = (v: HistoryValue | null): string => {
 /** Render a Change using the names and values captured when it happened. */
 export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): string => {
   const by = e.by || "Someone"
-  if (!("entity_type" in e)) return journeyHistorySentence(e, by)
+  if (!("entity_type" in e)) {
+    return journeyHistorySentence(e, by)
+  }
   const name = e.entity_name
   const value = e.new_value
   if (e.entity_type === "settlement") {
     const amount = e.kind === "deleted" ? e.old_value : value
     return amount?.kind === "amount" ? `${name} · ${historyValueLabel(amount)}` : name
   }
-  if (e.kind === "created") return `${by} added ${name}`
-  if (e.kind === "deleted") return `${by} removed ${name}`
+  if (e.kind === "created") {
+    return `${by} added ${name}`
+  }
+  if (e.kind === "deleted") {
+    return `${by} removed ${name}`
+  }
   const field = e.field
 
   switch (field) {
@@ -249,19 +261,27 @@ export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): str
     case "total_minor":
       return `${by} set ${name}'s total to ${historyValueLabel(value)}`
     case "payer_member_id":
-      if (value?.kind === "member") return `${by} set ${name}'s payer to ${value.member_name}`
-      if (value?.kind === "none") return `${by} cleared the payer on ${name}`
+      if (value?.kind === "member") {
+        return `${by} set ${name}'s payer to ${value.member_name}`
+      }
+      if (value?.kind === "none") {
+        return `${by} cleared the payer on ${name}`
+      }
       break
     case "share":
       if (value?.kind === "share") {
         const share = `${value.member_name}'s share on ${name}`
-        if (value.amount_minor === null) return `${by} cleared ${share}`
+        if (value.amount_minor === null) {
+          return `${by} cleared ${share}`
+        }
         const verb = e.old_value?.kind === "share" && e.old_value.amount_minor === null ? "set" : "changed"
         return `${by} ${verb} ${share} to ${historyValueLabel(value)}`
       }
       break
     case "paid":
-      if (value?.kind === "member_flag") return `${by} marked ${historyValueLabel(value)} on ${name}`
+      if (value?.kind === "member_flag") {
+        return `${by} marked ${historyValueLabel(value)} on ${name}`
+      }
       break
     case "participants":
       if (value?.kind === "member_flag") {
@@ -271,30 +291,47 @@ export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): str
       }
       break
     case "paid_out":
-      if (value?.kind === "boolean") return `${by} ${value.value ? "marked" : "unmarked"} ${name} as paid out`
+      if (value?.kind === "boolean") {
+        return `${by} ${value.value ? "marked" : "unmarked"} ${name} as paid out`
+      }
       break
     case "split":
-      if (value?.kind === "split") return `${by} split ${name} (${historyValueLabel(value)})`
+      if (value?.kind === "split") {
+        return `${by} split ${name} (${historyValueLabel(value)})`
+      }
       break
     case "items":
-      if (!value) return `${by} removed ${historyValueLabel(e.old_value)} from ${name}`
-      if (e.old_value?.kind === "none") return `${by} added ${historyValueLabel(value)} to ${name}`
+      if (!value) {
+        return `${by} removed ${historyValueLabel(e.old_value)} from ${name}`
+      }
+      if (e.old_value?.kind === "none") {
+        return `${by} added ${historyValueLabel(value)} to ${name}`
+      }
       // Older additions and removals both stored only the new value.
       return `${by} ${e.old_value ? "edited" : "changed"} ${historyValueLabel(value)} on ${name}`
     case "photos":
       // Older photo removals put the action in new_value instead of clearing it.
-      if (!value || (value.kind === "text" && value.text === "photo removed"))
+      if (!value || (value.kind === "text" && value.text === "photo removed")) {
         return `${by} removed a photo from ${name}`
+      }
       return `${by} added a photo to ${name}`
   }
 
-  if (!field) return `${by} changed ${name}`
+  if (!field) {
+    return `${by} changed ${name}`
+  }
   const subject = `${field.replaceAll("_", " ")} on ${name}`
   const old = historyValueLabel(e.old_value)
   const next = historyValueLabel(value)
-  if (!next && old) return `${by} cleared ${subject}`
-  if (next && !old) return `${by} set ${subject} to ${next}`
-  if (next && next !== old) return `${by} changed ${subject} from ${old} to ${next}`
+  if (!next && old) {
+    return `${by} cleared ${subject}`
+  }
+  if (next && !old) {
+    return `${by} set ${subject} to ${next}`
+  }
+  if (next && next !== old) {
+    return `${by} changed ${subject} from ${old} to ${next}`
+  }
   return `${by} changed ${subject}`
 }
 

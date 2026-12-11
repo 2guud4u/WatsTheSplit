@@ -19,10 +19,14 @@ export function CurrencyPicker({
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      return
+    }
     inputRef.current?.focus()
     const onDoc = (ev: MouseEvent) => {
-      if (ref.current && !ref.current.contains(ev.target as Node)) setOpen(false)
+      if (ref.current && !ref.current.contains(ev.target as Node)) {
+        setOpen(false)
+      }
     }
     document.addEventListener("mousedown", onDoc)
     return () => document.removeEventListener("mousedown", onDoc)
@@ -60,7 +64,9 @@ export function CurrencyPicker({
                 onChange(filtered[0] ?? "")
                 setOpen(false)
               }
-              if (e.key === "Escape") setOpen(false)
+              if (e.key === "Escape") {
+                setOpen(false)
+              }
             }}
           />
           <div className="currency-list">

@@ -15,7 +15,9 @@ function Pie({ slices, total }: { slices: { label: string; value: number; i: num
   const unassigned = Math.max(0, total - slices.reduce((a, s) => a + s.value, 0))
   const all = [...slices, { label: "Unassigned", value: unassigned, i: -1 }]
   const sum = all.reduce((a, s) => a + s.value, 0)
-  if (sum <= 0) return null
+  if (sum <= 0) {
+    return null
+  }
   return (
     <svg className="pie" viewBox="0 0 140 140" width="140" height="140">
       {all.map((s) => {
@@ -125,7 +127,9 @@ export default function ExpenseView({
   // name for the label (the expense payload only carries the trip, not the
   // journey).
   useEffect(() => {
-    if (!journeyToken) return
+    if (!journeyToken) {
+      return
+    }
     void api
       .call("GET /api/journeys/:journey", { journey: journeyToken })
       .then((j) => setJourneyName(j.journey.name))
@@ -137,7 +141,9 @@ export default function ExpenseView({
   const back = { href: backHash, label: journeyToken ? journeyName || "journey" : (data?.trip.name ?? "trip") }
 
   if (!data) {
-    if (!loadError) return <p className="muted">Loading…</p>
+    if (!loadError) {
+      return <p className="muted">Loading…</p>
+    }
     const canOpenReadOnly = journeyToken && !journeyOpened && isApiError(loadError, "password_required")
     return (
       <>
@@ -481,7 +487,9 @@ export default function ExpenseView({
                   onChange={async (ev) => {
                     const f = ev.target.files?.[0]
                     ev.target.value = ""
-                    if (!f) return
+                    if (!f) {
+                      return
+                    }
                     await actions.addPhoto(f)
                   }}
                 />
@@ -513,7 +521,9 @@ export default function ExpenseView({
         <button
           className="danger"
           onClick={async () => {
-            if (!confirm(`Delete "${e.name}"? This cannot be undone.`)) return
+            if (!confirm(`Delete "${e.name}"? This cannot be undone.`)) {
+              return
+            }
             await actions.destroy()
             location.hash = backHash
           }}

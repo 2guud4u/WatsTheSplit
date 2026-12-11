@@ -8,7 +8,9 @@ const BASE = `http://localhost:${PORT}`
 const DB = "/tmp/wts-smoke.db"
 
 // fresh DB + seed rates (USD base): 1 USD = 0.9 EUR, 150 JPY
-for (const f of [DB, `${DB}-wal`, `${DB}-shm`]) rmSync(f, { force: true })
+for (const f of [DB, `${DB}-wal`, `${DB}-shm`]) {
+  rmSync(f, { force: true })
+}
 {
   const seed = new Database(DB, { create: true })
   seed.exec(
@@ -37,8 +39,9 @@ await new Promise((r) => setTimeout(r, 800))
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
-  if (cond) console.log(`  ok  ${name}`)
-  else {
+  if (cond) {
+    console.log(`  ok  ${name}`)
+  } else {
     failures++
     console.log(`FAIL  ${name}`, extra ?? "")
   }
@@ -62,7 +65,9 @@ class Dev {
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
     const sc = res.headers.get("set-cookie")
-    if (sc) this.cookie = sc.split(";")[0]
+    if (sc) {
+      this.cookie = sc.split(";")[0]
+    }
     return { status: res.status, data: await res.json().catch(() => ({})) }
   }
   get(p: string) {

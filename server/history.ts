@@ -5,10 +5,14 @@ type StoredValues = { old_value: string | null; new_value: string | null }
 type Stored<Entry> = Omit<Entry, keyof StoredValues> & StoredValues
 
 function decodeValue(raw: string | null): HistoryValue | null {
-  if (raw === null) return null
+  if (raw === null) {
+    return null
+  }
   try {
     const value = JSON.parse(raw)
-    if (value && typeof value === "object" && typeof value.kind === "string") return value as HistoryValue
+    if (value && typeof value === "object" && typeof value.kind === "string") {
+      return value as HistoryValue
+    }
   } catch {
     // Changes recorded before structured values contain plain text.
   }

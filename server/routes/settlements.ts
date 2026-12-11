@@ -14,14 +14,19 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (_req, m, body, s) => {
         const g = resolveTrip(s, { trip: m[1] ?? "" }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const from = qMember.get(String(body.from_member ?? ""))
         const to = qMember.get(String(body.to_member ?? ""))
-        if (!from || !to || from.trip_token !== t.token || to.trip_token !== t.token || from.id === to.id)
+        if (!from || !to || from.trip_token !== t.token || to.trip_token !== t.token || from.id === to.id) {
           return err(400, "bad_members")
+        }
         const amount = minorUnits(body.amount_minor)
-        if (amount === null || amount <= 0) return err(400, "bad_amount")
+        if (amount === null || amount <= 0) {
+          return err(400, "bad_amount")
+        }
         const id = crypto.randomUUID()
         const sName = `${from.name} paid ${to.name}`
         return mutateTrip(t.token, () => {
@@ -47,7 +52,9 @@ export function routes(ctx: RouteCtx): Route[] {
       "DELETE",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { settlement: m[1] ?? "" }, "edit")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const st = db
           .query<{ id: string; from_member: string; to_member: string; amount_minor: number }, [string]>(
             "SELECT id, from_member, to_member, amount_minor FROM settlements WHERE id = ?"

@@ -321,7 +321,9 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
     settle(rows, "c", "d", 10000)
     settle(rows, "d", "c", 10000)
   }
-  for (const m of rows.members) m.detail_views = m.id === "a" ? 8 : m.id === "b" ? 1 : 0
+  for (const m of rows.members) {
+    m.detail_views = m.id === "a" ? 8 : m.id === "b" ? 1 : 0
+  }
   const { awards } = funBoard(rows)
   check(
     "A distinctive Receipt Auditor count outranks a near-tied gross money leader",
@@ -329,12 +331,16 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
       pairNames(awards[0].members) === "A" &&
       awards.some((a) => a.title === "Money Couple")
   )
-  for (const m of rows.members) m.detail_views = m.id === "a" ? 1 : 0
+  for (const m of rows.members) {
+    m.detail_views = m.id === "a" ? 1 : 0
+  }
   check(
     "One view is sufficient for The Receipt Auditor",
     funBoard(rows).awards.some((a) => a.title === "The Receipt Auditor" && pairNames(a.members) === "A")
   )
-  for (const m of rows.members) m.detail_views = 0
+  for (const m of rows.members) {
+    m.detail_views = 0
+  }
   check(
     "Zero views do not earn The Receipt Auditor",
     !funBoard(rows).awards.some((a) => a.title === "The Receipt Auditor")
@@ -353,11 +359,17 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
     // Keep the leading gross amount and net Balance fixed as the record count changes.
     const fromA = Math.floor(moneyRecords / 2)
     const fromB = moneyRecords - fromA
-    for (let i = 0; i < fromA; i++) settle(rows, "a", "b", 20000 / fromA)
-    for (let i = 0; i < fromB; i++) settle(rows, "b", "a", 20000 / fromB)
+    for (let i = 0; i < fromA; i++) {
+      settle(rows, "a", "b", 20000 / fromA)
+    }
+    for (let i = 0; i < fromB; i++) {
+      settle(rows, "b", "a", 20000 / fromB)
+    }
     settle(rows, "c", "d", otherGross / 2)
     settle(rows, "d", "c", otherGross / 2)
-    for (const m of rows.members) m.detail_views = m.id === "a" ? views : m.id === "b" ? otherViews : 0
+    for (const m of rows.members) {
+      m.detail_views = m.id === "a" ? views : m.id === "b" ? otherViews : 0
+    }
     const { awards } = funBoard(rows)
     const receipt = awards.findIndex((a) => a.title === "The Receipt Auditor")
     const money = awards.findIndex((a) => a.title === "Money Couple")
@@ -435,7 +447,9 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
   const second = wrappedTrip("alias", [["a2", "Alex"]])
   expense(first, "first-alex", "a1", [["a1", 100]], null, date)
   expense(first, "second-alex", "b", [["b", 100]], null, date)
-  for (const m of first.members) m.detail_views = m.id === "a1" ? 8 : 0
+  for (const m of first.members) {
+    m.detail_views = m.id === "a1" ? 8 : 0
+  }
   const rows = journey(
     [first, second],
     [
@@ -475,7 +489,9 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
     date
   )
   for (const m of [...first.members, ...second.members]) {
-    if (m.id === "a2" || m.id === "d") m.opted_out_fun = 1
+    if (m.id === "a2" || m.id === "d") {
+      m.opted_out_fun = 1
+    }
   }
   const rows = journey(
     [first, second],
@@ -509,7 +525,9 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
   expense(rows, "partially assigned", "a", [["a", 100]], null, date, "CAD", 0.501)
   expense(rows, "other", "z", [["z", 100]], "Food", date, "CAD", 0.504)
   const bill = rows.expenses[0]
-  if (bill) bill.total_minor = 300
+  if (bill) {
+    bill.total_minor = 300
+  }
   for (const { review } of [funBoard(rows), journeyBoard(journey([rows]))]) {
     check(
       "Review totals include the entire converted bill, with uncategorized spend labeled",
@@ -547,7 +565,9 @@ const journey = (trips: TripRows[], merges: JourneyRows["merges"] = []): Journey
     outstanding.some((a) => a.title === "Chief IOU Officer") && !outstanding.some((a) => a.title === "Clean Sweep")
   )
   const debtor = rows.participants["shared bill"]?.find((p) => p.member_id === "b")
-  if (debtor) debtor.paid = 1
+  if (debtor) {
+    debtor.paid = 1
+  }
   for (const { awards } of [funBoard(rows), journeyBoard(journey([rows]))]) {
     check(
       "An actual shared debt marked Paid earns Clean Sweep without a Settlement",

@@ -42,12 +42,16 @@ function TripDatesSettings({
       showSnack(`You don't have access to ${t.name} — join it to set its dates`, { kind: "error" })
       return
     }
-    if (openFor !== t.token) setRange({ from: parse(t.start_date), to: parse(t.end_date) })
+    if (openFor !== t.token) {
+      setRange({ from: parse(t.start_date), to: parse(t.end_date) })
+    }
     setErr("")
     setOpenFor(openFor === t.token ? null : t.token)
   }
   const save = async (r: DateRange | undefined) => {
-    if (!openTrip) return
+    if (!openTrip) {
+      return
+    }
     try {
       await setTripDates(openTrip.token, r?.from ? dayISO(r.from) : null, r?.to ? dayISO(r.to) : null)
     } catch (e) {
@@ -267,7 +271,9 @@ export function DetailModal({
   const nameOf = (id: string) => {
     for (const t of members) {
       const m = t.members.find((mm) => mm.id === id)
-      if (m) return m.name
+      if (m) {
+        return m.name
+      }
     }
     return "?"
   }
@@ -344,8 +350,11 @@ export function MarkPaidModal({
   const blocked = chosen.filter((p) => !canEdit(p.trip_token))
   const toggle = (tt: string, on: boolean) => {
     const next = new Set(picked)
-    if (on) next.add(tt)
-    else next.delete(tt)
+    if (on) {
+      next.add(tt)
+    } else {
+      next.delete(tt)
+    }
     setPicked(next)
   }
 
@@ -355,7 +364,9 @@ export function MarkPaidModal({
     try {
       for (const p of chosen) {
         const minor = Math.round(p.amount * 10 ** decimals(currency))
-        if (minor <= 0) continue
+        if (minor <= 0) {
+          continue
+        }
         await settlePart(p, minor)
       }
       onDone()

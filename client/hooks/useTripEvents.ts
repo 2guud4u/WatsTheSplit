@@ -10,7 +10,9 @@ export function useTripEvents(tokens: string[] | null, load: () => Promise<unkno
   // the split round-trips.
   const key = tokens?.join(",") ?? ""
   useEffect(() => {
-    if (!key) return
+    if (!key) {
+      return
+    }
     return api.watch(key.split(","), () => void load())
   }, [key, load])
 }

@@ -31,7 +31,9 @@ export function ClaimCard({
   const [joining, setJoining] = useState(false)
   const [error, setError] = useState("")
   const join = async (input: ClaimInput, label: string) => {
-    if (joining) return
+    if (joining) {
+      return
+    }
     setJoining(true)
     setError("")
     try {
@@ -79,7 +81,9 @@ export function ClaimCard({
         onSubmit={(e) => {
           e.preventDefault()
           const name = newName.trim()
-          if (name) void join({ name }, name)
+          if (name) {
+            void join({ name }, name)
+          }
         }}
       >
         <input

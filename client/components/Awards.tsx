@@ -131,8 +131,11 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
           aria-label={dismissed ? undefined : "Dismiss award privacy"}
           aria-expanded={!dismissed}
           onClick={() => {
-            if (dismissed) localStorage.removeItem(storageKey)
-            else localStorage.setItem(storageKey, "1")
+            if (dismissed) {
+              localStorage.removeItem(storageKey)
+            } else {
+              localStorage.setItem(storageKey, "1")
+            }
             setDismissed(!dismissed)
           }}
         >
@@ -145,7 +148,9 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
 }
 
 function SpendingSummary({ review }: { review: TripReview }) {
-  if (review.expenseCount === 0) return <p className="muted">No expenses recorded yet.</p>
+  if (review.expenseCount === 0) {
+    return <p className="muted">No expenses recorded yet.</p>
+  }
   return (
     <div className="wrapped-summary">
       {review.expenseCount === review.missingRateCount ? (
@@ -161,7 +166,9 @@ function SpendingSummary({ review }: { review: TripReview }) {
 }
 
 function MissingRates({ count }: { count: number }) {
-  if (count === 0) return null
+  if (count === 0) {
+    return null
+  }
   return (
     <p className="wrapped-rate-note">
       {expenses(count)} excluded from converted amounts because their locked exchange rates are missing.
@@ -174,7 +181,9 @@ function Day({ date }: { date: string }) {
 }
 
 function Highlights({ review }: { review: TripReview }) {
-  if (!review.biggest && !review.biggestDay) return null
+  if (!review.biggest && !review.biggestDay) {
+    return null
+  }
   return (
     <dl className="wrapped-facts">
       {review.biggest && (
@@ -433,8 +442,12 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
         ),
       })
     }
-    if (groupHighlight) cards.push(groupHighlight)
-    if (groupAward) cards.push(groupAward)
+    if (groupHighlight) {
+      cards.push(groupHighlight)
+    }
+    if (groupAward) {
+      cards.push(groupAward)
+    }
     return cards
   }
 
@@ -491,11 +504,16 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
   if (personal.awards.length > 0) {
     for (const [index, title] of awardSlideTitles.entries()) {
       const award = personal.awards[index]
-      if (!award) break
+      if (!award) {
+        break
+      }
       cards.push({ title, content: <AwardCard award={award} /> })
     }
-  } else if (groupAward) cards.push(groupAward)
-  else if (groupHighlight) cards.push(groupHighlight)
+  } else if (groupAward) {
+    cards.push(groupAward)
+  } else if (groupHighlight) {
+    cards.push(groupHighlight)
+  }
   return cards
 }
 
@@ -507,15 +525,24 @@ function Review({ title, board }: { title: string; board: FunBoard }) {
   const cards = recapCards(board)
   const index = Math.min(step, cards.length - 1)
   const card = cards[index]
-  if (!card) return null
+  if (!card) {
+    return null
+  }
   const last = index === cards.length - 1
   const advance = () => {
-    if (last) dialog.current?.close()
-    else setStep(index + 1)
+    if (last) {
+      dialog.current?.close()
+    } else {
+      setStep(index + 1)
+    }
   }
   const back = () => {
-    if (index === 0) return
-    if (index === 1) next.current?.focus()
+    if (index === 0) {
+      return
+    }
+    if (index === 1) {
+      next.current?.focus()
+    }
     setStep(index - 1)
   }
   return (
@@ -537,9 +564,13 @@ function Review({ title, board }: { title: string; board: FunBoard }) {
         aria-label={`${title} recap`}
         onClose={() => play.current?.focus()}
         onKeyDown={(e) => {
-          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") {
+            return
+          }
           e.preventDefault()
-          if (!e.repeat) (e.key === "ArrowLeft" ? back : advance)()
+          if (!e.repeat) {
+            ;(e.key === "ArrowLeft" ? back : advance)()
+          }
         }}
       >
         <div

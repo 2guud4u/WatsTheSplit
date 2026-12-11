@@ -37,15 +37,21 @@ export function Modal({
         onClose()
         return
       }
-      if (e.key !== "Tab") return
+      if (e.key !== "Tab") {
+        return
+      }
       const panel = panelRef.current
-      if (!panel) return
+      if (!panel) {
+        return
+      }
       const focusables = [
         ...panel.querySelectorAll<HTMLElement>(
           'a[href], button:not([disabled]), textarea, input, select, summary, [tabindex]:not([tabindex="-1"])'
         ),
       ].filter((el) => el.offsetParent !== null || el === document.activeElement)
-      if (focusables.length === 0) return
+      if (focusables.length === 0) {
+        return
+      }
       const first = focusables[0]!
       const last = focusables[focusables.length - 1]!
       const active = document.activeElement

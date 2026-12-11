@@ -70,7 +70,9 @@ export function useJourney(token: string) {
     },
     // One click hides the viewer everywhere: every claimed member.
     optOutFunAll: async (memberIds: string[]) => {
-      for (const id of memberIds) await api.call("PATCH /api/members/:member", { member: id, opted_out_fun: true })
+      for (const id of memberIds) {
+        await api.call("PATCH /api/members/:member", { member: id, opted_out_fun: true })
+      }
       void load()
     },
     // Record one Settlement in the part's own trip, in its own direction.
@@ -89,8 +91,9 @@ export function useJourney(token: string) {
       if (data?.signed_in) {
         await api.call("PUT /api/me", { payment })
       } else {
-        for (const id of data?.my_member_ids ?? [])
+        for (const id of data?.my_member_ids ?? []) {
           await api.call("PATCH /api/members/:member", { member: id, payment })
+        }
       }
       void load()
     },

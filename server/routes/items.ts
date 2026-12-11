@@ -14,17 +14,25 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (_req, m, body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const g = resolveTrip(s, { expense: e.id }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const name = String(body.name ?? "").trim() || "Item"
         const price = minorUnits(body.price_minor ?? 0)
-        if (price === null || price < 0) return err(400, "bad_amount")
+        if (price === null || price < 0) {
+          return err(400, "bad_amount")
+        }
         const sharers: string[] = Array.isArray(body.sharers) ? body.sharers.map(String) : []
         for (const mid of sharers) {
           const mm = qMember.get(mid)
-          if (!mm || mm.trip_token !== t.token) return err(404, "member_not_found")
+          if (!mm || mm.trip_token !== t.token) {
+            return err(404, "member_not_found")
+          }
         }
         const itemId = crypto.randomUUID()
         return mutateTrip(t.token, () => {
@@ -56,21 +64,29 @@ export function routes(ctx: RouteCtx): Route[] {
       "PATCH",
       async (_req, m, body, s) => {
         const o = resolveTrip(s, { item: m[1] ?? "" }, "edit")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const item = qItem.get(m[1] ?? "")!
         const e = qExpense.get(item.expense_id)!
         if (Array.isArray(body.sharers)) {
           for (const mid of body.sharers.map(String)) {
             const mm = qMember.get(mid)
-            if (!mm || mm.trip_token !== o.trip.token) return err(404, "member_not_found")
+            if (!mm || mm.trip_token !== o.trip.token) {
+              return err(404, "member_not_found")
+            }
           }
         }
         return mutateTrip(o.trip.token, () => {
           const name = body.name === undefined ? item.name : String(body.name)
-          if (body.name !== undefined) db.run("UPDATE items SET name = ? WHERE id = ?", [name, item.id])
+          if (body.name !== undefined) {
+            db.run("UPDATE items SET name = ? WHERE id = ?", [name, item.id])
+          }
           if (body.price_minor !== undefined) {
             const v = minorUnits(body.price_minor)
-            if (v === null || v < 0) abort(err(400, "bad_amount"))
+            if (v === null || v < 0) {
+              abort(err(400, "bad_amount"))
+            }
             db.run("UPDATE items SET price_minor = ? WHERE id = ?", [v, item.id])
           }
           if (Array.isArray(body.sharers)) {
@@ -103,7 +119,9 @@ export function routes(ctx: RouteCtx): Route[] {
       "DELETE",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { item: m[1] ?? "" }, "edit")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const item = qItem.get(m[1] ?? "")!
         const e = qExpense.get(item.expense_id)!
         return mutateTrip(o.trip.token, () => {

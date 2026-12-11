@@ -5,7 +5,9 @@ import { fmtUnits } from "../utils/format.ts"
 const AVATAR_COLORS = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4)", "var(--pie-5)", "var(--pie-6)"]
 export function Avatar({ name }: { name: string }) {
   let h = 0
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  for (const c of name) {
+    h = (h * 31 + c.charCodeAt(0)) >>> 0
+  }
   return (
     <span className="owe-avatar" style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }}>
       {name.trim()[0]?.toUpperCase() ?? "?"}
@@ -21,9 +23,15 @@ export function memberName(members: { id: string; name: string }[], id: string) 
 // the thing you need to see to send the Settlement.
 export function paymentLine(p: PaymentMethod | null | undefined): string | null {
   const bits: string[] = []
-  if (p?.phone) bits.push(`📱 ${p.phone}`)
-  if (p?.venmo) bits.push(`💸 ${p.venmo}`)
-  if (p?.cash_app) bits.push(`💳 Cash App ${p.cash_app}`)
+  if (p?.phone) {
+    bits.push(`📱 ${p.phone}`)
+  }
+  if (p?.venmo) {
+    bits.push(`💸 ${p.venmo}`)
+  }
+  if (p?.cash_app) {
+    bits.push(`💳 Cash App ${p.cash_app}`)
+  }
   return bits.length ? bits.join(" · ") : null
 }
 

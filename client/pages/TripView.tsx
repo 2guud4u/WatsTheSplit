@@ -153,9 +153,15 @@ export default function TripView({
   // returns so hook order stays stable.
   const [showPaymentPrompt, setShowPaymentPrompt] = useState(false)
   useEffect(() => {
-    if (!data || !data.me) return
-    if (paymentHasInfo(data.me.payment)) return
-    if (paymentPromptSeen()) return
+    if (!data || !data.me) {
+      return
+    }
+    if (paymentHasInfo(data.me.payment)) {
+      return
+    }
+    if (paymentPromptSeen()) {
+      return
+    }
     setShowPaymentPrompt(true)
   }, [data])
 
@@ -178,9 +184,13 @@ export default function TripView({
               className="primary"
               onClick={async () => {
                 const r = await actions.unlock(password)
-                if (r === "bad") setPwErr("Wrong password")
-                else if (r === "offline") setPwErr("Couldn’t open the trip. Check your connection and try again.")
-                else if (r === "wait") setPwErr("Too many tries — wait a bit before trying again")
+                if (r === "bad") {
+                  setPwErr("Wrong password")
+                } else if (r === "offline") {
+                  setPwErr("Couldn’t open the trip. Check your connection and try again.")
+                } else if (r === "wait") {
+                  setPwErr("Too many tries — wait a bit before trying again")
+                }
               }}
             >
               Open
@@ -192,7 +202,7 @@ export default function TripView({
     )
   }
 
-  if (!data)
+  if (!data) {
     return vm.loadError ? (
       <div className="card">
         <p className="error" role="alert">
@@ -203,6 +213,7 @@ export default function TripView({
     ) : (
       <p className="muted">Loading…</p>
     )
+  }
   const t = data.trip
   const currencies = config?.currencies ?? []
 
@@ -291,7 +302,9 @@ export default function TripView({
 
   const createExpense = async () => {
     const name = expName.trim()
-    if (!name || !expTotal) return
+    if (!name || !expTotal) {
+      return
+    }
     const cur = expCur ?? t.trip_currency
     const r = await actions.createExpense({
       name,

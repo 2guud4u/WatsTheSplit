@@ -23,7 +23,9 @@ function transact<T>(fn: () => T): T | Response {
   try {
     return tx()
   } catch (e) {
-    if (e instanceof Abort) return e.res
+    if (e instanceof Abort) {
+      return e.res
+    }
     throw e
   }
 }
@@ -33,7 +35,9 @@ function transact<T>(fn: () => T): T | Response {
 // success (<400). Use abort(err(...)) after writes to force a rollback.
 function mutate_<T>(fanout: () => void, fn: () => T): T | Response {
   const r = transact(fn)
-  if (!(r instanceof Response) || r.status < 400) fanout()
+  if (!(r instanceof Response) || r.status < 400) {
+    fanout()
+  }
   return r
 }
 
@@ -136,7 +140,9 @@ export function logJourneyChange(
 
 /** Deep equality for structured history values (skips unchanged fields). */
 function valueEq(a: unknown, b: unknown): boolean {
-  if (a === null || b === null) return a === b
+  if (a === null || b === null) {
+    return a === b
+  }
   const ka = (a as Record<string, unknown>) ?? null
   const kb = (b as Record<string, unknown>) ?? null
   if (ka !== null && kb !== null) {
@@ -144,9 +150,13 @@ function valueEq(a: unknown, b: unknown): boolean {
     for (const k of keys) {
       const va = ka[k]
       const vb = kb[k]
-      if (va === vb) continue
+      if (va === vb) {
+        continue
+      }
       if (typeof va === "object" && typeof vb === "object" && va !== null && vb !== null) {
-        if (!valueEq(va, vb)) return false
+        if (!valueEq(va, vb)) {
+          return false
+        }
       } else if (va !== vb) {
         return false
       }
@@ -170,6 +180,8 @@ export function logField(
 ) {
   const old = before[field]
   const neu = after[field]
-  if (valueEq(old, neu)) return
+  if (valueEq(old, neu)) {
+    return
+  }
   logChange(tripToken, entity, "changed", field, old as HistoryValue, neu as HistoryValue, by)
 }

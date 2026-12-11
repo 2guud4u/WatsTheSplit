@@ -9,8 +9,12 @@ export const DEMO_TOKEN = "demo"
 const now = () => new Date().toISOString()
 const uid = () => crypto.randomUUID()
 export function seedDemo(): string | null {
-  if (process.env.WTS_DEMO === "0") return null
-  if (db.query("SELECT 1 FROM trips WHERE token = ?").get(DEMO_TOKEN)) return null
+  if (process.env.WTS_DEMO === "0") {
+    return null
+  }
+  if (db.query("SELECT 1 FROM trips WHERE token = ?").get(DEMO_TOKEN)) {
+    return null
+  }
 
   db.exec("BEGIN")
   try {
@@ -129,7 +133,9 @@ export function seedDemo(): string | null {
       rate: 0.0281,
       when: "2026-10-11T15:00:00Z",
     })
-    for (const m of ["Alice", "Bob", "Carol", "Dave"]) share(taxi, m, null)
+    for (const m of ["Alice", "Bob", "Carol", "Dave"]) {
+      share(taxi, m, null)
+    }
 
     // 3) Partly assigned: typed shares don't cover the total → "unassigned" badge.
     const market = addExpense({
@@ -244,8 +250,9 @@ export function seedDemo(): string | null {
       [spa, "Dave"],
       [club, "Dave"],
     ]
-    for (const [exp, m] of creators)
+    for (const [exp, m] of creators) {
       db.run("UPDATE expenses SET created_by_member_id = ? WHERE id = ?", [members[m] ?? "", exp])
+    }
 
     // Settlements.
     settle("Bob", "Alice", 2000)

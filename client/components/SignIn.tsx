@@ -38,8 +38,11 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
           code_expired: () => "Code expired — send a new one",
         }
       )
-      if (typeof failure === "string") setErr(failure)
-      else onSignedIn()
+      if (typeof failure === "string") {
+        setErr(failure)
+      } else {
+        onSignedIn()
+      }
     } catch (e) {
       setErr(e instanceof Error ? e.message : "verify failed")
     }

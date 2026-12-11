@@ -42,12 +42,18 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (_req, _m, body, s) => {
         const name = String(body.name ?? "").trim()
-        if (!name) return err(400, "name_required")
+        if (!name) {
+          return err(400, "name_required")
+        }
         const tc = String(body.trip_currency ?? "").toUpperCase()
         const sc = String(body.settle_currency ?? "").toUpperCase()
-        if (!isCurrency(tc) || !isCurrency(sc)) return err(400, "bad_currency")
+        if (!isCurrency(tc) || !isCurrency(sc)) {
+          return err(400, "bad_currency")
+        }
         const pw = String(body.password ?? "").trim()
-        if (!pw) return err(400, "password_required")
+        if (!pw) {
+          return err(400, "password_required")
+        }
         const token = crypto.randomUUID().replace(/-/g, "").slice(0, 16)
         // optional pre-added members: comma/line-separated, deduped case-insensitively
         const raw = Array.isArray(body.members) ? body.members.join(",") : String(body.members ?? "")
@@ -56,7 +62,9 @@ export function routes(ctx: RouteCtx): Route[] {
           .split(/[,\n]/)
           .map((n) => n.trim())
           .filter(Boolean)) {
-          if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n)
+          if (!seen.has(n.toLowerCase())) {
+            seen.set(n.toLowerCase(), n)
+          }
         }
         const names = [...seen.values()]
         const pwHash = await Bun.password.hash(pw)
@@ -98,7 +106,9 @@ export function routes(ctx: RouteCtx): Route[] {
       "GET",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { trip: m[1] ?? "" }, "view")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const t = o.trip
         const me = o.me
         const rows = loadTripRows(t)
@@ -187,7 +197,9 @@ export function routes(ctx: RouteCtx): Route[] {
       "GET",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { trip: m[1] ?? "" }, "view")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         return json({ history: tripHistory(o.trip.token) })
       },
     ],
@@ -197,14 +209,22 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (req, m, body, s) => {
         const trip = qTrip.get(m[1] ?? "")
-        if (!trip) return err(404, "trip_not_found")
+        if (!trip) {
+          return err(404, "trip_not_found")
+        }
         // the only secret guarding a trip: bound guessing per (trip, address)
         const key = `${trip.token}|${clientAddress(req)}`
-        if (pwThrottled(key)) return err(429, "too_many_passwords")
+        if (pwThrottled(key)) {
+          return err(429, "too_many_passwords")
+        }
         // a trip without a password can't be unlocked by one
-        if (!trip.password_hash) return err(403, "wrong_password")
+        if (!trip.password_hash) {
+          return err(403, "wrong_password")
+        }
         const ok = await Bun.password.verify(String(body.password ?? ""), trip.password_hash)
-        if (!ok) return err(403, "wrong_password")
+        if (!ok) {
+          return err(403, "wrong_password")
+        }
         pwClear(key)
         grantConsent(s, trip)
         return json({ ok: true })
@@ -216,24 +236,32 @@ export function routes(ctx: RouteCtx): Route[] {
       "PATCH",
       async (_req, m, body, s) => {
         const g = resolveTrip(s, { trip: m[1] ?? "" }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const t = g.trip
         // hash outside the transaction: db.transaction is synchronous
         const pw = body.password !== undefined ? String(body.password) : null
-        if (pw !== null && pw === "") return err(400, "password_empty")
+        if (pw !== null && pw === "") {
+          return err(400, "password_empty")
+        }
         const pwHash = pw !== null ? await Bun.password.hash(pw) : null
         return mutateTrip(t.token, () => {
-          if (body.name !== undefined) db.run("UPDATE trips SET name = ? WHERE token = ?", [String(body.name), t.token])
-          if (body.start_date !== undefined)
+          if (body.name !== undefined) {
+            db.run("UPDATE trips SET name = ? WHERE token = ?", [String(body.name), t.token])
+          }
+          if (body.start_date !== undefined) {
             db.run("UPDATE trips SET start_date = ? WHERE token = ?", [
               body.start_date === null ? null : String(body.start_date),
               t.token,
             ])
-          if (body.end_date !== undefined)
+          }
+          if (body.end_date !== undefined) {
             db.run("UPDATE trips SET end_date = ? WHERE token = ?", [
               body.end_date === null ? null : String(body.end_date),
               t.token,
             ])
+          }
           if (body.trip_currency !== undefined || body.settle_currency !== undefined) {
             abort(err(400, "currencies_locked")) // set at creation only
           }
@@ -243,7 +271,9 @@ export function routes(ctx: RouteCtx): Route[] {
             }
             // Enabling requires a valid end date; later date edits can pause Wrapped.
             const end = body.end_date !== undefined ? body.end_date : t.end_date
-            if (body.fun_leaderboard && tripWrappedCutoff(end) === null) abort(err(400, "end_date_required"))
+            if (body.fun_leaderboard && tripWrappedCutoff(end) === null) {
+              abort(err(400, "end_date_required"))
+            }
             db.run("UPDATE trips SET fun_leaderboard = ? WHERE token = ?", [body.fun_leaderboard ? 1 : 0, t.token])
           }
           if (body.nudge !== undefined) {
@@ -251,13 +281,21 @@ export function routes(ctx: RouteCtx): Route[] {
             const owned = db
               .query<{ n: number }, [string]>("SELECT 1 n FROM journey_trips WHERE trip_token = ?")
               .get(t.token)
-            if (owned) abort(err(403, "no_access"))
-            if (s.token !== t.created_by_token) abort(err(403, "only_creator"))
+            if (owned) {
+              abort(err(403, "no_access"))
+            }
+            if (s.token !== t.created_by_token) {
+              abort(err(403, "only_creator"))
+            }
             const n = Number(body.nudge)
-            if (n !== 0 && n !== 3 && n !== 7) abort(err(400, "bad_nudge"))
+            if (n !== 0 && n !== 3 && n !== 7) {
+              abort(err(400, "bad_nudge"))
+            }
             // same fresh-end rule as fun_leaderboard: a PATCH may set end_date alongside nudge
             const end = body.end_date !== undefined ? body.end_date : t.end_date
-            if (n && !end) abort(err(400, "end_date_required"))
+            if (n && !end) {
+              abort(err(400, "end_date_required"))
+            }
             db.run("UPDATE trips SET nudge = ? WHERE token = ?", [n, t.token])
           }
           if (pwHash !== null) {
@@ -279,9 +317,13 @@ export function routes(ctx: RouteCtx): Route[] {
       "DELETE",
       async (_req, m, body, s) => {
         const g = resolveTrip(s, { trip: m[1] ?? "" }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const t = g.trip
-        if (body.name !== t.name) return err(400, "name_mismatch")
+        if (body.name !== t.name) {
+          return err(400, "name_mismatch")
+        }
         return mutateTrip(t.token, () => {
           db.run("DELETE FROM trips WHERE token = ?", [t.token])
           return json({ ok: true })
@@ -295,12 +337,15 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { trip: m[1] ?? "" }, "edit")
-        if (o instanceof Response) return o
-        if (o.me)
+        if (o instanceof Response) {
+          return o
+        }
+        if (o.me) {
           return mutateTrip(o.trip.token, () => {
             db.run("UPDATE members SET detail_views = detail_views + 1 WHERE id = ?", [o.me!.id])
             return json({ ok: true })
           })
+        }
         return json({ ok: true })
       },
     ],
@@ -312,7 +357,9 @@ export function routes(ctx: RouteCtx): Route[] {
       "GET",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { trip: m[1] ?? "" }, "view")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const token = o.trip.token
         let ctrl!: ReadableStreamDefaultController
         const stream = new ReadableStream({

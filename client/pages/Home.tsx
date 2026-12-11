@@ -71,8 +71,12 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
 
   const addMember = () => {
     const n = memberInput.trim()
-    if (!n) return
-    if (!members.some((m) => m.toLowerCase() === n.toLowerCase())) setMembers([...members, n])
+    if (!n) {
+      return
+    }
+    if (!members.some((m) => m.toLowerCase() === n.toLowerCase())) {
+      setMembers([...members, n])
+    }
     setMemberInput("")
   }
 
@@ -307,7 +311,9 @@ function RecentTrips({ me }: { me: Me }) {
       .myJourneys()
       .then((r) => setMyJourneys(r.journeys))
       .catch(() => {})
-    if (me.user) void homeActions.myTrips().then((r) => setMyTrips(r.trips))
+    if (me.user) {
+      void homeActions.myTrips().then((r) => setMyTrips(r.trips))
+    }
   }, [me.user])
   const recent = getRecent()
   return (

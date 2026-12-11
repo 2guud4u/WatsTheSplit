@@ -48,8 +48,9 @@ export function loadTripRows(t: Trip): TripRows {
         `SELECT item_id, member_id FROM item_sharers WHERE item_id IN
          (SELECT id FROM items WHERE expense_id IN ${in_})`
       )
-      .all(...ids))
+      .all(...ids)) {
       sharersByItem.set(s.item_id, [...(sharersByItem.get(s.item_id) ?? []), s.member_id])
+    }
     for (const i of db
       .query<{ id: string; expense_id: string; name: string; price_minor: number }, string[]>(
         `SELECT id, expense_id, name, price_minor FROM items WHERE expense_id IN ${in_} ORDER BY rowid`
@@ -116,11 +117,15 @@ export function effectiveShares(rows: TripRows, e: ExpenseRow): { member_id: str
   let itemTotal = 0
   for (const i of itemRows) {
     itemTotal += i.price_minor
-    for (const mid of i.sharers) itemByMember[mid] = (itemByMember[mid] ?? 0) + i.price_minor / i.sharers.length
+    for (const mid of i.sharers) {
+      itemByMember[mid] = (itemByMember[mid] ?? 0) + i.price_minor / i.sharers.length
+    }
   }
   const parts = partsOf(rows, e)
   const ids = new Set(parts.map((p) => p.member_id))
-  for (const id of Object.keys(itemByMember)) ids.add(id)
+  for (const id of Object.keys(itemByMember)) {
+    ids.add(id)
+  }
   const remIds = parts.filter((p) => p.share_minor === null).map((p) => p.member_id)
   const fixed = parts.reduce((a, p) => a + (p.share_minor ?? 0), 0)
   const rest = Math.max(0, e.total_minor - fixed - itemTotal)
@@ -130,8 +135,9 @@ export function effectiveShares(rows: TripRows, e: ExpenseRow): { member_id: str
     const itemPart = itemByMember[id] ?? 0
     const typed = parts.find((p) => p.member_id === id)?.share_minor ?? null
     let minor = Math.round(itemPart)
-    if (typed !== null) minor += typed
-    else if (remIds.includes(id)) {
+    if (typed !== null) {
+      minor += typed
+    } else if (remIds.includes(id)) {
       minor += eachRest + (remLeftover > 0 ? 1 : 0)
       remLeftover -= remLeftover > 0 ? 1 : 0
     }
@@ -169,7 +175,9 @@ export function expensePayload(rows: TripRows, e: ExpenseRow, detail: boolean) {
     paid_count: [...paid].filter((id) => id !== e.payer_member_id).length,
     share_count: shares.filter((s) => s.minor !== null && s.member_id !== e.payer_member_id).length,
   }
-  if (!detail) return base
+  if (!detail) {
+    return base
+  }
   base.participants = partsOf(rows, e).map((p) => ({ ...p, name: nameOf(p.member_id) }))
   base.items = (rows.items[e.id] ?? []).map((i) => ({
     id: i.id,
@@ -201,13 +209,21 @@ export function tripBalances(rows: TripRows) {
     }[]
   > = {}
   for (const e of rows.expenses) {
-    if (!e.payer_member_id) continue
+    if (!e.payer_member_id) {
+      continue
+    }
     const rate = effectiveRate(e, t.settle_currency)
-    if (rate === null) continue
+    if (rate === null) {
+      continue
+    }
     const paid = paidSet(rows, e)
     for (const s of effectiveShares(rows, e)) {
-      if (s.minor === null || s.member_id === e.payer_member_id) continue
-      if (paid.has(s.member_id)) continue // participant marked their share paid
+      if (s.minor === null || s.member_id === e.payer_member_id) {
+        continue
+      }
+      if (paid.has(s.member_id)) {
+        continue
+      } // participant marked their share paid
       const units = (s.minor / 10 ** decimals(e.currency)) * rate
       const key = `${s.member_id}>${e.payer_member_id}`
       owed[key] = (owed[key] ?? 0) + units
@@ -241,12 +257,16 @@ export function tripBalances(rows: TripRows) {
   for (const key of Object.keys(owed)) {
     const [a, b] = key.split(">")
     const rev = `${b}>${a}`
-    if (seen.has(key) || seen.has(rev)) continue
+    if (seen.has(key) || seen.has(rev)) {
+      continue
+    }
     seen.add(key)
     seen.add(rev)
     const net = (owed[key] ?? 0) - (owed[rev] ?? 0)
     const epsilon = 0.5 / 10 ** dec
-    if (Math.abs(net) < epsilon) continue
+    if (Math.abs(net) < epsilon) {
+      continue
+    }
     pairs.push(
       net > 0
         ? { from: a ?? "", to: b ?? "", amount: Math.round(net * 10 ** dec) / 10 ** dec }
@@ -278,7 +298,9 @@ type JourneyMerge = { member_id: string; group_id: string }
 
 function journeyPeople(jr: JourneyRows) {
   const groupOf = new Map<string, string>()
-  for (const { member_id, group_id } of jr.merges) groupOf.set(member_id, group_id)
+  for (const { member_id, group_id } of jr.merges) {
+    groupOf.set(member_id, group_id)
+  }
 
   // A manual merge takes precedence over the linked account.
   const keyOf = ({ id, user_sub }: Member) => groupOf.get(id) ?? (user_sub ? `u:${user_sub}` : `m:${id}`)
@@ -326,11 +348,15 @@ export function journeyBalance(jr: JourneyRows) {
     for (const p of tripPairs) {
       const a = byId.get(p.from),
         b = byId.get(p.to)
-      if (!a || !b) continue
+      if (!a || !b) {
+        continue
+      }
       let fk = keyOf(a),
         tk = keyOf(b),
         amt = p.amount
-      if (fk === tk) continue // same Person on both sides after a merge
+      if (fk === tk) {
+        continue
+      } // same Person on both sides after a merge
       // one entry per unordered Person pair, summed in a canonical direction
       if (fk > tk) {
         ;[fk, tk] = [tk, fk]

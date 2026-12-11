@@ -72,9 +72,13 @@ const COPY: Partial<Record<ErrorCode | "network" | "bad_response", string>> = {
 export function describeError(e: unknown, overrides: Partial<Record<ErrorCode, string>> = {}): string {
   if (e instanceof ApiError) {
     const o = overrides[e.code as ErrorCode]
-    if (o) return o
+    if (o) {
+      return o
+    }
     const c = COPY[e.code as ErrorCode]
-    if (c) return c
+    if (c) {
+      return c
+    }
     return `${e.code} (${e.status})`
   }
   return e instanceof Error ? e.message : "Something went wrong"
@@ -117,7 +121,9 @@ export const browserTransport = (base: string): Transport => ({
       seenError = true
     }
     es.onopen = () => {
-      if (seenError) on("reopen")
+      if (seenError) {
+        on("reopen")
+      }
     }
     return () => es.close()
   },

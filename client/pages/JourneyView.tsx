@@ -59,7 +59,9 @@ export default function JourneyView({
   )
 
   if (err) {
-    if (err !== "no_access") return <p className="error">{err}</p>
+    if (err !== "no_access") {
+      return <p className="error">{err}</p>
+    }
     // Journey link open but no trip access yet: the join button records
     // the grant, then the page reloads with trips + claim chips.
     return (
@@ -90,14 +92,18 @@ export default function JourneyView({
       </>
     )
   }
-  if (!data) return <p className="muted">Loading…</p>
+  if (!data) {
+    return <p className="muted">Loading…</p>
+  }
   const j = data.journey
   const cur = j.settle_currency
   const link = `${location.origin}${BASE}/#/j/${j.token}`
   const myMembers = data.members.filter((m) => data.my_member_ids.includes(m.id))
   const hiddenPeople = new Set<string>()
   for (const m of data.members) {
-    if (m.opted_out_fun) hiddenPeople.add(m.key)
+    if (m.opted_out_fun) {
+      hiddenPeople.add(m.key)
+    }
   }
   const allHidden = myMembers.length > 0 && myMembers.every((m) => hiddenPeople.has(m.key))
   const addTrip = async (tt: string) => {
@@ -108,18 +114,22 @@ export default function JourneyView({
   // member confirms first — its expenses keep the old attribution.
   const requestClaim = (t: JTrip, input: { member_id: string } | { name: string }, label: string) => {
     const cur = t.members.find((mm) => data.my_member_ids.includes(mm.id))
-    if (!cur)
+    if (!cur) {
       return void ("member_id" in input
         ? actions.claim(t.token, input.member_id)
         : actions.claimByName(t.token, input.name))
+    }
     setPendingClaim({ t, input, label, curUsed: cur.used })
   }
   const confirmClaim = async () => {
     const p = pendingClaim
     setPendingClaim(null)
     try {
-      if (p && "member_id" in p.input) await actions.claim(p.t.token, p.input.member_id)
-      else if (p && "name" in p.input) await actions.claimByName(p.t.token, p.input.name)
+      if (p && "member_id" in p.input) {
+        await actions.claim(p.t.token, p.input.member_id)
+      } else if (p && "name" in p.input) {
+        await actions.claimByName(p.t.token, p.input.name)
+      }
     } catch (e) {
       alert(describeError(e))
     }
@@ -130,7 +140,9 @@ export default function JourneyView({
   }
   const confirmNewName = async () => {
     const name = newNameDraft.trim()
-    if (!name || !newNameFor) return
+    if (!name || !newNameFor) {
+      return
+    }
     setNewNameFor(null)
     setNewNameDraft("")
     requestClaim(newNameFor, { name }, name)
@@ -138,7 +150,9 @@ export default function JourneyView({
 
   // group members by merge key for the people panel
   const grouped = new Map<string, JourneyData["members"]>()
-  for (const m of data.members) grouped.set(m.key, [...(grouped.get(m.key) ?? []), m])
+  for (const m of data.members) {
+    grouped.set(m.key, [...(grouped.get(m.key) ?? []), m])
+  }
 
   return (
     <>

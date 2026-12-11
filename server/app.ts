@@ -129,7 +129,9 @@ export function createApp(deps: AppDeps) {
     const phone = m.phone ?? null,
       venmo = m.venmo ?? null,
       cash_app = m.cash_app ?? null
-    if (!phone && !venmo && !cash_app) return null
+    if (!phone && !venmo && !cash_app) {
+      return null
+    }
     return { phone, venmo, cash_app }
   }
 
@@ -218,9 +220,13 @@ export function createApp(deps: AppDeps) {
     req: Request,
     server?: { requestIP(request: Request): { address: string } | null }
   ): Promise<Response> {
-    if (server) srv = server
+    if (server) {
+      srv = server
+    }
     const res = await route(req)
-    if (!res.headers.has("content-security-policy")) res.headers.set("content-security-policy", CSP)
+    if (!res.headers.has("content-security-policy")) {
+      res.headers.set("content-security-policy", CSP)
+    }
     res.headers.set("x-content-type-options", "nosniff")
     res.headers.set("x-frame-options", "DENY")
     res.headers.set("referrer-policy", "no-referrer")
@@ -235,7 +241,9 @@ export function createApp(deps: AppDeps) {
     let body: Body = {}
     if (req.method !== "GET" && req.headers.get("content-type")?.includes("json")) {
       const buf = await readBodyWithLimit(req, MAX_JSON_BYTES)
-      if (buf === null) return err(413, "too_large")
+      if (buf === null) {
+        return err(413, "too_large")
+      }
       try {
         body = JSON.parse(new TextDecoder().decode(buf))
       } catch {
@@ -270,16 +278,22 @@ export function createApp(deps: AppDeps) {
       if (m && req.method === method) {
         const res = await fn(req, m, body, session!)
         const sc = (sessionHeaders as Record<string, string>)["set-cookie"]
-        if (sc && !res.headers.has("set-cookie")) res.headers.set("set-cookie", sc)
+        if (sc && !res.headers.has("set-cookie")) {
+          res.headers.set("set-cookie", sc)
+        }
         return res
       }
     }
-    if (isApi) return err(404, "not_found")
+    if (isApi) {
+      return err(404, "not_found")
+    }
 
     // static
     const file = path === "/" ? "/index.html" : path
     const f = Bun.file(DIST + file)
-    if (await f.exists()) return new Response(f)
+    if (await f.exists()) {
+      return new Response(f)
+    }
     return new Response(Bun.file(DIST + "/index.html")) // SPA fallback
   }
 

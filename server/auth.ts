@@ -73,7 +73,9 @@ export function createAuth({
     async sendCode(email: string): Promise<SendResult> {
       const nowMs = Date.now()
       const sends = (sendLog.get(email) ?? []).filter((t) => nowMs - t < 3600e3)
-      if (sends.length >= 3) return "rate_limited"
+      if (sends.length >= 3) {
+        return "rate_limited"
+      }
       sends.push(nowMs)
       sendLog.set(email, sends)
       const code = newCode()
@@ -101,9 +103,15 @@ export function createAuth({
           "SELECT code_hash, expires_at, attempts FROM email_codes WHERE email = ?"
         )
         .get(email)
-      if (!row) return "no_code"
-      if (Date.parse(row.expires_at) < Date.now()) return "code_expired"
-      if (row.attempts >= CODE_MAX_ATTEMPTS) return "too_many_attempts"
+      if (!row) {
+        return "no_code"
+      }
+      if (Date.parse(row.expires_at) < Date.now()) {
+        return "code_expired"
+      }
+      if (row.attempts >= CODE_MAX_ATTEMPTS) {
+        return "too_many_attempts"
+      }
       const ok = await Bun.password.verify(code.trim().toUpperCase(), row.code_hash)
       if (!ok) {
         db.run("UPDATE email_codes SET attempts = attempts + 1 WHERE email = ?", [email])

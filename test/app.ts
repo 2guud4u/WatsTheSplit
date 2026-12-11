@@ -10,8 +10,9 @@ import type { HistoryEntry, JourneyHistoryEntry } from "../shared/wire.ts"
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
-  if (cond) console.log(`  ok  ${name}`)
-  else {
+  if (cond) {
+    console.log(`  ok  ${name}`)
+  } else {
     failures++
     console.log(`FAIL  ${name}`, extra ?? "")
   }
@@ -42,7 +43,9 @@ class Dev {
       })
     )
     const sc = res.headers.get("set-cookie")
-    if (sc) this.cookie = sc.split(";")[0]
+    if (sc) {
+      this.cookie = sc.split(";")[0]
+    }
     const data: unknown = await res.json().catch(() => ({}))
     return { status: res.status, data: data && typeof data === "object" ? (data as Record<string, unknown>) : {} }
   }
@@ -183,7 +186,9 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const d = new Dev(app)
   const t = await d.post("/api/trips", { name: "Th", trip_currency: "USD", settle_currency: "USD", password: "pw" })
   const token = str(t.data.token)
-  for (let i = 0; i < 10; i++) await d.post(`/api/trips/${token}/password`, { password: "guess" })
+  for (let i = 0; i < 10; i++) {
+    await d.post(`/api/trips/${token}/password`, { password: "guess" })
+  }
   const blocked = await d.post(`/api/trips/${token}/password`, { password: "pw" })
   check("11th attempt throttled even if right", blocked.status === 429 && blocked.data.error === "too_many_passwords")
 }
@@ -201,7 +206,9 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
 {
   const { app } = newApp()
   const d = new Dev(app)
-  for (let i = 0; i < 3; i++) await d.post("/api/auth/email", { email: "spam@x.co" })
+  for (let i = 0; i < 3; i++) {
+    await d.post("/api/auth/email", { email: "spam@x.co" })
+  }
   const fourth = await d.post("/api/auth/email", { email: "spam@x.co" })
   check("4th send rate-limited", fourth.status === 429 && fourth.data.error === "too_many_codes")
 }

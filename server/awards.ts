@@ -41,18 +41,24 @@ const byKey = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 function* peopleBy(st: TripStats, value: (person: PersonStats, key: string) => number): Generator<Reading> {
   for (const [key, p] of st.people) {
     const v = value(p, key)
-    if (v > 0) yield [key, v]
+    if (v > 0) {
+      yield [key, v]
+    }
   }
 }
 
 function* byAmount(series: ReadonlyMap<string, Amount>): Generator<Reading> {
-  for (const [key, { units, count }] of series) yield [key, units, count]
+  for (const [key, { units, count }] of series) {
+    yield [key, units, count]
+  }
 }
 
 function* personAmounts(st: TripStats, amount: (person: PersonStats) => Amount | undefined): Generator<Reading> {
   for (const [key, p] of st.people) {
     const a = amount(p)
-    if (a?.units) yield [key, a.units, a.count]
+    if (a?.units) {
+      yield [key, a.units, a.count]
+    }
   }
 }
 
@@ -60,7 +66,9 @@ function* categoryGroups(st: TripStats, size: number, cats: readonly string[]): 
   const amounts = new Map<string, Amount>()
   for (const cat of cats) {
     for (const [key, a] of st.categoryGroups.get(cat) ?? []) {
-      if (st.groups.get(key)?.length === size) tally(amounts, key, a.units, a.count)
+      if (st.groups.get(key)?.length === size) {
+        tally(amounts, key, a.units, a.count)
+      }
     }
   }
   yield* byAmount(amounts)
@@ -104,7 +112,9 @@ export function buildAwards(
     for (const [key, p] of st.people) {
       const gap = p.paid.units - p.spent.units
       const v = fronted ? gap : -gap
-      if (v > 0) yield [key, v, Math.max(p.paid.count, p.spent.count)]
+      if (v > 0) {
+        yield [key, v, Math.max(p.paid.count, p.spent.count)]
+      }
     }
   }
   award(shareGap(false), {
@@ -160,7 +170,11 @@ export function buildAwards(
     )
   }
   function* biggestShares(): Generator<Reading> {
-    for (const [key, p] of st.people) if (p.biggestShare > 0) yield [key, p.biggestShare, p.spent.count]
+    for (const [key, p] of st.people) {
+      if (p.biggestShare > 0) {
+        yield [key, p.biggestShare, p.spent.count]
+      }
+    }
   }
   award(biggestShares(), {
     id: "champagne",
@@ -197,11 +211,16 @@ export function buildAwards(
   )
   function* spendPatterns(singleDay: boolean): Generator<Reading> {
     for (const [key, p] of st.people) {
-      if (!p.spent.units) continue
-      if (!singleDay) yield [key, p.spent.units / st.totalShares, p.spent.count]
-      else if (p.daily.size > 1) {
+      if (!p.spent.units) {
+        continue
+      }
+      if (!singleDay) {
+        yield [key, p.spent.units / st.totalShares, p.spent.count]
+      } else if (p.daily.size > 1) {
         let max = 0
-        for (const value of p.daily.values()) max = Math.max(max, value)
+        for (const value of p.daily.values()) {
+          max = Math.max(max, value)
+        }
         yield [key, max / p.spent.units, p.spent.count]
       }
     }
@@ -294,7 +313,9 @@ export function buildAwards(
     ["early-birds", "Early Birds", "🌅", st.early, (v: number) => `${expenses(v)} they split before 9am (UTC)`],
     ["last-call-duo", "Last Call Duo", "🌙", st.late, (v: number) => `${expenses(v)} they split at 9pm or later (UTC)`],
   ] as const) {
-    if (series) award(series, { ...pairRule, id, title, emoji, floor: 2, saturation: 6, detail })
+    if (series) {
+      award(series, { ...pairRule, id, title, emoji, floor: 2, saturation: 6, detail })
+    }
   }
   for (const [id, size, cats, emoji, title] of categoryAwards) {
     award(categoryGroups(st, size, cats), {
@@ -312,7 +333,9 @@ export function buildAwards(
     ["big-three", 3, "The Big Three", "💰"],
     ["big-four", 4, "The Big Four", "🧮"],
   ] as const) {
-    if (st.audienceSize <= size) continue
+    if (st.audienceSize <= size) {
+      continue
+    }
     award(categoryGroups(st, size, categorized), {
       ...pairRule,
       id,
@@ -335,8 +358,9 @@ export function buildAwards(
     saturation: number,
     detail: string
   ) => {
-    if (members.length > 0)
+    if (members.length > 0) {
       award([[id, value]], { id, title, emoji, recipients: () => members, saturation, detail: () => detail })
+    }
   }
   group("whole-squad", "The Whole Squad", "🧑‍🤝‍🧑", everything, st.allIn, 4, `${expenses(st.allIn)} everyone shared`)
   if (!hasOpenBalances && st.cleared.size > 0) {
@@ -376,19 +400,29 @@ export function buildAwards(
   function* expenseMoments(kind: "family" | "circus" | "iceberg"): Generator<Reading> {
     const moments: [string, number][] = []
     for (const [key, e] of st.expenses) {
-      if (kind === "family" && (e.category !== "Food" || e.sharers.length < 4)) continue
-      if (kind === "circus" && e.sharers.length < 4) continue
+      if (kind === "family" && (e.category !== "Food" || e.sharers.length < 4)) {
+        continue
+      }
+      if (kind === "circus" && e.sharers.length < 4) {
+        continue
+      }
       const v = kind === "circus" ? e.sharers.length : e.units
-      if (v !== null && v > 0) moments.push([key, v])
+      if (v !== null && v > 0) {
+        moments.push([key, v])
+      }
     }
-    for (const [key, value] of moments) yield [key, value, moments.length]
+    for (const [key, value] of moments) {
+      yield [key, value, moments.length]
+    }
   }
   for (const [id, title, emoji, winnerOnly] of [
     ["family", "Family Dinner", "🍽️", false],
     ["circus", "The Circus", "🤹", true],
     ["iceberg", "The Iceberg", "🧊", true],
   ] as const) {
-    if (id === "iceberg" && !journey) continue
+    if (id === "iceberg" && !journey) {
+      continue
+    }
     award(expenseMoments(id), {
       id,
       title,
@@ -405,7 +439,11 @@ export function buildAwards(
   }
 
   function* categorizedSpend(): Generator<Reading> {
-    for (const [cat, a] of st.categories) if (cat !== "Uncategorized") yield [cat, a.units, a.count]
+    for (const [cat, a] of st.categories) {
+      if (cat !== "Uncategorized") {
+        yield [cat, a.units, a.count]
+      }
+    }
   }
   award(categorizedSpend(), {
     id: "category-squad",

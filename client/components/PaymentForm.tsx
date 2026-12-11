@@ -57,10 +57,13 @@ export function PaymentForm({
     cash_app: initial?.cash_app ?? "",
   })
   const blurSave = () => {
-    if (!autoSave || busy) return
-    const p = { phone: phone.trim(), venmo: venmo.trim(), cash_app: cash_app.trim() }
-    if (p.phone === saved.current.phone && p.venmo === saved.current.venmo && p.cash_app === saved.current.cash_app)
+    if (!autoSave || busy) {
       return
+    }
+    const p = { phone: phone.trim(), venmo: venmo.trim(), cash_app: cash_app.trim() }
+    if (p.phone === saved.current.phone && p.venmo === saved.current.venmo && p.cash_app === saved.current.cash_app) {
+      return
+    }
     saved.current = p
     void save()
   }
@@ -154,6 +157,8 @@ export function markPaymentPromptSeen(): void {
 export function paymentHasInfo(
   p: { phone: string | null; venmo: string | null; cash_app: string | null } | null | undefined
 ): boolean {
-  if (!p) return false
+  if (!p) {
+    return false
+  }
   return !!(p.phone || p.venmo || p.cash_app)
 }

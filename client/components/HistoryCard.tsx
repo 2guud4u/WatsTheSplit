@@ -21,11 +21,15 @@ export function HistoryCard(props: Props) {
       const { history } = isTrip
         ? await api.call("GET /api/trips/:trip/history", { trip: token })
         : await api.call("GET /api/journeys/:journey/history", { journey: token })
-      if (request !== latest.current) return
+      if (request !== latest.current) {
+        return
+      }
       setEntries(history)
       setNotice(history.length ? "" : isTrip ? "No changes recorded yet." : "No journey changes recorded yet.")
     } catch (error) {
-      if (request === latest.current) setNotice(describeError(error))
+      if (request === latest.current) {
+        setNotice(describeError(error))
+      }
     }
   }, [isTrip, token])
 

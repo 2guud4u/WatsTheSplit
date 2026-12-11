@@ -10,7 +10,9 @@ import { api, describeError, isApiError } from "../services/api.ts"
  */
 export function NudgeOptOut({ account, reloadMe }: { account: Me; reloadMe: () => void }) {
   const [errText, setErrText] = useState("")
-  if (!account.user) return null
+  if (!account.user) {
+    return null
+  }
   return (
     <div className="field">
       <label className="field-label">Email me kind reminders</label>
@@ -24,7 +26,9 @@ export function NudgeOptOut({ account, reloadMe }: { account: Me; reloadMe: () =
               await api.call("PUT /api/me", { opt_out_nudge: !e.target.checked })
               reloadMe()
             } catch (err) {
-              if (isApiError(err)) setErrText(describeError(err))
+              if (isApiError(err)) {
+                setErrText(describeError(err))
+              }
             }
           }}
         />

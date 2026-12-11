@@ -23,11 +23,15 @@ const app = createApp({ mailer, baseUrl: BASE_URL, dist: DIST })
 
 // Payment Nudge firing loop (boot pass + 15 min ticks); NUDGE_OFF silences it
 // for smoke runs.
-if (!process.env.NUDGE_OFF) startNudgeLoop({ mailer, baseUrl: BASE_URL, now: () => new Date() })
+if (!process.env.NUDGE_OFF) {
+  startNudgeLoop({ mailer, baseUrl: BASE_URL, now: () => new Date() })
+}
 
 Bun.serve({ port: PORT, fetch: app })
 try {
-  if (seedDemo()) console.log(`demo trip: http://localhost:${PORT}/#/t/${DEMO_TOKEN}`)
+  if (seedDemo()) {
+    console.log(`demo trip: http://localhost:${PORT}/#/t/${DEMO_TOKEN}`)
+  }
 } catch (e) {
   console.error("demo seed failed:", e)
 }

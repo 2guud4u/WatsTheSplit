@@ -13,7 +13,9 @@ export async function refreshRates(): Promise<boolean> {
     return false
   }
   const ok = OXR_APP_ID ? await refreshFromOxr() : false
-  if (!ok) await refreshFromFrankfurter()
+  if (!ok) {
+    await refreshFromFrankfurter()
+  }
   backfillMissingRates()
   return ok
 }
@@ -21,12 +23,16 @@ export async function refreshRates(): Promise<boolean> {
 async function refreshFromOxr(): Promise<boolean> {
   try {
     const res = await fetch(`https://openexchangerates.org/api/latest.json?app_id=${OXR_APP_ID}`)
-    if (!res.ok) return false
+    if (!res.ok) {
+      return false
+    }
     const data = (await res.json()) as {
       timestamp: number
       rates: Record<string, number>
     }
-    if (!data.rates || typeof data.timestamp !== "number") return false
+    if (!data.rates || typeof data.timestamp !== "number") {
+      return false
+    }
     storeRates(data.rates, new Date(data.timestamp * 1000).toISOString())
     return true
   } catch {
@@ -37,12 +43,18 @@ async function refreshFromOxr(): Promise<boolean> {
 async function refreshFromFrankfurter(): Promise<boolean> {
   try {
     const res = await fetch("https://api.frankfurter.dev/v2/rates?base=USD")
-    if (!res.ok) return false
+    if (!res.ok) {
+      return false
+    }
     // v2 returns an array of { date, base, quote, rate }
     const data = (await res.json()) as { date: string; quote: string; rate: number }[]
-    if (!Array.isArray(data) || data.length === 0) return false
+    if (!Array.isArray(data) || data.length === 0) {
+      return false
+    }
     const rates: Record<string, number> = { USD: 1 }
-    for (const r of data) rates[r.quote] = r.rate
+    for (const r of data) {
+      rates[r.quote] = r.rate
+    }
     storeRates(rates, data[0]?.date ?? "")
     return true
   } catch {
@@ -65,11 +77,15 @@ function storeRates(rates: Record<string, number>, providerTs: string) {
   // an hourly OXR snapshot
   const tx = db.transaction(() => {
     for (const [code, rate] of Object.entries(rates)) {
-      if (typeof rate !== "number" || !Number.isFinite(rate)) continue
+      if (typeof rate !== "number" || !Number.isFinite(rate)) {
+        continue
+      }
       const cur = db
         .query<{ provider_timestamp: string }, [string]>("SELECT provider_timestamp FROM fx_latest WHERE code = ?")
         .get(code)
-      if (cur && cur.provider_timestamp > providerTs) continue
+      if (cur && cur.provider_timestamp > providerTs) {
+        continue
+      }
       stmt.run(code, rate, providerTs, fetchedAt)
     }
   })
@@ -119,7 +135,9 @@ export function crossRate(from: string, to: string): RateInfo | null {
       .get(code)
   const f = row(from)
   const t = row(to)
-  if (!f || !t) return null
+  if (!f || !t) {
+    return null
+  }
   const [maxTs, minTs] = [f.provider_timestamp, t.provider_timestamp].sort()
   return {
     rate: t.usd_rate / f.usd_rate,

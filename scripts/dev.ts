@@ -5,10 +5,11 @@ const procs = [
 ]
 
 const stop = () => {
-  for (const p of procs)
+  for (const p of procs) {
     try {
       p.kill()
     } catch {}
+  }
 }
 process.on("SIGINT", () => {
   stop()
