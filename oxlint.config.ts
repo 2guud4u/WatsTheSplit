@@ -31,6 +31,8 @@ export default defineConfig({
     // the preset wants Array<T>; this codebase writes T[] everywhere (208 sites) and
     // nothing but style depends on it, so converting is pure churn
     "typescript/array-type": "off",
+    // each ! sits right after the lookup or guard that makes it safe (a route re-fetching a row
+    // its resolver just proved exists, getElementById("root")); a must() helper would only rename it
     "typescript/no-non-null-assertion": "off",
     "typescript/no-unsafe-type-assertion": "off",
   },
