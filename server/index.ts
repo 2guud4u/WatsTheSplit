@@ -4,7 +4,7 @@
 import { createApp } from "./app.ts"
 import { consoleMailer, resendMailer } from "./auth.ts"
 import { openDb } from "./db.ts"
-import { DEMO_TOKEN, seedDemo } from "./demo.ts"
+import { DEMO_JOURNEY_TOKEN, DEMO_TOKEN, seedDemo } from "./demo.ts"
 import { startFxLoop } from "./fx.ts"
 import { startNudgeLoop } from "./nudge.ts"
 
@@ -31,6 +31,7 @@ Bun.serve({ port: PORT, fetch: app })
 try {
   if (seedDemo()) {
     console.log(`demo trip: http://localhost:${PORT}/#/t/${DEMO_TOKEN}`)
+    console.log(`demo journey: http://localhost:${PORT}/#/j/${DEMO_JOURNEY_TOKEN}`)
   }
 } catch (error) {
   console.error("demo seed failed:", error)
