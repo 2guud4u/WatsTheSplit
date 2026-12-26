@@ -66,11 +66,10 @@ function TripDatesSettings({
         <div key={t.token} className="list-row">
           <span>{t.name}</span>
           <span className={t.start_date ? "muted" : "warn"}>
-            📅{" "}
             {t.start_date ? `${fmtDay(t.start_date)}${t.end_date ? ` → ${fmtDay(t.end_date)}` : " → …"}` : "No dates"}
           </span>
           <button type="button" className="link" onClick={() => toggle(t)}>
-            {openFor === t.token ? "done" : t.start_date ? "edit dates" : "add dates"}
+            {openFor === t.token ? "Done" : t.start_date ? "Edit dates" : "Add dates"}
           </button>
         </div>
       ))}
@@ -139,7 +138,7 @@ export function TripsTab({
             </h2>
             <span>
               <span className="muted">
-                {t.access === "view" ? "view only" : flag(t.settle_currency ?? "") + " " + t.settle_currency}
+                {t.access === "view" ? "View only" : flag(t.settle_currency ?? "") + " " + t.settle_currency}
               </span>
               {t.access === "edit" && (
                 <button
@@ -148,7 +147,7 @@ export function TripsTab({
                   style={{ marginLeft: 10 }}
                   onClick={() => actions.removeTrip(t.token)}
                 >
-                  remove
+                  Remove
                 </button>
               )}
             </span>
@@ -168,7 +167,7 @@ export function TripsTab({
               )
             )}
             <button type="button" className="link" onClick={() => openNewName(t)}>
-              + new name
+              + New name
             </button>
           </div>
           {t.expenses.length === 0 && <p className="muted">No expenses yet.</p>}
@@ -204,7 +203,7 @@ export function TripsTab({
                         setExpandedTrips((prev) => new Set(prev).add(t.token))
                       }}
                     >
-                      show all ({t.expenses.length})
+                      Show all ({t.expenses.length})
                     </button>
                   )}
                   {hidden > 0 && expanded && (
@@ -220,7 +219,7 @@ export function TripsTab({
                         })
                       }}
                     >
-                      show less
+                      Show less
                     </button>
                   )}
                 </>
@@ -241,7 +240,7 @@ export function TripsTab({
                 <span className={ok ? "" : "muted"}>{t.name}</span>
                 {ok ? (
                   <button type="button" className="link" onClick={() => addTrip(t.token)}>
-                    add
+                    Add
                   </button>
                 ) : (
                   <span className="muted">
@@ -491,8 +490,11 @@ export function JourneySettings({
     <SettingsModal onClose={onClose}>
       <SettingsSection title="Journey">
         <div className="field">
-          <label className="field-label">Name</label>
+          <label className="field-label" htmlFor="journey-settings-name">
+            Name
+          </label>
           <input
+            id="journey-settings-name"
             className="full-width"
             defaultValue={j.name}
             onBlur={async (e) => {
@@ -503,7 +505,7 @@ export function JourneySettings({
           />
         </div>
         <div className="field">
-          <label className="field-label">Trip dates</label>
+          <span className="field-label">Trip dates</span>
           <TripDatesSettings trips={data.trips} setTripDates={setTripDates} />
           <p className="muted">Each trip&apos;s own range; pick a trip, then drag or click across the calendar.</p>
         </div>
@@ -511,7 +513,7 @@ export function JourneySettings({
 
       <SettingsSection title="Money">
         <div className="field">
-          <label className="field-label">Settlement currency</label>
+          <span className="field-label">Settlement currency</span>
           <div className="locked-field">
             {flag(j.settle_currency)} {j.settle_currency}
           </div>
@@ -521,7 +523,7 @@ export function JourneySettings({
 
       <SettingsSection title="Sharing">
         <div className="field">
-          <label className="field-label">Journey Wrapped</label>
+          <span className="field-label">Journey Wrapped</span>
           <label className="switch-row">
             <input
               type="checkbox"
@@ -544,10 +546,17 @@ export function JourneySettings({
           {funErr && <p className="error field-error">{funErr}</p>}
         </div>
         <div className="field">
-          <label className="field-label">Payment nudges</label>
+          {j.is_creator ? (
+            <label className="field-label" htmlFor="journey-settings-nudges">
+              Payment nudges
+            </label>
+          ) : (
+            <span className="field-label">Payment nudges</span>
+          )}
           {j.is_creator ? (
             <>
               <select
+                id="journey-settings-nudges"
                 value={j.nudge}
                 onChange={async (e) => {
                   setNudgeErr("")
@@ -579,7 +588,7 @@ export function JourneySettings({
 
       <SettingsSection title="You">
         <div className="field">
-          <label className="field-label">How to pay you</label>
+          <span className="field-label">How to pay you</span>
           {myMembers.length > 0 ? (
             <PaymentForm autoSave initial={initial} onSaved={() => reloadMe()} onSave={(p) => savePayment(p)} />
           ) : (

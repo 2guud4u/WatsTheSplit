@@ -1,8 +1,9 @@
 import React from "react"
+import { Icon } from "./Icon.tsx"
 import { Avatar } from "./OweCard.tsx"
 
-// Clickable chip for picking/claiming a Member. `locked` means the member is
-// tied to a signed-in account — rendered as a 🔒 pill; `disabled` for the
+// Clickable chip for picking/claiming a Member. `linked` means the member is
+// tied to a signed-in account — rendered as a lock; `disabled` for the
 // "can't claim a linked member without signing in" gate. `crown` marks the
 // owner of the trip (the person who created it).
 export function PickChip({
@@ -22,8 +23,8 @@ export function PickChip({
     <button type="button" className="member-chip" disabled={disabled} onClick={onClick}>
       <Avatar name={name} />
       {name}
-      {linked && <span className="pill">🔒</span>}
-      {crown && <span className="pill">👑</span>}
+      {linked && <Icon name="lock" label="linked to an account" />}
+      {crown && <Icon name="crown" label="trip creator" />}
     </button>
   )
 }
@@ -34,8 +35,8 @@ export function SelfChip({ name, linked, crown }: { name: string; linked: boolea
     <span className="member-chip">
       <Avatar name={name} />
       <b>{name}</b>
-      {linked ? " ✓" : ""}
-      {crown && <span className="pill">👑</span>}
+      {linked && <Icon name="check" label="linked to your account" />}
+      {crown && <Icon name="crown" label="trip creator" />}
     </span>
   )
 }

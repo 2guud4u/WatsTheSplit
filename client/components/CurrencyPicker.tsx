@@ -3,11 +3,13 @@ import { CURRENCY_COUNTRIES, flag } from "../utils/format.ts"
 
 // Searchable currency select: matches code or country name.
 export function CurrencyPicker({
+  id,
   value,
   options,
   onChange,
   placeholder = "— pick —",
 }: {
+  id?: string
   value: string
   options: string[]
   onChange: (code: string) => void
@@ -42,7 +44,9 @@ export function CurrencyPicker({
   return (
     <div className="currency-picker" ref={ref}>
       <button
+        id={id}
         type="button"
+        aria-expanded={open}
         className={`currency-btn${value ? "" : " muted"}`}
         onClick={() => {
           setOpen(!open)
@@ -56,6 +60,7 @@ export function CurrencyPicker({
           <input
             ref={inputRef}
             className="currency-search"
+            aria-label="Filter currencies"
             placeholder="currency or country…"
             value={q}
             onChange={(e) => setQ(e.target.value)}

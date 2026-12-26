@@ -68,7 +68,7 @@ export function OweDetailsModal({
       <div className="modal-math-list">
         {entries.map((en, i) => (
           <div
-            key={`${en.kind}-${en.label}-${en.sign}-${en.share_minor ?? ""}-${en.amount_minor ?? ""}`}
+            key={`${i}-${en.kind}-${en.label}-${en.sign}-${en.share_minor ?? ""}-${en.amount_minor ?? ""}`}
             className="math-row"
           >
             {(() => {
@@ -97,11 +97,11 @@ export function OweDetailsModal({
       <div className="modal-btns">
         {hasRate && (
           <button type="button" className="link" onClick={onShowRate}>
-            {showRate ? "hide exchange math" : "show exchange math"}
+            {showRate ? "Hide exchange math" : "Show exchange math"}
           </button>
         )}
         <button type="button" onClick={onClose}>
-          close
+          Close
         </button>
       </div>
     </Modal>

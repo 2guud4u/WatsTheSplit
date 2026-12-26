@@ -3,6 +3,7 @@ import type { DateRange } from "react-day-picker"
 import type { Me, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
 import { flag, parseDay } from "../utils/format.ts"
+import { Icon } from "./Icon.tsx"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
 import { RangePicker } from "./RangePicker.tsx"
@@ -78,8 +79,11 @@ export function Settings({
     <SettingsModal onClose={onClose}>
       <SettingsSection title="Trip">
         <div className="field">
-          <label className="field-label">Name</label>
+          <label className="field-label" htmlFor="trip-settings-name">
+            Name
+          </label>
           <input
+            id="trip-settings-name"
             className="full-width"
             defaultValue={t.name}
             onBlur={async (e) => {
@@ -90,7 +94,7 @@ export function Settings({
           />
         </div>
         <div className="field">
-          <label className="field-label">Dates</label>
+          <span className="field-label">Dates</span>
           <SettingsDates t={t} actions={actions} />
         </div>
       </SettingsSection>
@@ -98,13 +102,13 @@ export function Settings({
       <SettingsSection title="Money">
         <div className="inline-row">
           <div className="field">
-            <label className="field-label">Trip currency</label>
+            <span className="field-label">Trip currency</span>
             <div className="locked-field">
               {flag(t.trip_currency)} {t.trip_currency}
             </div>
           </div>
           <div className="field">
-            <label className="field-label">Settlement currency</label>
+            <span className="field-label">Settlement currency</span>
             <div className="locked-field">
               {flag(t.settle_currency)} {t.settle_currency}
             </div>
@@ -115,7 +119,7 @@ export function Settings({
 
       <SettingsSection title="Sharing">
         <div className="field">
-          <label className="field-label">Trip Wrapped</label>
+          <span className="field-label">Trip Wrapped</span>
           {data.is_creator ? (
             <>
               <label className="switch-row">
@@ -144,7 +148,13 @@ export function Settings({
         </div>
 
         <div className="field">
-          <label className="field-label">Payment nudges</label>
+          {!t.nudge_journey_owned && data.is_creator ? (
+            <label className="field-label" htmlFor="trip-settings-nudges">
+              Payment nudges
+            </label>
+          ) : (
+            <span className="field-label">Payment nudges</span>
+          )}
           {t.nudge_journey_owned ? (
             <p className="muted">
               This trip is in a journey — the journey owner controls nudges:{" "}
@@ -156,6 +166,7 @@ export function Settings({
           ) : data.is_creator ? (
             <>
               <select
+                id="trip-settings-nudges"
                 value={t.nudge}
                 onChange={async (e) => {
                   setNudgeErr("")
@@ -185,9 +196,12 @@ export function Settings({
         </div>
 
         <div className="field">
-          <label className="field-label">Trip password</label>
+          <label className="field-label" htmlFor="trip-settings-pw">
+            Trip password
+          </label>
           <div className="inline-row end">
             <input
+              id="trip-settings-pw"
               type="password"
               className="full-width"
               value={pw}
@@ -216,13 +230,18 @@ export function Settings({
           {data.members.map((m) => (
             <div key={m.id} className="list-row">
               <span>
-                {m.name} {m.linked && <span className="pill">🔒 linked</span>}{" "}
+                {m.name}{" "}
+                {m.linked && (
+                  <span className="pill">
+                    <Icon name="lock" /> linked
+                  </span>
+                )}{" "}
                 {m.is_me && <span className="pill">(you)</span>}
               </span>
               <span>
                 {!m.is_me && !m.linked && (
                   <button type="button" className="link" onClick={() => onSwitch(m.id, m.name)}>
-                    this is me
+                    This is me
                   </button>
                 )}
                 {!m.used && !m.is_me && (
@@ -233,7 +252,7 @@ export function Settings({
                       await actions.removeMember(m.id)
                     }}
                   >
-                    remove
+                    Remove
                   </button>
                 )}
               </span>
@@ -242,6 +261,7 @@ export function Settings({
           <div className="inline-row end">
             <input
               className="full-width"
+              aria-label="Add a placeholder member"
               value={newMember}
               placeholder="Add a placeholder member"
               onChange={(e) => setNewMember(e.target.value)}
@@ -262,7 +282,7 @@ export function Settings({
 
       <SettingsSection title="You">
         <div className="field">
-          <label className="field-label">How to pay you</label>
+          <span className="field-label">How to pay you</span>
           {data.me ? (
             <PaymentForm
               autoSave

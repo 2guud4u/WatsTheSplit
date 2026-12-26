@@ -8,6 +8,7 @@ import type { Config, Me } from "./services/api.ts"
 import { api, describeError, isApiError } from "./services/api.ts"
 import "./styles/global.css"
 import SnackRoot from "./components/Snack.tsx"
+import { ThemeToggle } from "./components/ThemeToggle.tsx"
 import { route } from "./routes.ts"
 import "react-day-picker/style.css"
 
@@ -45,6 +46,7 @@ function App() {
   return (
     <>
       <SnackRoot />
+      <ThemeToggle />
       {mJExp ? (
         <ExpenseView
           key={mJExp[3] ?? ""}

@@ -15,7 +15,7 @@ export function NudgeOptOut({ account, reloadMe }: { account: Me; reloadMe: () =
   }
   return (
     <div className="field">
-      <label className="field-label">Email me kind reminders</label>
+      <span className="field-label">Email me kind reminders</span>
       <label className="switch-row">
         <input
           type="checkbox"

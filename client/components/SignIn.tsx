@@ -104,10 +104,10 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
             setErr("")
           }}
         >
-          different email
+          Different email
         </button>
         <button type="button" className="link" onClick={send} disabled={busy}>
-          resend
+          Resend
         </button>
       </div>
       {err && <div className="error">{err}</div>}

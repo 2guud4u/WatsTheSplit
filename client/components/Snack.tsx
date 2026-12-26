@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react"
+import { Icon } from "./Icon.tsx"
 
 // A transient confirmation bar. Fire it from anywhere with showSnack();
 // SnackRoot (mounted once in App) is the only thing that renders it, so it
@@ -56,7 +57,7 @@ export default function SnackRoot() {
           className={`snack snack-${s.kind}${leaving.has(s.id) ? " snack-out" : ""}`}
           onClick={() => startExit(s.id)}
         >
-          <span className="snack-dot" />
+          <Icon name={s.kind === "success" ? "check" : "close"} />
           <span>{s.text}</span>
         </div>
       ))}

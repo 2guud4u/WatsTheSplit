@@ -26,6 +26,13 @@ export const dayISO = (d: Date): string =>
 export const fmtDay = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
 
+// Two "YYYY-MM-DD" days → one range, without repeating the month or year they share.
+export const fmtDayRange = (start: string, end: string) =>
+  new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).formatRange(
+    parseDay(start),
+    parseDay(end)
+  )
+
 // currency → flag emoji (ISO 3166 country of the currency's primary issuer)
 const CC: Record<string, string> = {
   AED: "AE",

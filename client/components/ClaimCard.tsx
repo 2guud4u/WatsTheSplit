@@ -60,7 +60,7 @@ export function ClaimCard({
           </>
         )}
       </p>
-      <div className="inline-row" style={{ marginBottom: 10 }}>
+      <div className="inline-row claim-names">
         {data.members.map((m) =>
           m.is_me ? (
             <SelfChip key={m.id} name={m.name} linked={m.linked} crown={m.id === data.creator_id} />
@@ -121,7 +121,7 @@ export function ClaimCard({
       )}
       {onCancel && (
         <button type="button" className="link" style={{ marginTop: 8 }} onClick={onCancel}>
-          cancel
+          Cancel
         </button>
       )}
     </div>

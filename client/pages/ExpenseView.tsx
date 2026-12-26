@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
+import { Icon } from "../components/Icon.tsx"
 import { PageHead } from "../components/PageHead.tsx"
 import { showSnack } from "../components/Snack.tsx"
 import { useExpense } from "../hooks/useExpense.ts"
@@ -229,8 +230,11 @@ export default function ExpenseView({
           <div className="card-body">
             <div className="inline-row">
               <div className="field" style={{ flex: 1 }}>
-                <label className="field-label">Name</label>
+                <label className="field-label" htmlFor="expense-name">
+                  Name
+                </label>
                 <input
+                  id="expense-name"
                   className="full-width"
                   defaultValue={e.name}
                   key={e.name}
@@ -240,16 +244,28 @@ export default function ExpenseView({
             </div>
             <div className="inline-row">
               <div className="field">
-                <label className="field-label">Total</label>
-                <MoneyField code={e.currency} minor={e.total_minor} onCommit={(v) => patch({ total_minor: v })} />
+                <label className="field-label" htmlFor="expense-total">
+                  Total
+                </label>
+                <MoneyField
+                  id="expense-total"
+                  code={e.currency}
+                  minor={e.total_minor}
+                  onCommit={(v) => patch({ total_minor: v })}
+                />
               </div>
               <div className="field">
-                <label className="field-label">Currency</label>
-                <CurrencyField value={e.currency} onCommit={(c) => patch({ currency: c })} />
+                <label className="field-label" htmlFor="expense-currency">
+                  Currency
+                </label>
+                <CurrencyField id="expense-currency" value={e.currency} onCommit={(c) => patch({ currency: c })} />
               </div>
               <div className="field">
-                <label className="field-label">Paid by</label>
+                <label className="field-label" htmlFor="expense-payer">
+                  Paid by
+                </label>
                 <select
+                  id="expense-payer"
                   value={e.payer_member_id ?? ""}
                   onChange={(ev) => patch({ payer_member_id: ev.target.value || null })}
                 >
@@ -262,8 +278,14 @@ export default function ExpenseView({
                 </select>
               </div>
               <div className="field">
-                <label className="field-label">Category</label>
-                <select value={e.category ?? ""} onChange={(ev) => patch({ category: ev.target.value || null })}>
+                <label className="field-label" htmlFor="expense-category">
+                  Category
+                </label>
+                <select
+                  id="expense-category"
+                  value={e.category ?? ""}
+                  onChange={(ev) => patch({ category: ev.target.value || null })}
+                >
                   <option value="">—</option>
                   {Object.entries(CATEGORIES).map(([c, emoji]) => (
                     <option key={c} value={c}>
@@ -369,7 +391,13 @@ export default function ExpenseView({
                         await actions.setPaid(p.member_id, !p.paid)
                       }}
                     >
-                      {p.paid ? "✓ Paid" : "Mark paid"}
+                      {p.paid ? (
+                        <>
+                          <Icon name="check" /> Paid
+                        </>
+                      ) : (
+                        "Mark paid"
+                      )}
                     </button>
                   )}
                 </div>
@@ -429,7 +457,7 @@ export default function ExpenseView({
                     className="link danger"
                     onClick={() => actions.deleteItem(it.id)}
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
                 <ItemSharers
@@ -485,7 +513,7 @@ export default function ExpenseView({
           <div className="card-body">
             <div className="inline-row" style={{ justifyContent: "flex-end" }}>
               <label className="photo-add">
-                + photo
+                + Add photo
                 <input
                   type="file"
                   accept="image/*"
@@ -511,11 +539,12 @@ export default function ExpenseView({
                   <button
                     type="button"
                     className="link danger photo-del"
+                    aria-label="Delete photo"
                     onClick={async () => {
                       await actions.deletePhoto(id)
                     }}
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 </div>
               ))}
@@ -543,12 +572,23 @@ export default function ExpenseView({
   )
 }
 
-function MoneyField({ code, minor, onCommit }: { code: string; minor: number; onCommit: (v: number) => void }) {
+function MoneyField({
+  id,
+  code,
+  minor,
+  onCommit,
+}: {
+  id?: string
+  code: string
+  minor: number
+  onCommit: (v: number) => void
+}) {
   const d = decimals(code)
   const [v, setV] = useState(String(minor / 10 ** d))
   useEffect(() => setV(String(minor / 10 ** d)), [minor, d])
   return (
     <input
+      id={id}
       className="amount"
       inputMode="decimal"
       value={v}
@@ -559,6 +599,6 @@ function MoneyField({ code, minor, onCommit }: { code: string; minor: number; on
 }
 
 const ALL_CURRENCIES = Object.keys(CURRENCY_COUNTRIES).sort()
-function CurrencyField({ value, onCommit }: { value: string; onCommit: (c: string) => void }) {
-  return <CurrencyPicker value={value} options={ALL_CURRENCIES} onChange={onCommit} />
+function CurrencyField({ id, value, onCommit }: { id?: string; value: string; onCommit: (c: string) => void }) {
+  return <CurrencyPicker id={id} value={value} options={ALL_CURRENCIES} onChange={onCommit} />
 }

@@ -1,5 +1,5 @@
 import type React from "react"
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
 import { Modal } from "./Modal.tsx"
 import { showSnack } from "./Snack.tsx"
 
@@ -27,6 +27,7 @@ export function PaymentForm({
   /** Settings: fields save on blur (like the Name field) — no Save button */
   autoSave?: boolean
 }) {
+  const idBase = useId()
   const [phone, setPhone] = useState(initial?.phone ?? "")
   const [venmo, setVenmo] = useState(initial?.venmo ?? "")
   const [cash_app, setCashApp] = useState(initial?.cash_app ?? "")
@@ -71,8 +72,11 @@ export function PaymentForm({
   return (
     <div>
       <div className="field">
-        <label className="field-label">Phone (SMS / text)</label>
+        <label className="field-label" htmlFor={`${idBase}-phone`}>
+          Phone (SMS / text)
+        </label>
         <input
+          id={`${idBase}-phone`}
           type="tel"
           className="full-width"
           value={phone}
@@ -82,8 +86,11 @@ export function PaymentForm({
         />
       </div>
       <div className="field">
-        <label className="field-label">Venmo</label>
+        <label className="field-label" htmlFor={`${idBase}-venmo`}>
+          Venmo
+        </label>
         <input
+          id={`${idBase}-venmo`}
           className="full-width"
           value={venmo}
           placeholder="@you"
@@ -92,8 +99,11 @@ export function PaymentForm({
         />
       </div>
       <div className="field">
-        <label className="field-label">Cash App</label>
+        <label className="field-label" htmlFor={`${idBase}-cash`}>
+          Cash App
+        </label>
         <input
+          id={`${idBase}-cash`}
           className="full-width"
           value={cash_app}
           placeholder="$you or 555-0100"

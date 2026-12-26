@@ -45,7 +45,7 @@ export function Awards({
             <Highlights review={review} />
           </>
         ) : (
-          <p className="muted">Spending figures aren’t available yet.</p>
+          <p className="muted">No figures yet.</p>
         )}
       </section>
       <section className="wrapped-section">
@@ -66,7 +66,7 @@ export function Awards({
         <header className="wrapped-header">
           <h3>Details</h3>
           {review && personal && (
-            <div className="tabs wrapped-details-tabs" role="group" aria-label="Spending details view">
+            <div className="tabs wrapped-details-tabs" role="group" aria-label="Spending details">
               <button
                 type="button"
                 className={ownDetails ? undefined : "active"}
@@ -89,7 +89,7 @@ export function Awards({
         {review ? (
           <SpendingDetails review={review} personal={ownDetails ? personal : undefined} currency={currency} />
         ) : (
-          <p className="muted">No spending breakdown is available yet.</p>
+          <p className="muted">No breakdown yet.</p>
         )}
       </section>
     </section>
@@ -120,10 +120,10 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
       <div className="inline-row">
         {!dismissed &&
           (hidden ? (
-            <span>You’re hidden from awards and personal highlights. Group totals still include your expenses.</span>
+            <span>Hidden from awards &amp; highlights. Group totals still include you.</span>
           ) : (
             <button type="button" disabled={saving} onClick={hide}>
-              {saving ? "Hiding…" : "Hide me from awards"}
+              {saving ? "Hiding…" : "Hide me"}
             </button>
           ))}
         <button
@@ -143,25 +143,25 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
           {dismissed ? "Award privacy" : "Dismiss"}
         </button>
       </div>
-      {!dismissed && failed && !hidden && <p role="alert">Couldn’t update award privacy. Please try again.</p>}
+      {!dismissed && failed && !hidden && <p role="alert">Couldn’t update privacy.</p>}
     </div>
   )
 }
 
 function SpendingSummary({ review }: { review: TripReview }) {
   if (review.expenseCount === 0) {
-    return <p className="muted">No expenses recorded yet.</p>
+    return <p className="muted">No expenses yet.</p>
   }
   return (
     <div className="wrapped-summary">
       {review.expenseCount === review.missingRateCount ? (
-        <p className="muted">No expense totals could be converted yet.</p>
+        <p className="muted">No converted totals yet.</p>
       ) : (
         <p>
-          <strong>{review.total}</strong> <span className="muted">in converted expense totals</span>
+          <strong>{review.total}</strong> <span className="muted">total</span>
         </p>
       )}
-      <p className="muted">{expenses(review.expenseCount)} logged</p>
+      <p className="muted">{expenses(review.expenseCount)}</p>
     </div>
   )
 }
@@ -170,11 +170,7 @@ function MissingRates({ count }: { count: number }) {
   if (count === 0) {
     return null
   }
-  return (
-    <p className="wrapped-rate-note">
-      {expenses(count)} excluded from converted amounts because their locked exchange rates are missing.
-    </p>
-  )
+  return <p className="wrapped-rate-note">{expenses(count)} missing exchange rate.</p>
 }
 
 function Day({ date }: { date: string }) {
@@ -189,7 +185,7 @@ function Highlights({ review }: { review: TripReview }) {
     <dl className="wrapped-facts">
       {review.biggest && (
         <div>
-          <dt>Biggest single expense</dt>
+          <dt>Biggest expense</dt>
           <dd>
             <strong>{review.biggest.name}</strong> · {review.biggest.total}
           </dd>
@@ -197,7 +193,7 @@ function Highlights({ review }: { review: TripReview }) {
       )}
       {review.biggestDay && (
         <div>
-          <dt>Biggest day (UTC)</dt>
+          <dt>Biggest day</dt>
           <dd>
             <strong>
               <Day date={review.biggestDay.date} />
@@ -338,6 +334,8 @@ function CategoryPie({ categories, currency }: { categories: { cat: string; unit
       <div className="wrapped-pie-chart">
         <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
           <g transform="rotate(-90 80 80)">
+            {/* the ink ring under the slices shows through the gaps as the pizza's cut lines */}
+            {total > 0 && <circle className="slice-crust" cx={80} cy={80} r={radius} fill="none" strokeWidth={27} />}
             {slices.map((slice, i) => (
               <circle
                 key={slice.cat}
@@ -467,7 +465,7 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
         </dl>
         {personal.count > 0 && (
           <p>
-            You split <strong>{expenses(personal.count)}</strong>.
+            <strong>{expenses(personal.count)}</strong> split
           </p>
         )}
         {review && <MissingRates count={review.missingRateCount} />}
@@ -481,21 +479,21 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
       content: (
         <>
           <p className="wrapped-reel-reveal">{personal.category.name}</p>
-          <p>{personal.category.amount} of your shares went here.</p>
+          <p>{personal.category.amount}</p>
         </>
       ),
     })
   }
   if (personal.day) {
     cards.push({
-      title: "One big spend day (UTC)",
+      title: "Biggest day",
       emoji: "📅",
       content: (
         <>
           <p className="wrapped-reel-reveal">
             <Day date={personal.day.date} />
           </p>
-          <p>{personal.day.total} in your shares that day.</p>
+          <p>{personal.day.total}</p>
         </>
       ),
     })

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react"
 import type { DateRange } from "react-day-picker"
+import logo from "../assets/logo-320.webp"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
+import { Icon } from "../components/Icon.tsx"
 import { Modal } from "../components/Modal.tsx"
 import { RangePicker } from "../components/RangePicker.tsx"
 import { SignInButton } from "../components/SignIn.tsx"
@@ -82,7 +84,25 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
 
   return (
     <>
-      <h1>WatsTheSplit</h1>
+      <div className="hero hero-home">
+        <header className="tag">
+          <div className="home-brand">
+            <div className="home-brand-copy">
+              <h1>WatsTheSplit</h1>
+              <p className="home-tagline">Split trip expenses with friends. No sign-in required.</p>
+            </div>
+            <img className="home-logo" src={logo} alt="" width={160} height={160} />
+          </div>
+          <div className="inline-row home-actions">
+            <button type="button" className="primary" onClick={openCreateModal}>
+              Create a trip
+            </button>
+            <button type="button" className="hero-secondary" onClick={openJourneyModal}>
+              Create a journey
+            </button>
+          </div>
+        </header>
+      </div>
       <div className="card">
         <div className="inline-row" style={{ justifyContent: "space-between" }}>
           {me.user ? (
@@ -110,23 +130,17 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
         </div>
       </div>
 
-      <div className="inline-row">
-        <button type="button" className="primary" onClick={openCreateModal}>
-          Create a trip
-        </button>
-        <button type="button" onClick={openJourneyModal}>
-          Create a journey
-        </button>
-      </div>
-
       {showJourney && (
         <Modal title="Create a journey" onClose={() => setShowJourney(false)}>
           <p className="muted">
             A journey shares one &quot;who owes who&quot; balance across trips that settle in the same currency.
           </p>
           <div className="field">
-            <label className="field-label">Name</label>
+            <label className="field-label" htmlFor="journey-name">
+              Name
+            </label>
             <input
+              id="journey-name"
               className="full-width"
               autoFocus
               value={jName}
@@ -135,7 +149,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
             />
           </div>
           <div className="field">
-            <label className="field-label">Trips to include — tap to select</label>
+            <span className="field-label">Trips to include — tap to select</span>
             {jTrips.length === 0 ? (
               <p className="muted">No trips available — create trips first, or open them on this device.</p>
             ) : (
@@ -161,7 +175,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                         })
                       }
                     >
-                      {jPicked.has(t.token) ? "✓ " : ""}
+                      {jPicked.has(t.token) && <Icon name="check" />}
                       {t.name}
                       <span className="muted">
                         {" "}
@@ -194,8 +208,11 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
       {showCreate && (
         <Modal title="Create a trip" onClose={() => setShowCreate(false)}>
           <div className="field">
-            <label className="field-label">Name</label>
+            <label className="field-label" htmlFor="trip-name">
+              Name
+            </label>
             <input
+              id="trip-name"
               className="full-width"
               autoFocus
               value={name}
@@ -205,8 +222,11 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
             />
           </div>
           <div className="field">
-            <label className="field-label">Password (required)</label>
+            <label className="field-label" htmlFor="trip-password">
+              Password (required)
+            </label>
             <input
+              id="trip-password"
               className="full-width"
               type="text"
               value={pw}
@@ -217,16 +237,27 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
           </div>
           <div className="inline-row">
             <div className="field">
-              <label className="field-label">Trip currency</label>
-              <CurrencyPicker value={tripCur} options={currencies} onChange={setTripCur} />
+              <label className="field-label" htmlFor="trip-currency">
+                Trip currency
+              </label>
+              <CurrencyPicker id="trip-currency" value={tripCur} options={currencies} onChange={setTripCur} />
             </div>
             <div className="field">
-              <label className="field-label">Settlement currency</label>
-              <CurrencyPicker value={settleCur} options={currencies} onChange={setSettleCur} />
+              <label className="field-label" htmlFor="trip-settle-currency">
+                Settlement currency
+              </label>
+              <CurrencyPicker
+                id="trip-settle-currency"
+                value={settleCur}
+                options={currencies}
+                onChange={setSettleCur}
+              />
             </div>
           </div>
           <div className="field">
-            <label className="field-label">Members (optional)</label>
+            <label className="field-label" htmlFor="trip-member-input">
+              Members (optional)
+            </label>
             {members.length > 0 && (
               <div className="name-chips">
                 {members.map((m) => (
@@ -238,7 +269,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                       onClick={() => setMembers(members.filter((x) => x !== m))}
                       aria-label={`Remove ${m}`}
                     >
-                      ✕
+                      <Icon name="close" />
                     </button>
                   </span>
                 ))}
@@ -246,6 +277,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
             )}
             <div className="inline-row">
               <input
+                id="trip-member-input"
                 className="full-width"
                 value={memberInput}
                 placeholder="Add a name — they'll pick it when they join"

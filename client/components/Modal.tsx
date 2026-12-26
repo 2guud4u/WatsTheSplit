@@ -73,6 +73,13 @@ export function Modal({
     const prevOverflow = document.body.style.overflow
     const prevFocus = document.activeElement as HTMLElement | null
     document.body.style.overflow = "hidden"
+    const panel = panelRef.current
+    if (panel && !panel.contains(document.activeElement)) {
+      const first = panel.querySelector<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+      ;(first ?? panel).focus()
+    }
     return () => {
       document.body.style.overflow = prevOverflow
       prevFocus?.focus?.()
@@ -82,6 +89,7 @@ export function Modal({
   return (
     <div className="modal-bg" onClick={onClose}>
       <div
+        tabIndex={-1}
         ref={panelRef}
         className={["modal", wide ? "modal-wide" : "", className].filter(Boolean).join(" ")}
         role="dialog"
