@@ -7,7 +7,7 @@ import type {
   TripSettingsPatch,
   TripView,
 } from "../services/api.ts"
-import { api } from "../services/api.ts"
+import { api, describeError } from "../services/api.ts"
 import { addRecent } from "../utils/types.ts"
 import { useTripEvents } from "./useTripEvents.ts"
 
@@ -18,16 +18,23 @@ import { useTripEvents } from "./useTripEvents.ts"
 export function useTrip(token: string) {
   const [data, setData] = useState<TripView | null>(null)
   const [needsPassword, setNeedsPassword] = useState(false)
+  const [loadError, setLoadError] = useState("")
 
   const load = useCallback(async () => {
     const d = await api
       .call("GET /api/trips/:trip", { trip: token }, { password_required: () => "locked" as const })
-      .catch(() => null)
+      .catch((error: unknown) => {
+        setLoadError(describeError(error))
+        return null
+      })
     if (d === "locked") {
       setNeedsPassword(true)
       return
     }
-    if (!d) return
+    if (!d) {
+      return
+    }
+    setLoadError("")
     setData(d)
     setNeedsPassword(false)
     addRecent(token, d.trip.name)
@@ -40,13 +47,15 @@ export function useTrip(token: string) {
       // anonymous sessions and consent could land on the losing cookie.
       const m = /\?pw=([^&]*)/.exec(location.hash)
       if (m) {
-        const pw = decodeURIComponent(m[1] ?? "")
+        await (async () => {
+          const password = decodeURIComponent(m[1] ?? "")
+          await api.call("POST /api/trips/:trip/password", { trip: token, password })
+        })().catch(() => {})
         history.replaceState(null, "", location.pathname + location.search + location.hash.replace(/\?pw=[^&]*/, ""))
-        await api.call("POST /api/trips/:trip/password", { trip: token, password: pw }).catch(() => {})
       }
       void load()
     })().catch(() => {})
-    const onFocus = () => load()
+    const onFocus = () => void load()
     addEventListener("focus", onFocus)
     return () => {
       removeEventListener("focus", onFocus)
@@ -57,7 +66,7 @@ export function useTrip(token: string) {
   const actions = {
     // Password form: "bad" → wrong-password error; "wait" → throttle message;
     // "ok" → unlock + reload.
-    unlock: async (password: string): Promise<"ok" | "bad" | "wait"> => {
+    unlock: async (password: string): Promise<"ok" | "bad" | "wait" | "offline"> => {
       const r = await api
         .call(
           "POST /api/trips/:trip/password",
@@ -67,8 +76,10 @@ export function useTrip(token: string) {
             too_many_passwords: () => "wait" as const,
           }
         )
-        .catch(() => "bad" as const)
-      if (typeof r === "string") return r
+        .catch(() => "offline" as const)
+      if (typeof r === "string") {
+        return r
+      }
       setNeedsPassword(false)
       void load()
       return "ok"
@@ -93,7 +104,9 @@ export function useTrip(token: string) {
         await api.call("PUT /api/me", { payment })
       } else {
         const memberId = me?.id
-        if (memberId) await api.call("PATCH /api/members/:member", { member: memberId, payment })
+        if (memberId) {
+          await api.call("PATCH /api/members/:member", { member: memberId, payment })
+        }
       }
       void load()
     },
@@ -109,7 +122,7 @@ export function useTrip(token: string) {
       await api.call("POST /api/trips/:trip/settlements", { trip: token, ...input })
       void load()
     },
-    // No explicit reload: the watch echo refreshes (parity with old code).
+    // No explicit reload: the watch echo refreshes.
     deleteSettlement: (id: string) => api.call("DELETE /api/settlements/:settlement", { settlement: id }),
     patchSettings: async (patch: TripSettingsPatch) => {
       await api.call("PATCH /api/trips/:trip/settings", { trip: token, ...patch })
@@ -128,7 +141,7 @@ export function useTrip(token: string) {
     },
   }
 
-  return { data, needsPassword, load, actions }
+  return { data, needsPassword, load, loadError, actions }
 }
 
 export interface TripModel {
@@ -136,7 +149,7 @@ export interface TripModel {
   needsPassword: boolean
   load: () => Promise<void>
   actions: {
-    unlock: (password: string) => Promise<"ok" | "bad" | "wait">
+    unlock: (password: string) => Promise<"ok" | "bad" | "wait" | "offline">
     claim: (input: ClaimInput) => Promise<void>
     optOutFun: (memberId: string) => Promise<void>
     detailView: () => void

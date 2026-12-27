@@ -5,10 +5,13 @@ const procs = [
 ]
 
 const stop = () => {
-  for (const p of procs)
+  for (const p of procs) {
     try {
       p.kill()
-    } catch {}
+    } catch {
+      // already exited
+    }
+  }
 }
 process.on("SIGINT", () => {
   stop()
@@ -23,3 +26,5 @@ process.on("SIGTERM", () => {
 const codes = await Promise.race(procs.map((p) => p.exited))
 stop()
 process.exit(codes)
+
+export {}

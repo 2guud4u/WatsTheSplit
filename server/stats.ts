@@ -1,5 +1,6 @@
 import { decimals } from "./currencies.ts"
-import { effectiveRate, effectiveShares, type TripRows } from "./ledger.ts"
+import type { TripRows } from "./ledger.ts"
+import { effectiveRate, effectiveShares } from "./ledger.ts"
 
 export type Amount = { units: number; count: number }
 
@@ -12,7 +13,9 @@ export function tally<K>(map: Map<K, Amount>, key: K, units: number, count = 1) 
   if (current) {
     current.units += units
     current.count += count
-  } else map.set(key, { units, count })
+  } else {
+    map.set(key, { units, count })
+  }
 }
 
 export type PersonStats = {
@@ -129,8 +132,9 @@ export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<st
     const factor = rate === null ? null : rate / 10 ** decimals(e.currency)
     const units = factor === null ? null : e.total_minor * factor
     st.currencies.add(e.currency)
-    if (units === null) st.missingRateCount++
-    else {
+    if (units === null) {
+      st.missingRateCount++
+    } else {
       st.totalSpend += units
       if (units > 0) {
         add(st.daily, day, units)
@@ -139,7 +143,9 @@ export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<st
     }
 
     const creator = e.created_by_member_id ? people.get(keys.get(e.created_by_member_id) ?? "") : undefined
-    if (creator) creator.created++
+    if (creator) {
+      creator.created++
+    }
     const payerKey = e.payer_member_id ? keys.get(e.payer_member_id) : undefined
     const payer = payerKey ? people.get(payerKey) : undefined
     if (payer && e.total_minor > 0) {
@@ -154,22 +160,32 @@ export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<st
 
     const paid = new Set<string>()
     for (const part of rows.participants[e.id] ?? []) {
-      if (part.paid) paid.add(part.member_id)
-      if (part.share_minor === null) continue
+      if (part.paid) {
+        paid.add(part.member_id)
+      }
+      if (part.share_minor === null) {
+        continue
+      }
       const person = people.get(keys.get(part.member_id) ?? "")
-      if (person) person.typed++
+      if (person) {
+        person.typed++
+      }
     }
     const shares = new Map<string, number>()
     for (const s of effectiveShares(rows, e)) {
       const key = keys.get(s.member_id)
       const minor = s.minor ?? 0
-      if (!key || minor <= 0) continue
+      if (!key || minor <= 0) {
+        continue
+      }
       add(shares, key, minor)
       if (payerKey && payerKey !== key && factor !== null) {
         const pair = `${key}>${payerKey}`
         const amount = minor * factor
         add(debt, pair, amount)
-        if (paid.has(s.member_id)) add(paidShares, pair, amount)
+        if (paid.has(s.member_id)) {
+          add(paidShares, pair, amount)
+        }
       }
     }
     let sharedUnits = 0
@@ -191,7 +207,9 @@ export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<st
       if (payer && payerKey !== key && e.total_minor > 0) {
         coveredOnTrip.add(payer)
         payer.covered.add(key)
-        if (person) add(st.cover, `${payerKey}>${key}`, 1)
+        if (person) {
+          add(st.cover, `${payerKey}>${key}`, 1)
+        }
       }
     }
     st.totalShares += sharedUnits
@@ -199,17 +217,28 @@ export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<st
     st.expenses.set(e.id, { name: e.name, category, units, sharers })
     if (sharers.length >= 2) {
       const group = sharers.join(">")
-      if (!st.groups.has(group)) st.groups.set(group, sharers)
-      if (sharers.length === st.audienceSize && sharers.length >= 3) st.allIn++
+      if (!st.groups.has(group)) {
+        st.groups.set(group, sharers)
+      }
+      if (sharers.length === st.audienceSize && sharers.length >= 3) {
+        st.allIn++
+      }
       // Keep the actual group size. Opting out can't turn a group bill into a duo bill.
       if (sharers.length <= 4 && sharers.every((key) => people.has(key))) {
         if (sharers.length === 2) {
           add(st.two, group, 1)
-          if (category === "Food") add(st.diners, group, 1)
+          if (category === "Food") {
+            add(st.diners, group, 1)
+          }
           const hour = Number(e.recorded_at.slice(11, 13))
-          if (hour < 9) add(st.early, group, 1)
-          else if (hour >= 21) add(st.late, group, 1)
-        } else if (sharers.length === 3) add(st.three, group, 1)
+          if (hour < 9) {
+            add(st.early, group, 1)
+          } else if (hour >= 21) {
+            add(st.late, group, 1)
+          }
+        } else if (sharers.length === 3) {
+          add(st.three, group, 1)
+        }
         if (category && sharedUnits > 0) {
           let categoryGroups = st.categoryGroups.get(category)
           if (!categoryGroups) {
@@ -224,34 +253,58 @@ export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<st
       const sharers = new Set<string>()
       for (const id of item.sharers) {
         const key = keys.get(id)
-        if (key) sharers.add(key)
+        if (key) {
+          sharers.add(key)
+        }
       }
       let allVisible = true
       for (const key of sharers) {
         const person = people.get(key)
-        if (person) person.itemLines++
-        else allVisible = false
+        if (person) {
+          person.itemLines++
+        } else {
+          allVisible = false
+        }
       }
-      if (allVisible && sharers.size === 3)
+      if (allVisible && sharers.size === 3) {
         add(st.sharedItems, [...sharers].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(">"), 1)
+      }
     }
   }
-  for (const person of paidOnTrip) person.paidTrips++
-  for (const person of coveredOnTrip) person.coveredTrips++
+  for (const person of paidOnTrip) {
+    person.paidTrips++
+  }
+  for (const person of coveredOnTrip) {
+    person.coveredTrips++
+  }
 
   const halfMinor = 0.5 / 10 ** decimals(rows.trip.settle_currency)
   const recordCleared = (pair: string) => {
-    for (const key of pair.split(">")) if (people.has(key)) st.cleared.add(key)
+    for (const key of pair.split(">")) {
+      if (people.has(key)) {
+        st.cleared.add(key)
+      }
+    }
   }
-  for (const [pair, amount] of paidShares) if (amount >= halfMinor) recordCleared(pair)
+  for (const [pair, amount] of paidShares) {
+    if (amount >= halfMinor) {
+      recordCleared(pair)
+    }
+  }
   const directions = new Map<string, number>()
   for (const s of rows.settlements) {
     const from = keys.get(s.from_member)
     const to = keys.get(s.to_member)
-    if (!from || !to || from === to || s.amount_minor <= 0) continue
+    if (!from || !to || from === to || s.amount_minor <= 0) {
+      continue
+    }
     const directed = `${from}>${to}`
-    if ((debt.get(directed) ?? 0) >= halfMinor) recordCleared(directed)
-    if (!people.has(from) || !people.has(to)) continue
+    if ((debt.get(directed) ?? 0) >= halfMinor) {
+      recordCleared(directed)
+    }
+    if (!people.has(from) || !people.has(to)) {
+      continue
+    }
     const pair = from < to ? directed : `${to}>${from}`
     let entry = st.settlements.get(pair)
     if (!entry) {
@@ -276,9 +329,13 @@ export function collectStats(st: TripStats, rows: TripRows, keys: ReadonlyMap<st
 export function* mutualCounts(directions: ReadonlyMap<string, number>) {
   for (const [pair, count] of directions) {
     const [from = "", to = ""] = pair.split(">")
-    if (from >= to) continue
+    if (from >= to) {
+      continue
+    }
     const other = directions.get(`${to}>${from}`)
-    if (other) yield [pair, Math.min(count, other)] as const
+    if (other) {
+      yield [pair, Math.min(count, other)] as const
+    }
   }
 }
 
@@ -292,10 +349,16 @@ export function partners(st: TripStats, cap = Infinity) {
         set = new Set()
         byPerson.set(key, set)
       }
-      if (set.size >= cap) continue
+      if (set.size >= cap) {
+        continue
+      }
       for (const other of group) {
-        if (other !== key) set.add(other)
-        if (set.size >= cap) break
+        if (other !== key) {
+          set.add(other)
+        }
+        if (set.size >= cap) {
+          break
+        }
       }
     }
   }

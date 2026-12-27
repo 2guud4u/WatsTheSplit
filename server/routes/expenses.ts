@@ -16,16 +16,26 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (_req, m, body, s) => {
         const g = resolveTrip(s, { trip: m[1] ?? "" }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const name = String(body.name ?? "").trim()
-        if (!name) return err(400, "name_required")
+        if (!name) {
+          return err(400, "name_required")
+        }
         const currency = String(body.currency ?? t.trip_currency).toUpperCase()
-        if (!isCurrency(currency)) return err(400, "bad_currency")
+        if (!isCurrency(currency)) {
+          return err(400, "bad_currency")
+        }
         const totalMinor = minorUnits(body.total_minor)
-        if (totalMinor === null || totalMinor < 0) return err(400, "bad_total")
+        if (totalMinor === null || totalMinor < 0) {
+          return err(400, "bad_total")
+        }
         const payer = body.payer_member_id ? qMember.get(String(body.payer_member_id)) : null
-        if (body.payer_member_id && (!payer || payer.trip_token !== t.token)) return err(400, "bad_payer")
+        if (body.payer_member_id && (!payer || payer.trip_token !== t.token)) {
+          return err(400, "bad_payer")
+        }
         const id = crypto.randomUUID()
         return mutateTrip(t.token, () => {
           db.run(
@@ -70,9 +80,13 @@ export function routes(ctx: RouteCtx): Route[] {
       "GET",
       async (_req, m, _body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const o = resolveTrip(s, { expense: e.id }, "view")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const t = o.trip
         const members = db
           .query<Member, [string]>("SELECT * FROM members WHERE trip_token = ? ORDER BY name")
@@ -91,9 +105,13 @@ export function routes(ctx: RouteCtx): Route[] {
       "PATCH",
       async (_req, m, body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const g = resolveTrip(s, { expense: e.id }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const before = {
           name: { kind: "text" as const, text: e.name },
@@ -119,15 +137,21 @@ export function routes(ctx: RouteCtx): Route[] {
         }
         return mutateTrip(t.token, () => {
           const entity = { type: "expense" as const, id: e.id, name: e.name }
-          if (body.name !== undefined) db.run("UPDATE expenses SET name = ? WHERE id = ?", [String(body.name), e.id])
+          if (body.name !== undefined) {
+            db.run("UPDATE expenses SET name = ? WHERE id = ?", [String(body.name), e.id])
+          }
           if (body.total_minor !== undefined) {
             const v = minorUnits(body.total_minor)
-            if (v === null || v < 0) abort(err(400, "bad_total"))
+            if (v === null || v < 0) {
+              abort(err(400, "bad_total"))
+            }
             db.run("UPDATE expenses SET total_minor = ? WHERE id = ?", [v, e.id])
           }
           if (body.payer_member_id !== undefined) {
             const p = body.payer_member_id ? qMember.get(String(body.payer_member_id)) : null
-            if (body.payer_member_id && (!p || p.trip_token !== t.token)) abort(err(400, "bad_payer"))
+            if (body.payer_member_id && (!p || p.trip_token !== t.token)) {
+              abort(err(400, "bad_payer"))
+            }
             db.run("UPDATE expenses SET payer_member_id = ? WHERE id = ?", [p?.id ?? null, e.id])
           }
           if (body.category !== undefined) {
@@ -137,12 +161,16 @@ export function routes(ctx: RouteCtx): Route[] {
           if (body.paid_out !== undefined) {
             // only the member acting as the payer can mark an expense all-paid;
             // implemented as marking every participant's share paid
-            if (me?.id !== e.payer_member_id) abort(err(403, "payer_only"))
+            if (me?.id !== e.payer_member_id) {
+              abort(err(403, "payer_only"))
+            }
             db.run("UPDATE expense_participants SET paid = ? WHERE expense_id = ?", [body.paid_out ? 1 : 0, e.id])
           }
           if (body.currency !== undefined) {
             const c = String(body.currency).toUpperCase()
-            if (!isCurrency(c)) abort(err(400, "bad_currency"))
+            if (!isCurrency(c)) {
+              abort(err(400, "bad_currency"))
+            }
             if (c !== e.currency) {
               // the typed number stays the same, but minor units can differ:
               // re-scale total + typed shares + items when decimal places differ
@@ -183,8 +211,9 @@ export function routes(ctx: RouteCtx): Route[] {
             category: { kind: "text" as const, text: after.category ?? "" },
             currency: { kind: "text" as const, text: after.currency },
           }
-          for (const field of ["name", "total_minor", "payer_member_id", "category", "currency"] as const)
+          for (const field of ["name", "total_minor", "payer_member_id", "category", "currency"] as const) {
             logField(t.token, entity, before, afterSnap, field, me?.name ?? null)
+          }
           if (body.paid_out !== undefined) {
             const afterPaid =
               (db
@@ -211,7 +240,9 @@ export function routes(ctx: RouteCtx): Route[] {
       "DELETE",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { expense: m[1] ?? "" }, "edit")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const e = qExpense.get(m[1] ?? "")!
         return mutateTrip(o.trip.token, () => {
           db.run("DELETE FROM expenses WHERE id = ?", [e.id])
@@ -234,14 +265,22 @@ export function routes(ctx: RouteCtx): Route[] {
       "PUT",
       async (_req, m, body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const g = resolveTrip(s, { expense: e.id }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const mid = String(body.member_id ?? "")
         const mem = qMember.get(mid)
-        if (!mem || mem.trip_token !== t.token) return err(404, "member_not_found")
-        if (me?.id !== e.payer_member_id && me?.id !== mid) return err(403, "payer_or_self_only")
+        if (!mem || mem.trip_token !== t.token) {
+          return err(404, "member_not_found")
+        }
+        if (me?.id !== e.payer_member_id && me?.id !== mid) {
+          return err(403, "payer_or_self_only")
+        }
         const before =
           db
             .query<{ paid: number }, [string, string]>(
@@ -297,14 +336,20 @@ export function routes(ctx: RouteCtx): Route[] {
       "PUT",
       async (_req, m, body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const g = resolveTrip(s, { expense: e.id }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const memberId = String(body.member_id ?? "")
         const on = !!body.on
         const mem = qMember.get(memberId)
-        if (!mem || mem.trip_token !== t.token) return err(404, "member_not_found")
+        if (!mem || mem.trip_token !== t.token) {
+          return err(404, "member_not_found")
+        }
         return mutateTrip(t.token, () => {
           if (on) {
             db.run(
@@ -353,15 +398,23 @@ export function routes(ctx: RouteCtx): Route[] {
       "PUT",
       async (_req, m, body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const g = resolveTrip(s, { expense: e.id }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const memberId = String(body.member_id ?? "")
         const value = body.share_minor === null ? null : minorUnits(body.share_minor)
-        if (body.share_minor !== null && value === null) return err(400, "bad_amount")
+        if (body.share_minor !== null && value === null) {
+          return err(400, "bad_amount")
+        }
         const mem = qMember.get(memberId)
-        if (!mem || mem.trip_token !== t.token) return err(404, "member_not_found")
+        if (!mem || mem.trip_token !== t.token) {
+          return err(404, "member_not_found")
+        }
         const before =
           db
             .query<{ share_minor: number | null }, [string, string]>(
@@ -400,9 +453,13 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (_req, m, body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const g = resolveTrip(s, { expense: e.id }, "edit")
-        if (g instanceof Response) return g
+        if (g instanceof Response) {
+          return g
+        }
         const { trip: t, me } = g
         const type = String(body.type)
         const eff = effectiveShares(loadTripRows(t), e)
@@ -410,14 +467,15 @@ export function routes(ctx: RouteCtx): Route[] {
         const rest = e.total_minor - assignedEff
         return mutateTrip(t.token, () => {
           if (type === "equal_rest") {
-            // distribute the unassigned remainder equally across all participants,
-            // freezing typed/item shares (so remainder participants no longer absorb it)
+            // distribute the unassigned remainder equally, on top of each typed share
             const memberIds = Array.isArray(body.member_ids) ? body.member_ids.map(String) : null
             const target = memberIds?.length
               ? eff.filter((p) => memberIds.includes(p.member_id) && (p.minor ?? 0) > 0)
               : eff.filter((p) => (p.minor ?? 0) > 0)
             const n = target.length
-            if (!n || rest <= 0) return json({ ok: true })
+            if (!n || rest <= 0) {
+              return json({ ok: true })
+            }
             const each = Math.floor(rest / n)
             let leftover = rest - each * n
             const stmt = db.prepare(
@@ -426,13 +484,15 @@ export function routes(ctx: RouteCtx): Route[] {
             )
             for (const p of target) {
               const add = leftover > 0 ? 1 : 0
-              stmt.run(e.id, p.member_id, (p.minor ?? 0) + each + add)
+              stmt.run(e.id, p.member_id, each + add)
               leftover -= add
             }
           } else if (type === "proportional") {
             // spread unassigned proportionally to current effective shares (typed + items)
             const total = eff.reduce((a, s) => a + (s.minor ?? 0), 0)
-            if (rest <= 0 || total <= 0) return json({ ok: true })
+            if (rest <= 0 || total <= 0) {
+              return json({ ok: true })
+            }
             let allocated = 0
             const withShare = eff.filter((p) => (p.minor ?? 0) > 0)
             const upd = db.prepare(
@@ -444,7 +504,9 @@ export function routes(ctx: RouteCtx): Route[] {
               allocated += add
               upd.run(e.id, p.member_id, add)
             })
-          } else return err(400, "bad_split_type")
+          } else {
+            return err(400, "bad_split_type")
+          }
           const entity = { type: "expense" as const, id: e.id, name: e.name }
           logChange(t.token, entity, "changed", "split", null, { kind: "split", type }, me?.name ?? null)
           edited(e, me?.name ?? null)

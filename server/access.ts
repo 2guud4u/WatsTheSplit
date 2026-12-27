@@ -1,5 +1,6 @@
 import type { ErrorCode } from "../shared/wire.ts"
 import { db, stmt } from "./db.ts"
+import { err } from "./http.ts"
 import { journeyTrips } from "./ledger.ts"
 import type { Journey, Member, Session, Trip } from "./types.ts"
 
@@ -9,7 +10,6 @@ import type { Journey, Member, Session, Trip } from "./types.ts"
 const COOKIE = "wts_session"
 const now = () => new Date().toISOString()
 
-// Sessions used to have no expiry — a stolen token stayed valid forever.
 // 90 days is long enough for a per-device cookie to survive a trip, short
 // enough that a leaked token is not immortal. The cookie Max-Age and the
 // row's expires_at use the same window so the browser and the server agree.
@@ -45,7 +45,9 @@ export function ensureSession(req: Request): { session: Session; headers: Header
   const m = /(?:^|;\s*)wts_session=([^;]+)/.exec(req.headers.get("cookie") ?? "")
   if (m) {
     const s = qSession.get(decodeURIComponent(m[1] ?? ""))
-    if (s) return { session: s, headers: {} }
+    if (s) {
+      return { session: s, headers: {} }
+    }
   }
   // Opportunistic reap: expired rows are inert (qSession filters them out),
   // but leaving them behind grows the table forever.
@@ -103,7 +105,9 @@ export const linkedMember = (s: Session, tripToken: string): Member | null =>
 
 export function myMember(s: Session, trip: Trip): Member | null {
   const l = linkedMember(s, trip.token)
-  if (l) return l
+  if (l) {
+    return l
+  }
   const claim = db
     .query<{ member_id: string }, [string, string]>(
       "SELECT member_id FROM claims WHERE session_token = ? AND trip_token = ?"
@@ -115,8 +119,12 @@ export function myMember(s: Session, trip: Trip): Member | null {
 // Password access: Linked members are exempt; others need consent at the
 // current password version.
 export function hasAccess(s: Session, trip: Trip): boolean {
-  if (!trip.password_hash) return true
-  if (linkedMember(s, trip.token)) return true
+  if (!trip.password_hash) {
+    return true
+  }
+  if (linkedMember(s, trip.token)) {
+    return true
+  }
   const c = db
     .query<{ password_ver: number }, [string, string]>(
       "SELECT password_ver FROM consents WHERE session_token = ? AND trip_token = ?"
@@ -155,7 +163,9 @@ export function journeyAccess(s: Session, j: Journey): boolean {
 // A journey link grants read access to all member trips; edit still needs
 // the trip's own password or a member claim (which grants edit access).
 function canViewTrip(s: Session, trip: Trip): boolean {
-  if (hasAccess(s, trip)) return true
+  if (hasAccess(s, trip)) {
+    return true
+  }
   const jt = db
     .query<{ journey_token: string }, [string]>("SELECT journey_token FROM journey_trips WHERE trip_token = ?")
     .get(trip.token)
@@ -191,7 +201,9 @@ export function journeyActor(s: Session): string | null {
   const c = db
     .query<{ member_id: string }, [string]>("SELECT member_id FROM claims WHERE session_token = ?")
     .get(s.token)
-  if (c) return qMember.get(c.member_id)?.name ?? null
+  if (c) {
+    return qMember.get(c.member_id)?.name ?? null
+  }
   return null
 }
 
@@ -232,13 +244,6 @@ const notFoundFor: Record<EntityKind, [number, ErrorCode]> = {
   settlement: [404, "settlement_not_found"],
 }
 
-const json = (data: unknown, init: ResponseInit = {}) =>
-  new Response(JSON.stringify(data), {
-    ...init,
-    headers: { "content-type": "application/json", ...(init.headers ?? {}) },
-  })
-const err = (status: number, error: ErrorCode, extra: object = {}) => json({ error, ...extra }, { status })
-
 export function resolveTrip(s: Session, ref: EntityRef, tier: "view" | "edit"): TripAccess | Response {
   const kind = Object.keys(ref)[0] as EntityKind
   const token = entityTripToken[kind]((ref as Record<string, string | undefined>)[kind] ?? "")
@@ -247,14 +252,22 @@ export function resolveTrip(s: Session, ref: EntityRef, tier: "view" | "edit"): 
     const [st, code] = notFoundFor[kind]
     return err(st, code)
   }
-  if (tier === "edit" && !hasAccess(s, trip)) return err(401, "password_required", { protected: true })
-  if (tier === "view" && !canViewTrip(s, trip)) return err(401, "password_required", { protected: true })
+  if (tier === "edit" && !hasAccess(s, trip)) {
+    return err(401, "password_required", { protected: true })
+  }
+  if (tier === "view" && !canViewTrip(s, trip)) {
+    return err(401, "password_required", { protected: true })
+  }
   return { trip, me: myMember(s, trip), edit: hasAccess(s, trip) }
 }
 
 export function resolveJourney(s: Session, token: string): { j: Journey } | Response {
   const j = qJourney.get(token)
-  if (!j) return err(404, "journey_not_found")
-  if (!journeyAccess(s, j)) return err(403, "no_access")
+  if (!j) {
+    return err(404, "journey_not_found")
+  }
+  if (!journeyAccess(s, j)) {
+    return err(403, "no_access")
+  }
   return { j }
 }

@@ -1,7 +1,7 @@
 import type { HistoryValue, JourneyHistoryKind } from "../shared/wire.ts"
 import { db } from "./db.ts"
 import { crossRate } from "./fx.ts"
-import * as notify from "./notify.ts"
+import { notifyJourney, notifyTrip } from "./notify.ts"
 
 // One seam for every trip/journey mutation: writes run inside a transaction,
 // SSE fan-out fires only after commit. Throw `Abort(err(...))` from inside an
@@ -22,29 +22,33 @@ function transact<T>(fn: () => T): T | Response {
   const tx = db.transaction(fn)
   try {
     return tx()
-  } catch (e) {
-    if (e instanceof Abort) return e.res
-    throw e
+  } catch (error) {
+    if (error instanceof Abort) {
+      return error.res
+    }
+    throw error
   }
 }
 
-/** Trip-scoped mutation: transaction + notify.trip after commit. */
+/** Trip-scoped mutation: transaction + notifyTrip after commit. */
 // A Response returned *from* fn is passed through; fan-out fires only for
 // success (<400). Use abort(err(...)) after writes to force a rollback.
 function mutate_<T>(fanout: () => void, fn: () => T): T | Response {
   const r = transact(fn)
-  if (!(r instanceof Response) || r.status < 400) fanout()
+  if (!(r instanceof Response) || r.status < 400) {
+    fanout()
+  }
   return r
 }
 
-/** Trip-scoped mutation: transaction + notify.trip after commit. */
+/** Journey-scoped mutation: transaction + notifyJourney after commit. */
 export function mutateTrip<T>(tripToken: string, fn: () => T): T | Response {
-  return mutate_(() => notify.trip(tripToken), fn)
+  return mutate_(() => notifyTrip(tripToken), fn)
 }
 
 /** Journey-scoped mutation: transaction + fan-out to every member trip. */
 export function mutateJourney<T>(journeyToken: string, fn: () => T): T | Response {
-  return mutate_(() => notify.journey(journeyToken), fn)
+  return mutate_(() => notifyJourney(journeyToken), fn)
 }
 
 /** Untyped mutation (auth, session linking): transaction, no fan-out. */
@@ -136,7 +140,9 @@ export function logJourneyChange(
 
 /** Deep equality for structured history values (skips unchanged fields). */
 function valueEq(a: unknown, b: unknown): boolean {
-  if (a === null || b === null) return a === b
+  if (a === null || b === null) {
+    return a === b
+  }
   const ka = (a as Record<string, unknown>) ?? null
   const kb = (b as Record<string, unknown>) ?? null
   if (ka !== null && kb !== null) {
@@ -144,9 +150,13 @@ function valueEq(a: unknown, b: unknown): boolean {
     for (const k of keys) {
       const va = ka[k]
       const vb = kb[k]
-      if (va === vb) continue
+      if (va === vb) {
+        continue
+      }
       if (typeof va === "object" && typeof vb === "object" && va !== null && vb !== null) {
-        if (!valueEq(va, vb)) return false
+        if (!valueEq(va, vb)) {
+          return false
+        }
       } else if (va !== vb) {
         return false
       }
@@ -170,6 +180,8 @@ export function logField(
 ) {
   const old = before[field]
   const neu = after[field]
-  if (valueEq(old, neu)) return
+  if (valueEq(old, neu)) {
+    return
+  }
   logChange(tripToken, entity, "changed", field, old as HistoryValue, neu as HistoryValue, by)
 }

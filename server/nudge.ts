@@ -64,9 +64,15 @@ function paymentLines(email: string | null, m: Member): string[] {
         .get(email) ?? m)
     : m
   const out: string[] = []
-  if (src.venmo) out.push(`Venmo: ${src.venmo}`)
-  if (src.cash_app) out.push(`Cash App: ${src.cash_app}`)
-  if (src.phone) out.push(`Phone: ${src.phone}`)
+  if (src.venmo) {
+    out.push(`Venmo: ${src.venmo}`)
+  }
+  if (src.cash_app) {
+    out.push(`Cash App: ${src.cash_app}`)
+  }
+  if (src.phone) {
+    out.push(`Phone: ${src.phone}`)
+  }
   return out
 }
 
@@ -91,7 +97,9 @@ function tripOwes(t: Trip): Map<string, DebtItem[]> {
   for (const p of pairs) {
     const a = byId.get(p.from)
     const b = byId.get(p.to)
-    if (!a?.user_sub || !b) continue // only Linked Members get nudged
+    if (!a?.user_sub || !b) {
+      continue
+    } // only Linked Members get nudged
     const arr = out.get(a.user_sub) ?? []
     arr.push({
       credKey: b.user_sub ? `u:${b.user_sub}` : `m:${b.id}`,
@@ -113,7 +121,11 @@ function journeyOwes(j: Journey): Map<string, DebtItem[]> {
   const jr = loadJourneyRows(j)
   const { transfers, persons } = journeyBalance(jr)
   const memberById = new Map<string, Member>()
-  for (const tr of jr.trips) for (const m of tr.members) memberById.set(m.id, m)
+  for (const tr of jr.trips) {
+    for (const m of tr.members) {
+      memberById.set(m.id, m)
+    }
+  }
   // a Person's email: any member of theirs that is linked
   const emailOf = (key: string) =>
     (persons
@@ -123,12 +135,18 @@ function journeyOwes(j: Journey): Map<string, DebtItem[]> {
   const out = new Map<string, DebtItem[]>()
   for (const tr of transfers) {
     const debtorEmail = emailOf(tr.from_key)
-    if (!debtorEmail) continue // only Linked Members get nudged
+    if (!debtorEmail) {
+      continue
+    } // only Linked Members get nudged
     const credEmail = emailOf(tr.to_key)
     const payments = new Set<string>()
     for (const id of persons.get(tr.to_key)?.memberIds ?? []) {
       const m = memberById.get(id)
-      if (m) for (const l of paymentLines(m.user_sub, m)) payments.add(l)
+      if (m) {
+        for (const l of paymentLines(m.user_sub, m)) {
+          payments.add(l)
+        }
+      }
     }
     const arr = out.get(debtorEmail) ?? []
     arr.push({
@@ -184,7 +202,9 @@ function scopes(nowMs: number): { enabled: Scope[]; due: Scope[] } {
       }
       end = Math.max(end, endOfDayMs(t.end_date))
     }
-    if (end < 0) continue // member trips stay silent while the journey is paused
+    if (end < 0) {
+      continue
+    } // member trips stay silent while the journey is paused
     enabled.push({
       dueAt: graceEndMs(end, j.nudge_min_at ?? null) + j.nudge * DAY_MS,
       owed: journeyOwes(j),
@@ -196,7 +216,9 @@ function scopes(nowMs: number): { enabled: Scope[]; due: Scope[] } {
     .all()
     .filter((t) => !inJourney.has(t.token))
   for (const t of trips) {
-    if (!t.end_date) continue // the query already filters; belt for the types
+    if (!t.end_date) {
+      continue
+    } // the query already filters; belt for the types
     enabled.push({
       dueAt: graceEndMs(endOfDayMs(t.end_date), t.nudge_min_at) + t.nudge * DAY_MS,
       owed: tripOwes(t),
@@ -251,6 +273,9 @@ type NudgeRow = { email: string; sends: number; last_sent_at: string | null; not
  * Creditor Notices. State advances only after a successful send, so a mailer
  * failure retries on the next tick. Returns the number of emails sent.
  */
+const owingAmount = (creds?: Map<string, DebtItem>) =>
+  !!creds && [...creds.values()].some((i) => roundTo(i.amount, i.currency) !== 0)
+
 export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
   const { mailer, baseUrl, now } = deps
   const nowMs = now().getTime()
@@ -261,16 +286,20 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
   // scopes sums; e.g. the same Person owed in two trips of a journey)
   const merge = (scopeList: Scope[]) => {
     const byDebtor = new Map<string, Map<string, DebtItem>>()
-    for (const s of scopeList)
+    for (const s of scopeList) {
       for (const [email, items] of s.owed) {
-        const creds = byDebtor.get(email) ?? new Map()
+        const creds = byDebtor.get(email) ?? new Map<string, DebtItem>()
         for (const i of items) {
           const c = creds.get(i.credKey)
-          if (c) c.amount += i.amount
-          else creds.set(i.credKey, { ...i, link: `${baseUrl}${i.link}` })
+          if (c) {
+            c.amount += i.amount
+          } else {
+            creds.set(i.credKey, { ...i, link: `${baseUrl}${i.link}` })
+          }
         }
         byDebtor.set(email, creds)
       }
+    }
     return byDebtor
   }
   const dueDebts = merge(due)
@@ -278,16 +307,19 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
   // not just due scopes: "everyone who still owes you"
   const allDebts = merge(enabled)
 
-  const owingAmount = (creds?: Map<string, DebtItem>) =>
-    !!creds && [...creds.values()].some((i) => roundTo(i.amount, i.currency) !== 0)
-
   // ---------- nudges: first at scope due, then every 7 days, cap NUDGE_CAP ----------
   for (const [email, creds] of dueDebts) {
-    if (optOut(email) || !owingAmount(creds)) continue
+    if (optOut(email) || !owingAmount(creds)) {
+      continue
+    }
     const st = db.query<NudgeRow, [string]>("SELECT * FROM nudge_state WHERE email = ?").get(email)
     const sends = st?.sends ?? 0
-    if (sends >= NUDGE_CAP) continue
-    if (sends > 0 && !(st?.last_sent_at && nowMs - Date.parse(st.last_sent_at) >= NUDGE_RENUDGE_GAP_MS)) continue
+    if (sends >= NUDGE_CAP) {
+      continue
+    }
+    if (sends > 0 && !(st?.last_sent_at && nowMs - Date.parse(st.last_sent_at) >= NUDGE_RENUDGE_GAP_MS)) {
+      continue
+    }
     const items = [...creds.values()].map((i) => ({ ...i, amount: roundTo(i.amount, i.currency) }))
     try {
       await mailer(
@@ -309,8 +341,12 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
   // ---------- creditor notices: 7 days after the capped series, if still owed ----------
   const notified = new Set<string>() // at most one notice per creditor per tick
   for (const st of db.query<NudgeRow, [number]>("SELECT * FROM nudge_state WHERE sends >= ?").all(NUDGE_CAP)) {
-    if (st.notice_sent_at !== null) continue
-    if (!st.last_sent_at || nowMs - Date.parse(st.last_sent_at) < NUDGE_RENUDGE_GAP_MS) continue
+    if (st.notice_sent_at !== null) {
+      continue
+    }
+    if (!st.last_sent_at || nowMs - Date.parse(st.last_sent_at) < NUDGE_RENUDGE_GAP_MS) {
+      continue
+    }
     const owing = allDebts.get(st.email)
     if (!owing || !owingAmount(owing)) {
       db.run("DELETE FROM nudge_state WHERE email = ?", [st.email]) // paid up before the notice: series over
@@ -324,18 +360,23 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
     // (a creditor already reached may get a duplicate — safer than losing theirs).
     let noticeFailed = false
     for (const c of owing.values()) {
-      if (!c.credEmail || optOut(c.credEmail) || notified.has(c.credEmail)) continue
+      if (!c.credEmail || optOut(c.credEmail) || notified.has(c.credEmail)) {
+        continue
+      }
       notified.add(c.credEmail)
       const debtors: { name: string; amount: number; currency: string; link: string }[] = []
-      for (const [debtorEmail, creds] of allDebts)
-        for (const item of creds.values())
-          if (item.credKey === `u:${c.credEmail}`)
+      for (const [debtorEmail, creds] of allDebts) {
+        for (const item of creds.values()) {
+          if (item.credKey === `u:${c.credEmail}`) {
             debtors.push({
               name: personName(debtorEmail),
               amount: roundTo(item.amount, item.currency),
               currency: item.currency,
               link: item.link,
             })
+          }
+        }
+      }
       try {
         await mailer(c.credEmail, "On WatsTheSplit, people still owe you", noticeText(personName(c.credEmail), debtors))
         sent++
@@ -343,14 +384,18 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
         noticeFailed = true
       }
     }
-    if (!noticeFailed)
+    if (!noticeFailed) {
       db.run("UPDATE nudge_state SET notice_sent_at = ? WHERE email = ?", [now().toISOString(), st.email])
+    }
   }
 
   // notice already out and the person has since settled: series complete, free
   // them (a genuinely new trip's debt can start a fresh series)
-  for (const st of db.query<NudgeRow, []>("SELECT * FROM nudge_state WHERE notice_sent_at IS NOT NULL").all())
-    if (!owingAmount(allDebts.get(st.email))) db.run("DELETE FROM nudge_state WHERE email = ?", [st.email])
+  for (const st of db.query<NudgeRow, []>("SELECT * FROM nudge_state WHERE notice_sent_at IS NOT NULL").all()) {
+    if (!owingAmount(allDebts.get(st.email))) {
+      db.run("DELETE FROM nudge_state WHERE email = ?", [st.email])
+    }
+  }
 
   return sent
 }
@@ -359,11 +404,13 @@ export async function runNudgeTick(deps: NudgeDeps): Promise<number> {
 export function startNudgeLoop(deps: NudgeDeps) {
   let ticking = false
   const fire = () => {
-    if (ticking) return
+    if (ticking) {
+      return
+    }
     ticking = true
     runNudgeTick(deps)
-      .catch((e) => {
-        console.error("nudge tick failed:", e)
+      .catch((error: unknown) => {
+        console.error("nudge tick failed:", error)
       })
       .finally(() => {
         ticking = false

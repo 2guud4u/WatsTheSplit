@@ -1,23 +1,10 @@
-import type { ErrorCode } from "../shared/wire.ts"
-import {
-  accessibleTrips,
-  ensureSession,
-  grantConsent,
-  grantJourneyAccess,
-  hasAccess,
-  journeyAccess,
-  journeyGrant,
-  linkedMember,
-  myMember,
-  resolveJourney,
-  resolveTrip,
-  revokeConsents,
-  setCookieSecure,
-  type TripAccess,
-} from "./access.ts"
-import { createAuth, type Mailer } from "./auth.ts"
+import { ensureSession, setCookieSecure } from "./access.ts"
+import type { Mailer } from "./auth.ts"
+import { createAuth } from "./auth.ts"
 import { readBodyWithLimit } from "./body.ts"
-import { db, stmt } from "./db.ts"
+import { stmt } from "./db.ts"
+import { err, json } from "./http.ts"
+import { memberIsUsed, nameTaken, paymentOfMember } from "./members.ts"
 import { routes as authRoutes } from "./routes/auth.ts"
 import { routes as expenseRoutes } from "./routes/expenses.ts"
 import { routes as itemRoutes } from "./routes/items.ts"
@@ -48,7 +35,7 @@ function movedPage(dest: string): string {
 }
 
 function escapeHtml(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
+  return s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;")
 }
 
 // Headers on every response: this app stores member financials behind a
@@ -80,23 +67,13 @@ export function createApp(deps: AppDeps) {
   // localhost dev over http would otherwise drop the session cookie.
   setCookieSecure(BASE_URL.startsWith("https://"))
   const DIST = deps.dist
-  const COOKIE = "wts_session"
 
-  const json = (data: unknown, init: ResponseInit = {}) =>
-    new Response(JSON.stringify(data), {
-      ...init,
-      headers: { "content-type": "application/json", ...(init.headers ?? {}) },
-    })
-  const err = (status: number, error: ErrorCode, extra: object = {}) => json({ error, ...extra }, { status })
   const now = deps.now ?? (() => new Date().toISOString())
 
   // Lazy prepared statements — getDb() isn't open until openDb() runs at boot.
   const qMember = { get: (id: string) => stmt<Member, [string]>("SELECT * FROM members WHERE id = ?").get(id) }
   const qTrip = { get: (t: string) => stmt<Trip, [string]>("SELECT * FROM trips WHERE token = ?").get(t) }
   const qJourney = { get: (t: string) => stmt<Journey, [string]>("SELECT * FROM journeys WHERE token = ?").get(t) }
-  const qSession = {
-    get: (t: string) => stmt<Session, [string]>("SELECT token, user_sub FROM sessions WHERE token = ?").get(t),
-  }
   const qExpense = { get: (id: string) => stmt<ExpenseRow, [string]>("SELECT * FROM expenses WHERE id = ?").get(id) }
   const qItem = {
     get: (id: string) =>
@@ -109,65 +86,6 @@ export function createApp(deps: AppDeps) {
       stmt<{ id: string; expense_id: string; mime: string; data: Uint8Array }, [string]>(
         "SELECT id, expense_id, mime, data FROM expense_photos WHERE id = ?"
       ).get(id),
-  }
-  const qSettlement = {
-    get: (id: string) =>
-      stmt<{ id: string; trip_token: string }, [string]>("SELECT id, trip_token FROM settlements WHERE id = ?").get(id),
-  }
-
-  // A linked member's Payment Method is their account's (shared across all trips).
-  const paymentOf = (email: string): { phone: string | null; venmo: string | null; cash_app: string | null } => {
-    const u = stmt<{ phone: string | null; venmo: string | null; cash_app: string | null }, [string]>(
-      "SELECT phone, venmo, cash_app FROM users WHERE email = ?"
-    ).get(email)
-    return { phone: u?.phone ?? null, venmo: u?.venmo ?? null, cash_app: u?.cash_app ?? null }
-  }
-
-  // An unlinked member's Payment Method is stored on their own row (per trip).
-  // null if the member has no payment info (so the card shows nothing).
-  const memberPayment = (m: Member): { phone: string | null; venmo: string | null; cash_app: string | null } | null => {
-    const phone = m.phone ?? null,
-      venmo = m.venmo ?? null,
-      cash_app = m.cash_app ?? null
-    if (!phone && !venmo && !cash_app) return null
-    return { phone, venmo, cash_app }
-  }
-
-  // A member's Payment Method: linked → account's (shared); unlinked → their row's.
-  const paymentOfMember = (
-    m: Member
-  ): { phone: string | null; venmo: string | null; cash_app: string | null } | null =>
-    m.user_sub ? paymentOf(m.user_sub) : memberPayment(m)
-
-  const memberIsUsed = (tripToken: string, memberId: string): boolean => {
-    const checks: [string, string[]][] = [
-      ["SELECT COUNT(*) n FROM expenses WHERE trip_token = ? AND payer_member_id = ?", [tripToken, memberId]],
-      [
-        `SELECT COUNT(*) n FROM expense_participants p JOIN expenses e ON e.id = p.expense_id
-      WHERE e.trip_token = ? AND p.member_id = ?`,
-        [tripToken, memberId],
-      ],
-      [
-        `SELECT COUNT(*) n FROM item_sharers s JOIN items i ON i.id = s.item_id
-      JOIN expenses e ON e.id = i.expense_id WHERE e.trip_token = ? AND s.member_id = ?`,
-        [tripToken, memberId],
-      ],
-      [
-        "SELECT COUNT(*) n FROM settlements WHERE trip_token = ? AND (from_member = ? OR to_member = ?)",
-        [tripToken, memberId, memberId],
-      ],
-    ]
-    return checks.some(([sql, args]) => db.query<{ n: number }, string[]>(sql).get(...args)!.n > 0)
-  }
-
-  // Case-insensitive name check within a trip.
-  const nameTaken = (tripToken: string, name: string, excludeId?: string): boolean => {
-    return !!db
-      .query<{ id: string }, [string, string]>(
-        "SELECT id FROM members WHERE trip_token = ? AND name = ? COLLATE NOCASE"
-      )
-      .all(tripToken, name)
-      .find((m) => m.id !== excludeId)
   }
 
   type Body = Record<string, unknown>
@@ -218,9 +136,13 @@ export function createApp(deps: AppDeps) {
     req: Request,
     server?: { requestIP(request: Request): { address: string } | null }
   ): Promise<Response> {
-    if (server) srv = server
+    if (server) {
+      srv = server
+    }
     const res = await route(req)
-    if (!res.headers.has("content-security-policy")) res.headers.set("content-security-policy", CSP)
+    if (!res.headers.has("content-security-policy")) {
+      res.headers.set("content-security-policy", CSP)
+    }
     res.headers.set("x-content-type-options", "nosniff")
     res.headers.set("x-frame-options", "DENY")
     res.headers.set("referrer-policy", "no-referrer")
@@ -235,9 +157,11 @@ export function createApp(deps: AppDeps) {
     let body: Body = {}
     if (req.method !== "GET" && req.headers.get("content-type")?.includes("json")) {
       const buf = await readBodyWithLimit(req, MAX_JSON_BYTES)
-      if (buf === null) return err(413, "too_large")
+      if (buf === null) {
+        return err(413, "too_large")
+      }
       try {
-        body = JSON.parse(new TextDecoder().decode(buf))
+        body = JSON.parse(new TextDecoder().decode(buf)) as Body
       } catch {
         return err(400, "bad_json")
       }
@@ -270,16 +194,22 @@ export function createApp(deps: AppDeps) {
       if (m && req.method === method) {
         const res = await fn(req, m, body, session!)
         const sc = (sessionHeaders as Record<string, string>)["set-cookie"]
-        if (sc && !res.headers.has("set-cookie")) res.headers.set("set-cookie", sc)
+        if (sc && !res.headers.has("set-cookie")) {
+          res.headers.set("set-cookie", sc)
+        }
         return res
       }
     }
-    if (isApi) return err(404, "not_found")
+    if (isApi) {
+      return err(404, "not_found")
+    }
 
     // static
     const file = path === "/" ? "/index.html" : path
     const f = Bun.file(DIST + file)
-    if (await f.exists()) return new Response(f)
+    if (await f.exists()) {
+      return new Response(f)
+    }
     return new Response(Bun.file(DIST + "/index.html")) // SPA fallback
   }
 

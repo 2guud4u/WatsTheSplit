@@ -1,18 +1,21 @@
-import { type ReactNode, useState } from "react"
+import type { ReactNode } from "react"
+import { useState } from "react"
+import { Modal } from "./Modal.tsx"
 
 /** The settings popup shell shared by Trip and Journey: the wide modal, its
- * title, and the footer Close. The body is a flat list of SettingsSections. */
+ * title, and the footer Close. The title and footer stick to the panel edges
+ * while the (tall) body scrolls between them. The body is a flat list of
+ * SettingsSections. */
 export function SettingsModal({ onClose, children }: { onClose: () => void; children: ReactNode }) {
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal modal-wide settings-modal" onClick={(e) => e.stopPropagation()}>
-        <h3>Settings</h3>
-        {children}
-        <div className="modal-btns">
-          <button onClick={onClose}>Close</button>
-        </div>
+    <Modal title="Settings" onClose={onClose} wide className="settings-modal">
+      {children}
+      <div className="modal-btns">
+        <button type="button" onClick={onClose}>
+          Close
+        </button>
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -59,6 +62,7 @@ export function DangerZone({
             onChange={(e) => setTyped(e.target.value)}
           />
           <button
+            type="button"
             className="link"
             onClick={() => {
               setOpen(false)
@@ -67,13 +71,13 @@ export function DangerZone({
           >
             Cancel
           </button>
-          <button className="danger" disabled={typed !== name} onClick={() => onConfirm(typed)}>
+          <button type="button" className="danger" disabled={typed !== name} onClick={() => onConfirm(typed)}>
             {confirmLabel}
           </button>
         </div>
       ) : (
         <div className="inline-row end">
-          <button className="danger" onClick={() => setOpen(true)}>
+          <button type="button" className="danger" onClick={() => setOpen(true)}>
             {trigger}
           </button>
         </div>

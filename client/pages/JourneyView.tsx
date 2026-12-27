@@ -1,23 +1,22 @@
 import React, { useState } from "react"
 import { Awards } from "../components/Awards.tsx"
-import { PickChip, SelfChip } from "../components/Chips.tsx"
+import { SelfChip } from "../components/Chips.tsx"
+import { HeaderTag } from "../components/HeaderTag.tsx"
 import { HistoryCard } from "../components/HistoryCard.tsx"
+import { Icon } from "../components/Icon.tsx"
 import { DetailModal, JourneySettings, MarkPaidModal, TripsTab } from "../components/JourneyCards.tsx"
+import { Modal } from "../components/Modal.tsx"
 import { OweCard } from "../components/OweCard.tsx"
 import { PageHead, Tabs } from "../components/PageHead.tsx"
 import { ShareLink } from "../components/ShareLink.tsx"
 import { SignInButton } from "../components/SignIn.tsx"
 import { useJourney } from "../hooks/useJourney.ts"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
-import type {
-  JourneyView as JourneyData,
-  JourneySettingsPatch,
-  JourneyTrip as JTrip,
-  Me,
-  Transfer,
-} from "../services/api.ts"
-import { BASE, describeError } from "../services/api.ts"
-import { flag } from "../utils/format.ts"
+import type { JourneyView as JourneyData, JourneyTrip as JTrip, Me, Transfer } from "../services/api.ts"
+import { BASE, describeError, isApiError } from "../services/api.ts"
+import { fmtUnits } from "../utils/format.ts"
+
+const HOME = { href: "#/", label: "Home" }
 
 export default function JourneyView({
   token,
@@ -58,18 +57,33 @@ export default function JourneyView({
   )
 
   if (err) {
-    if (err !== "no_access") return <p className="error">{err}</p>
+    if (!isApiError(err, "no_access")) {
+      return (
+        <>
+          <PageHead title="Journey" back={HOME} />
+          <div className="card">
+            <p className="error" role="alert">
+              {describeError(err)}
+            </p>
+            <button type="button" onClick={() => void load()}>
+              Try again
+            </button>
+          </div>
+        </>
+      )
+    }
     // Journey link open but no trip access yet: the join button records
     // the grant, then the page reloads with trips + claim chips.
     return (
       <>
-        <h1>Shared journey</h1>
+        <PageHead title="Shared journey" back={HOME} />
         <div className="card">
           <p className="muted">
             This journey link lets you view every trip in it and add yourself to the ones you joined.
           </p>
           <div className="inline-row">
             <button
+              type="button"
               className="primary"
               onClick={async () => {
                 await actions.join()
@@ -89,16 +103,27 @@ export default function JourneyView({
       </>
     )
   }
-  if (!data) return <p className="muted">Loading…</p>
+  if (!data) {
+    return (
+      <div className="card skeleton-card" aria-busy="true" aria-label="Loading journey">
+        <div className="skeleton-line skeleton-title" />
+        <div className="skeleton-line" />
+        <div className="skeleton-line skeleton-short" />
+      </div>
+    )
+  }
   const j = data.journey
   const cur = j.settle_currency
   const link = `${location.origin}${BASE}/#/j/${j.token}`
   const myMembers = data.members.filter((m) => data.my_member_ids.includes(m.id))
   const hiddenPeople = new Set<string>()
   for (const m of data.members) {
-    if (m.opted_out_fun) hiddenPeople.add(m.key)
+    if (m.opted_out_fun) {
+      hiddenPeople.add(m.key)
+    }
   }
   const allHidden = myMembers.length > 0 && myMembers.every((m) => hiddenPeople.has(m.key))
+  const me = data.persons.filter((p) => p.memberIds.some((id) => data.my_member_ids.includes(id)))
   const addTrip = async (tt: string) => {
     await actions.addTrip(tt)
     setAddOpen(false)
@@ -107,20 +132,20 @@ export default function JourneyView({
   // member confirms first — its expenses keep the old attribution.
   const requestClaim = (t: JTrip, input: { member_id: string } | { name: string }, label: string) => {
     const cur = t.members.find((mm) => data.my_member_ids.includes(mm.id))
-    if (!cur)
+    if (!cur) {
       return void ("member_id" in input
         ? actions.claim(t.token, input.member_id)
         : actions.claimByName(t.token, input.name))
+    }
     setPendingClaim({ t, input, label, curUsed: cur.used })
   }
   const confirmClaim = async () => {
     const p = pendingClaim
     setPendingClaim(null)
-    try {
-      if (p && "member_id" in p.input) await actions.claim(p.t.token, p.input.member_id)
-      else if (p && "name" in p.input) await actions.claimByName(p.t.token, p.input.name)
-    } catch (e) {
-      alert(describeError(e))
+    if (p && "member_id" in p.input) {
+      await actions.claim(p.t.token, p.input.member_id)
+    } else if (p && "name" in p.input) {
+      await actions.claimByName(p.t.token, p.input.name)
     }
   }
   const openNewName = (t: JTrip) => {
@@ -129,7 +154,9 @@ export default function JourneyView({
   }
   const confirmNewName = async () => {
     const name = newNameDraft.trim()
-    if (!name || !newNameFor) return
+    if (!name || !newNameFor) {
+      return
+    }
     setNewNameFor(null)
     setNewNameDraft("")
     requestClaim(newNameFor, { name }, name)
@@ -137,56 +164,52 @@ export default function JourneyView({
 
   // group members by merge key for the people panel
   const grouped = new Map<string, JourneyData["members"]>()
-  for (const m of data.members) grouped.set(m.key, [...(grouped.get(m.key) ?? []), m])
+  for (const m of data.members) {
+    grouped.set(m.key, [...(grouped.get(m.key) ?? []), m])
+  }
 
   return (
     <>
-      <PageHead title={j.name} back={{ href: "#/", label: "home" }} />
-      <p className="muted" style={{ marginTop: 0 }}>
-        Shared balance in {flag(cur)} {cur} · settle up inside trips
-      </p>
-
-      {/* my person chips: the merged members this session has claimed */}
-      {(() => {
-        const mine = data.persons.filter((p) => p.memberIds.some((id) => data.my_member_ids.includes(id)))
-        return (
-          <div className="inline-row" style={{ marginBottom: 12 }}>
-            {mine.map((p) => (
-              <SelfChip key={p.key} name={p.name} linked={p.linked} />
-            ))}
-            {!data.signed_in && (
-              <>
-                <span className="muted">
-                  {data.my_member_ids.length ? "not signed in — anyone can claim you" : "not signed in"}
-                </span>
-                <SignInButton
-                  onSignedIn={() => {
-                    reloadMe()
-                    void load()
-                  }}
-                />
-              </>
-            )}
-            <button className="link" onClick={() => setShowInvite(!showInvite)}>
-              Invite
-            </button>
-            <button className="link" onClick={() => setShowSettings(!showSettings)}>
-              Settings
-            </button>
-          </div>
-        )
-      })()}
+      <div className="hero">
+        <PageHead back={HOME}>
+          <button type="button" className="link" onClick={() => setShowInvite(!showInvite)}>
+            Invite
+          </button>
+          <button type="button" className="link" onClick={() => setShowSettings(!showSettings)}>
+            Settings
+          </button>
+        </PageHead>
+        <HeaderTag
+          title={j.name}
+          route={{ from: cur, to: cur, caption: `One shared balance in ${cur}. Settle up inside each trip.` }}
+        >
+          {/* my person chips: the merged members this session has claimed */}
+          {me.length > 0 && (
+            <div className="inline-row">
+              {me.map((p) => (
+                <SelfChip key={p.key} name={p.name} linked={p.linked} />
+              ))}
+            </div>
+          )}
+          {!data.signed_in && (
+            <p className="muted">
+              {me.length > 0 && "Anyone with the link can claim your name. "}
+              <SignInButton
+                label={me.length > 0 ? "Sign in to lock it" : "Sign in"}
+                onSignedIn={() => {
+                  reloadMe()
+                  void load()
+                }}
+              />
+            </p>
+          )}
+        </HeaderTag>
+      </div>
 
       {showInvite && (
-        <div className="modal-bg" onClick={() => setShowInvite(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Invite</h3>
-            <ShareLink
-              url={link}
-              note="Anyone with this link can view the trips and add themselves — keep it private."
-            />
-          </div>
-        </div>
+        <Modal title="Invite" onClose={() => setShowInvite(false)}>
+          <ShareLink url={link} note="Anyone with this link can view the trips and add themselves — keep it private." />
+        </Modal>
       )}
 
       {showSettings && (
@@ -208,8 +231,8 @@ export default function JourneyView({
         highlight={wrappedUnread ? "fun" : undefined}
         tabs={[
           ["trips", "Trips"],
-          ["owed", "Who owes you"],
-          ["youowe", "Who you owe"],
+          ["owed", "Owed to you"],
+          ["youowe", "You owe"],
           ["people", "People"],
           ...(wrappedLive ? [["fun", "Wrapped"] as const] : []),
           ["history", "History"],
@@ -260,26 +283,44 @@ export default function JourneyView({
           }
           return (
             <div className="card">
-              {mine.size === 0 && <p className="muted">You haven't joined a trip yet — showing everything.</p>}
-              {rows.length === 0 && mine.size > 0 && (
-                <p className="muted">{tab === "owed" ? "Nobody owes you." : "You owe nobody."}</p>
+              {mine.size === 0 && <p className="muted">You haven&apos;t joined a trip yet — showing everything.</p>}
+              {rows.length === 0 && (
+                <p className="empty">
+                  {mine.size === 0
+                    ? "No balances yet."
+                    : tab === "owed"
+                      ? "Nobody owes you a thing."
+                      : "You're all square. Go get a snack."}
+                </p>
               )}
-              {rows.length > 0 && (
-                <div className="owe-grid">
-                  {rows.map((tr) => (
-                    <OweCard
-                      key={tr.from_key + tr.to_key}
-                      name={tab === "owed" ? tr.from : tr.to}
-                      amount={tr.amount}
-                      currency={cur}
-                      dir={tab === "owed" ? "in" : "out"}
-                      onConfirm={mine.size > 0 ? () => setPaying(tr) : undefined}
-                      onDetails={tr.parts.some((p) => p.log.length > 0) ? () => setDetail(tr) : undefined}
-                      payment={paymentFor(tab === "owed" ? tr.from_key : tr.to_key)}
-                    />
-                  ))}
-                </div>
-              )}
+              {rows.length > 0 &&
+                (mine.size === 0 ? (
+                  <div className="owe-grid">
+                    {rows.map((tr) => (
+                      <div key={tr.from_key + tr.to_key} className="list-row">
+                        <span>
+                          {tr.from} owes {tr.to}
+                        </span>
+                        <b>{fmtUnits(tr.amount, cur)}</b>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="owe-grid">
+                    {rows.map((tr) => (
+                      <OweCard
+                        key={tr.from_key + tr.to_key}
+                        name={tab === "owed" ? tr.from : tr.to}
+                        amount={tr.amount}
+                        currency={cur}
+                        dir={tab === "owed" ? "in" : "out"}
+                        onConfirm={() => setPaying(tr)}
+                        onDetails={tr.parts.some((p) => p.log.length > 0) ? () => setDetail(tr) : undefined}
+                        payment={paymentFor(tab === "owed" ? tr.from_key : tr.to_key)}
+                      />
+                    ))}
+                  </div>
+                ))}
               {paying && (
                 <MarkPaidModal
                   transfer={paying}
@@ -315,8 +356,8 @@ export default function JourneyView({
                   <span>
                     <b>{h.name}</b> appears in {h.trips.join(" and ")} — same person?
                   </span>
-                  <button className="link" onClick={() => actions.merge(h.member_ids)}>
-                    merge
+                  <button type="button" className="link" onClick={() => actions.merge(h.member_ids)}>
+                    Merge
                   </button>
                 </div>
               ))}
@@ -331,18 +372,24 @@ export default function JourneyView({
                   <span>
                     {person?.name ?? ms[0]?.name}
                     {merged && <span className="muted"> ({ms.map((m) => m.trip_name).join(" + ")})</span>}
-                    {ms.some((m) => m.linked) && " ✓"}
+                    {ms.some((m) => m.linked) && (
+                      <>
+                        {" "}
+                        <Icon name="check" label="linked to an account" />
+                      </>
+                    )}
                   </span>
                   {merged && ms.length > 1 && (
                     <span className="muted">
                       {ms.map((m) => (
                         <button
+                          type="button"
                           key={m.id}
                           className="link"
                           style={{ fontSize: 11 }}
                           onClick={() => actions.unmerge(m.id)}
                         >
-                          unmerge {m.trip_name}
+                          Unmerge {m.trip_name}
                         </button>
                       ))}
                     </span>
@@ -355,46 +402,52 @@ export default function JourneyView({
       )}
       {tab === "history" && <HistoryCard journey={token} trips={data.trips} />}
       {pendingClaim && (
-        <div className="modal-bg" onClick={() => setPendingClaim(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>
+        <Modal
+          title={
+            <>
               Switch to {pendingClaim.label} in {pendingClaim.t.name}?
-            </h3>
-            {pendingClaim.curUsed && (
-              <p className="warn">Expenses and payments recorded under your current name stay attributed to it.</p>
-            )}
-            <div className="modal-btns">
-              <button onClick={() => setPendingClaim(null)}>cancel</button>
-              <button className="primary" onClick={confirmClaim}>
-                Switch
-              </button>
-            </div>
+            </>
+          }
+          onClose={() => setPendingClaim(null)}
+        >
+          {pendingClaim.curUsed && (
+            <p className="warn">Expenses and payments recorded under your current name stay attributed to it.</p>
+          )}
+          <div className="modal-btns">
+            <button type="button" onClick={() => setPendingClaim(null)}>
+              Cancel
+            </button>
+            <button type="button" className="primary" onClick={confirmClaim}>
+              Switch
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
       {newNameFor && (
-        <div className="modal-bg" onClick={() => setNewNameFor(null)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Join {newNameFor.name} as</h3>
-            <div className="field">
-              <label className="field-label">Your name</label>
-              <input
-                className="full-width"
-                autoFocus
-                value={newNameDraft}
-                placeholder="e.g. Dave"
-                onChange={(e) => setNewNameDraft(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && confirmNewName()}
-              />
-            </div>
-            <div className="modal-btns">
-              <button onClick={() => setNewNameFor(null)}>cancel</button>
-              <button className="primary" disabled={!newNameDraft.trim()} onClick={confirmNewName}>
-                Join
-              </button>
-            </div>
+        <Modal title={<>Join {newNameFor.name} as</>} onClose={() => setNewNameFor(null)}>
+          <div className="field">
+            <label className="field-label" htmlFor="journey-join-name">
+              Your name
+            </label>
+            <input
+              id="journey-join-name"
+              className="full-width"
+              autoFocus
+              value={newNameDraft}
+              placeholder="e.g. Dave"
+              onChange={(e) => setNewNameDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && confirmNewName()}
+            />
           </div>
-        </div>
+          <div className="modal-btns">
+            <button type="button" onClick={() => setNewNameFor(null)}>
+              Cancel
+            </button>
+            <button type="button" className="primary" disabled={!newNameDraft.trim()} onClick={confirmNewName}>
+              Join
+            </button>
+          </div>
+        </Modal>
       )}
     </>
   )

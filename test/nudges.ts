@@ -4,14 +4,17 @@
 // In-process app, :memory: db, captured mailer — same harness as test/app.ts.
 
 import { createApp } from "../server/app.ts"
-import { captureMailer, type SentMail } from "../server/auth.ts"
+import type { SentMail } from "../server/auth.ts"
+import { captureMailer } from "../server/auth.ts"
 import { openDb } from "../server/db.ts"
 import { runNudgeTick } from "../server/nudge.ts"
+import { Dev } from "./dev.ts"
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
-  if (cond) console.log(`  ok  ${name}`)
-  else {
+  if (cond) {
+    console.log(`  ok  ${name}`)
+  } else {
     failures++
     console.log(`FAIL  ${name}`, extra ?? "")
   }
@@ -26,43 +29,6 @@ function newApp() {
   return { app, mailer, sent }
 }
 
-class Dev {
-  cookie = ""
-  constructor(private app: (req: Request) => Promise<Response>) {}
-  async req(method: string, path: string, body?: unknown) {
-    const res = await this.app(
-      new Request(`http://test${path}`, {
-        method,
-        headers: {
-          "x-wts": "1",
-          ...(this.cookie ? { cookie: this.cookie } : {}),
-          ...(body !== undefined ? { "content-type": "application/json" } : {}),
-        },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      })
-    )
-    const sc = res.headers.get("set-cookie")
-    if (sc) this.cookie = sc.split(";")[0]
-    const data: unknown = await res.json().catch(() => ({}))
-    return { status: res.status, data: data && typeof data === "object" ? (data as Record<string, unknown>) : {} }
-  }
-  get(p: string) {
-    return this.req("GET", p)
-  }
-  post(p: string, b?: unknown) {
-    return this.req("POST", p, b ?? {})
-  }
-  patch(p: string, b: unknown) {
-    return this.req("PATCH", p, b)
-  }
-  put(p: string, b: unknown) {
-    return this.req("PUT", p, b)
-  }
-  del(p: string, b?: unknown) {
-    return this.req("DELETE", p, b ?? {})
-  }
-}
-
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 const codeOf = (text: string) => /code is ([A-Z0-9]{4})/.exec(text)?.[1] ?? ""
 const nudgesTo = (sent: SentMail[], email: string) => sent.filter((s) => s.to === email)
@@ -71,7 +37,9 @@ async function signIn(d: Dev, mailer: { sent: SentMail[] }, email: string) {
   await d.post("/api/auth/email", { email })
   const code = codeOf(mailer.sent.at(-1)?.text ?? "")
   const v = await d.post("/api/auth/email/verify", { email, code })
-  if (v.status !== 200) throw new Error(`sign-in failed for ${email}: ${JSON.stringify(v)}`)
+  if (v.status !== 200) {
+    throw new Error(`sign-in failed for ${email}: ${JSON.stringify(v)}`)
+  }
 }
 
 // A signed-in Alice + a plain Bob on a dated trip; Bob paid, Alice owes $5.
@@ -92,14 +60,18 @@ async function owedTrip(app: (req: Request) => Promise<Response>, sent: SentMail
   const aliceId = members.find((mm) => mm.name === "Alice")?.id ?? ""
   const bobId = members.find((mm) => mm.name === "Bob")?.id ?? ""
   const cl = await alice.post(`/api/trips/${token}/claim`, { member_id: aliceId }) // links Alice to the account
-  if (cl.status !== 200) throw new Error(`claim failed: ${JSON.stringify(cl.data)}`)
+  if (cl.status !== 200) {
+    throw new Error(`claim failed: ${JSON.stringify(cl.data)}`)
+  }
   const ex = await alice.post(`/api/trips/${token}/expenses`, {
     name: "Ramen",
     currency: "USD",
     total_minor: 1000,
     payer_member_id: bobId,
   })
-  if (ex.status !== 200) throw new Error(`expense failed: ${JSON.stringify(ex.data)}`)
+  if (ex.status !== 200) {
+    throw new Error(`expense failed: ${JSON.stringify(ex.data)}`)
+  }
   void cl
   return { alice, token, bobId }
 }
@@ -276,11 +248,12 @@ async function threeWay(app: (req: Request) => Promise<Response>, sent: SentMail
 
 {
   const { app, mailer, sent } = newApp()
-  const { alice, carol } = await threeWay(app, sent)
+  await threeWay(app, sent)
 
   // nudge 1 (Jan 5), 2 (Jan 12), 3 (Jan 19) — then silence for the debtor
-  for (const d of ["2026-01-05", "2026-01-12", "2026-01-19"])
+  for (const d of ["2026-01-05", "2026-01-12", "2026-01-19"]) {
     await runNudgeTick({ mailer, baseUrl: "http://test", now: () => new Date(`${d}T12:00:00`) })
+  }
   check("three nudges then cap", nudgesTo(sent, "alice@x.co").length === 3, sent.length)
   await runNudgeTick({ mailer, baseUrl: "http://test", now: () => new Date("2026-01-22T12:00:00") })
   check("no fourth nudge after the cap", nudgesTo(sent, "alice@x.co").length === 3)
@@ -319,8 +292,9 @@ async function threeWay(app: (req: Request) => Promise<Response>, sent: SentMail
   // settle to zero before the notice → no notice ever
   const { app, mailer, sent } = newApp()
   const { alice, token, id } = await threeWay(app, sent)
-  for (const d of ["2026-01-05", "2026-01-12", "2026-01-19"])
+  for (const d of ["2026-01-05", "2026-01-12", "2026-01-19"]) {
     await runNudgeTick({ mailer, baseUrl: "http://test", now: () => new Date(`${d}T12:00:00`) })
+  }
   sent.length = 0
   // recorded Settlements cover both debts: balance-driven, nothing to say
   await alice.post(`/api/trips/${token}/settlements`, {
@@ -344,7 +318,7 @@ async function threeWay(app: (req: Request) => Promise<Response>, sent: SentMail
   const put = await alice.put("/api/me", { opt_out_nudge: true })
   check(
     "opt-out saved",
-    put.status === 200 && put.data.user && (put.data.user as Record<string, unknown>).opt_out_nudge === true,
+    put.status === 200 && (put.data.user as Record<string, unknown> | undefined)?.opt_out_nudge === true,
     put.data
   )
   sent.length = 0

@@ -31,20 +31,32 @@ export function rankAward(awards: AwardCandidate[], rule: AwardRule, readings: I
   let second = 0
   for (const reading of readings) {
     const [, value] = reading
-    if (value <= 0 || !Number.isFinite(value)) continue
+    if (value <= 0 || !Number.isFinite(value)) {
+      continue
+    }
     const q = quality(value)
     if (q > best) {
       second = best
       best = q
-    } else if (q > second) second = q
-    if (value >= (rule.floor ?? 0)) qualified.push(reading)
+    } else if (q > second) {
+      second = q
+    }
+    if (value >= (rule.floor ?? 0)) {
+      qualified.push(reading)
+    }
   }
-  if (qualified.length === 0) return
+  if (qualified.length === 0) {
+    return
+  }
   let headroom = second === 0 ? LONE_HEADROOM : 1 - second / best
-  if (qualified.length === 1) headroom = Math.min(LONE_HEADROOM, headroom)
+  if (qualified.length === 1) {
+    headroom = Math.min(LONE_HEADROOM, headroom)
+  }
   for (const [key, value, volume = value] of qualified) {
     const q = quality(value)
-    if (rule.winnerOnly && q !== best) continue
+    if (rule.winnerOnly && q !== best) {
+      continue
+    }
     const members = rule.recipients ? rule.recipients(key) : [key]
     // Runners-up can help cover people, but their evidence is discounted relative to the leader.
     const strength = headroom * Math.min(1, volume / rule.saturation) * (q / best)
@@ -67,24 +79,36 @@ export function selectRecapAwards(
   viewerKey: string | null
 ) {
   const pageRules = new Set<string>()
-  if (viewerKey !== null) for (const award of page) pageRules.add(award.rule.id)
+  if (viewerKey !== null) {
+    for (const award of page) {
+      pageRules.add(award.rule.id)
+    }
+  }
   const personalOrder = (a: AwardCandidate, b: AwardCandidate) =>
     Number(pageRules.has(a.rule.id)) - Number(pageRules.has(b.rule.id)) || awardOrder(a, b)
   const personal: AwardCandidate[] = []
   let group: AwardCandidate | undefined
   for (const award of awards) {
     if (viewerKey === null || !award.members.includes(viewerKey)) {
-      if (personal.length === 0 && (!group || awardOrder(award, group) < 0)) group = award
+      if (personal.length === 0 && (!group || awardOrder(award, group) < 0)) {
+        group = award
+      }
       continue
     }
     let slot = personal.findIndex((other) => other.rule.id === award.rule.id)
-    if (slot < 0) slot = Math.min(personal.length, PERSONAL_AWARD_LIMIT - 1)
+    if (slot < 0) {
+      slot = Math.min(personal.length, PERSONAL_AWARD_LIMIT - 1)
+    }
     const replaced = personal[slot]
-    if (replaced && personalOrder(award, replaced) >= 0) continue
+    if (replaced && personalOrder(award, replaced) >= 0) {
+      continue
+    }
     // Move the new candidate up from the replaced title or the last slot.
     while (slot > 0) {
       const previous = personal[slot - 1]
-      if (!previous || personalOrder(award, previous) >= 0) break
+      if (!previous || personalOrder(award, previous) >= 0) {
+        break
+      }
       personal[slot--] = previous
     }
     personal[slot] = award
@@ -105,7 +129,9 @@ const empty: Slate = { mask: 0n, people: 0, score: 0, count: 0 }
 
 function popcount(bits: bigint) {
   let n = 0
-  for (; bits; bits &= bits - 1n) n++
+  for (; bits; bits &= bits - 1n) {
+    n++
+  }
   return n
 }
 
@@ -127,7 +153,9 @@ function greedy(groups: Option[][]) {
     let gain = -1
     for (const group of groups) {
       for (const option of group) {
-        if (used.has(option.award.rule.id) || option.size < gain) continue
+        if (used.has(option.award.rule.id) || option.size < gain) {
+          continue
+        }
         const added = popcount(option.mask & ~slate.mask)
         if (added > gain || (added === gain && choice && awardOrder(option.award, choice.award) < 0)) {
           choice = option
@@ -135,7 +163,9 @@ function greedy(groups: Option[][]) {
         }
       }
     }
-    if (!choice) break
+    if (!choice) {
+      break
+    }
     used.add(choice.award.rule.id)
     slate = append(slate, choice, slate.mask | choice.mask, slate.people + gain, slate.score + choice.award.strength)
   }
@@ -162,7 +192,9 @@ export function selectAwards(awards: readonly AwardCandidate[]): AwardCandidate[
       byRule.set(award.rule.id, group)
     }
     const existing = group.get(mask)
-    if (!existing || awardOrder(award, existing.award) < 0) group.set(mask, { award, mask, size: popcount(mask) })
+    if (!existing || awardOrder(award, existing.award) < 0) {
+      group.set(mask, { award, mask, size: popcount(mask) })
+    }
   }
   const groups = [...byRule.values()].map((group) => [...group.values()].sort((a, b) => awardOrder(a.award, b.award)))
   groups.sort((a, b) => {
@@ -180,18 +212,26 @@ export function selectAwards(awards: readonly AwardCandidate[]): AwardCandidate[
     for (let i = LIMIT - 1; i >= 0; i--) {
       const from = slots[i]
       const target = slots[i + 1]
-      if (!from || !target) continue
+      if (!from || !target) {
+        continue
+      }
       for (const state of from.values()) {
         for (const option of group) {
-          if (++transitions > MAX_TRANSITIONS) break search
+          if (++transitions > MAX_TRANSITIONS) {
+            break search
+          }
           const mask = state.mask | option.mask
           const score = state.score + option.award.strength
           const previous = target.get(mask)
-          if (previous && previous.score >= score) continue
+          if (previous && previous.score >= score) {
+            continue
+          }
           const people = state.people + popcount(option.mask & ~state.mask)
           const next = append(state, option, mask, people, score)
           target.set(mask, next)
-          if (slateOrder(next, best) < 0) best = next
+          if (slateOrder(next, best) < 0) {
+            best = next
+          }
         }
       }
       if (target.size > STATES_PER_SLOT) {
@@ -205,6 +245,8 @@ export function selectAwards(awards: readonly AwardCandidate[]): AwardCandidate[
     }
   }
   const picked: AwardCandidate[] = []
-  for (let slate: Slate | undefined = best; slate?.last; slate = slate.previous) picked.push(slate.last.award)
+  for (let slate: Slate | undefined = best; slate?.last; slate = slate.previous) {
+    picked.push(slate.last.award)
+  }
   return picked.sort(awardOrder)
 }

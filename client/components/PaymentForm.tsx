@@ -1,5 +1,7 @@
 import type React from "react"
-import { useRef, useState } from "react"
+import { useId, useRef, useState } from "react"
+import { describeError } from "../services/api.ts"
+import { Modal } from "./Modal.tsx"
 import { showSnack } from "./Snack.tsx"
 
 // The "How to pay you?" form: three optional slots (phone, Venmo, Cash App).
@@ -26,6 +28,7 @@ export function PaymentForm({
   /** Settings: fields save on blur (like the Name field) — no Save button */
   autoSave?: boolean
 }) {
+  const idBase = useId()
   const [phone, setPhone] = useState(initial?.phone ?? "")
   const [venmo, setVenmo] = useState(initial?.venmo ?? "")
   const [cash_app, setCashApp] = useState(initial?.cash_app ?? "")
@@ -42,8 +45,8 @@ export function PaymentForm({
       await onSave(p)
       showSnack("How to pay you saved")
       onSaved?.()
-    } catch (e) {
-      showSnack(e instanceof Error ? e.message : "Couldn't save", { kind: "error" })
+    } catch (error) {
+      showSnack(describeError(error), { kind: "error" })
     }
     setBusy(false)
   }
@@ -56,10 +59,13 @@ export function PaymentForm({
     cash_app: initial?.cash_app ?? "",
   })
   const blurSave = () => {
-    if (!autoSave || busy) return
-    const p = { phone: phone.trim(), venmo: venmo.trim(), cash_app: cash_app.trim() }
-    if (p.phone === saved.current.phone && p.venmo === saved.current.venmo && p.cash_app === saved.current.cash_app)
+    if (!autoSave || busy) {
       return
+    }
+    const p = { phone: phone.trim(), venmo: venmo.trim(), cash_app: cash_app.trim() }
+    if (p.phone === saved.current.phone && p.venmo === saved.current.venmo && p.cash_app === saved.current.cash_app) {
+      return
+    }
     saved.current = p
     void save()
   }
@@ -67,8 +73,11 @@ export function PaymentForm({
   return (
     <div>
       <div className="field">
-        <label className="field-label">Phone (SMS / text)</label>
+        <label className="field-label" htmlFor={`${idBase}-phone`}>
+          Phone (SMS / text)
+        </label>
         <input
+          id={`${idBase}-phone`}
           type="tel"
           className="full-width"
           value={phone}
@@ -78,8 +87,11 @@ export function PaymentForm({
         />
       </div>
       <div className="field">
-        <label className="field-label">Venmo</label>
+        <label className="field-label" htmlFor={`${idBase}-venmo`}>
+          Venmo
+        </label>
         <input
+          id={`${idBase}-venmo`}
           className="full-width"
           value={venmo}
           placeholder="@you"
@@ -88,8 +100,11 @@ export function PaymentForm({
         />
       </div>
       <div className="field">
-        <label className="field-label">Cash App</label>
+        <label className="field-label" htmlFor={`${idBase}-cash`}>
+          Cash App
+        </label>
         <input
+          id={`${idBase}-cash`}
           className="full-width"
           value={cash_app}
           placeholder="$you or 555-0100"
@@ -100,7 +115,7 @@ export function PaymentForm({
       {!autoSave && (
         <div className="modal-btns">
           {extraAction}
-          <button className="primary" disabled={busy} onClick={save}>
+          <button type="button" className="primary" disabled={busy} onClick={save}>
             {busy ? "…" : saveLabel}
           </button>
         </div>
@@ -123,24 +138,21 @@ export function PaymentPromptModal({
   onSave: (p: PaymentValues) => Promise<void>
 }) {
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>How to pay you?</h3>
-        <p className="muted">
-          Others in the trip use this to send you their balance. Leave blank to skip — you can add it later in Settings.
-        </p>
-        <PaymentForm
-          initial={initial}
-          onSaved={onSaved}
-          onSave={onSave}
-          extraAction={
-            <button className="link" onClick={onClose}>
-              Skip
-            </button>
-          }
-        />
-      </div>
-    </div>
+    <Modal title="How to pay you?" onClose={onClose}>
+      <p className="muted">
+        Others in the trip use this to send you their balance. Leave blank to skip — you can add it later in Settings.
+      </p>
+      <PaymentForm
+        initial={initial}
+        onSaved={onSaved}
+        onSave={onSave}
+        extraAction={
+          <button type="button" className="link" onClick={onClose}>
+            Skip
+          </button>
+        }
+      />
+    </Modal>
   )
 }
 
@@ -156,6 +168,8 @@ export function markPaymentPromptSeen(): void {
 export function paymentHasInfo(
   p: { phone: string | null; venmo: string | null; cash_app: string | null } | null | undefined
 ): boolean {
-  if (!p) return false
+  if (!p) {
+    return false
+  }
   return !!(p.phone || p.venmo || p.cash_app)
 }

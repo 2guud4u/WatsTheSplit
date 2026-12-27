@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from "react"
 import type { DateRange } from "react-day-picker"
+import logo from "../assets/logo-320.webp"
 import { CurrencyPicker } from "../components/CurrencyPicker.tsx"
+import { Icon } from "../components/Icon.tsx"
+import { Modal } from "../components/Modal.tsx"
 import { RangePicker } from "../components/RangePicker.tsx"
 import { SignInButton } from "../components/SignIn.tsx"
 import type { AccessibleTrip, Config, JourneySummary, Me, TripSummary } from "../services/api.ts"
+import { describeError } from "../services/api.ts"
 import { homeActions } from "../services/homeActions.ts"
+import { dayISO } from "../utils/format.ts"
 import { getRecent } from "../utils/types.ts"
 
 export default function Home({ config, me, reloadMe }: { config: Config | null; me: Me; reloadMe: () => void }) {
@@ -37,8 +42,8 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
         trip_tokens: [...jPicked],
       })
       location.hash = `#/j/${r.token}`
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+    } catch (error) {
+      setErr(describeError(error))
     }
   }
 
@@ -55,29 +60,51 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
     try {
       const r = await homeActions.createTrip({
         name,
-        start_date: range?.from ? range.from.toISOString().slice(0, 10) : null,
-        end_date: range?.to ? range.to.toISOString().slice(0, 10) : null,
+        start_date: range?.from ? dayISO(range.from) : null,
+        end_date: range?.to ? dayISO(range.to) : null,
         trip_currency: tripCur,
         settle_currency: settleCur,
         password: pw,
         members,
       })
       location.hash = `#/t/${r.token}`
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+    } catch (error) {
+      setErr(describeError(error))
     }
   }
 
   const addMember = () => {
     const n = memberInput.trim()
-    if (!n) return
-    if (!members.some((m) => m.toLowerCase() === n.toLowerCase())) setMembers([...members, n])
+    if (!n) {
+      return
+    }
+    if (!members.some((m) => m.toLowerCase() === n.toLowerCase())) {
+      setMembers([...members, n])
+    }
     setMemberInput("")
   }
 
   return (
     <>
-      <h1>WatsTheSplit</h1>
+      <div className="hero hero-home">
+        <header className="tag">
+          <div className="home-brand">
+            <div className="home-brand-copy">
+              <h1>WatsTheSplit</h1>
+              <p className="home-tagline">Split trip expenses with friends. No sign-in required.</p>
+            </div>
+            <img className="home-logo" src={logo} alt="" width={160} height={160} />
+          </div>
+          <div className="inline-row home-actions">
+            <button type="button" className="primary" onClick={openCreateModal}>
+              Create a trip
+            </button>
+            <button type="button" className="hero-secondary" onClick={openJourneyModal}>
+              Create a journey
+            </button>
+          </div>
+        </header>
+      </div>
       <div className="card">
         <div className="inline-row" style={{ justifyContent: "space-between" }}>
           {me.user ? (
@@ -86,6 +113,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
                 Signed in as <b>{me.user.name || me.user.email}</b>
               </span>
               <button
+                type="button"
                 className="link"
                 onClick={async () => {
                   await homeActions.signOut()
@@ -104,200 +132,218 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
         </div>
       </div>
 
-      <div className="inline-row">
-        <button className="primary" onClick={openCreateModal}>
-          Create a trip
-        </button>
-        <button onClick={openJourneyModal}>Create a journey</button>
-      </div>
-
       {showJourney && (
-        <div className="modal-bg" onClick={() => setShowJourney(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Create a journey</h3>
-            <p className="muted">
-              A journey shares one "who owes who" balance across trips that settle in the same currency.
-            </p>
-            <div className="field">
-              <label className="field-label">Name</label>
-              <input
-                className="full-width"
-                autoFocus
-                value={jName}
-                onChange={(e) => setJName(e.target.value)}
-                placeholder="e.g. Asia 2026"
-              />
-            </div>
-            <div className="field">
-              <label className="field-label">Trips to include — tap to select</label>
-              {jTrips.length === 0 ? (
-                <p className="muted">No trips available — create trips first, or open them on this device.</p>
-              ) : (
-                <div className="name-chips" style={{ flexDirection: "column", alignItems: "stretch" }}>
-                  {jTrips.map((t) => {
-                    const blocked = !!jCur && t.settle_currency !== jCur
-                    return (
-                      <button
-                        key={t.token}
-                        disabled={blocked}
-                        className={`name-chip${jPicked.has(t.token) ? " name-chip-picked" : ""}`}
-                        style={{ textAlign: "left", padding: "10px 14px", cursor: blocked ? "not-allowed" : "pointer" }}
-                        onClick={() =>
-                          setJPicked((s) => {
-                            const n = new Set(s)
-                            n.has(t.token) ? n.delete(t.token) : n.add(t.token)
-                            return n
-                          })
-                        }
-                      >
-                        {jPicked.has(t.token) ? "✓ " : ""}
-                        {t.name}
-                        <span className="muted">
-                          {" "}
-                          · {t.settle_currency}
-                          {blocked ? ` — journey is ${jCur}` : ""}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-            {err && <div className="error">{err}</div>}
-            <div className="modal-btns">
-              <button className="link" onClick={() => setShowJourney(false)}>
-                Cancel
-              </button>
-              <button className="primary" onClick={createJourney} disabled={!jName.trim() || jPicked.size === 0}>
-                Create journey
-              </button>
-            </div>
+        <Modal title="Create a journey" onClose={() => setShowJourney(false)}>
+          <p className="muted">
+            A journey shares one &quot;who owes who&quot; balance across trips that settle in the same currency.
+          </p>
+          <div className="field">
+            <label className="field-label" htmlFor="journey-name">
+              Name
+            </label>
+            <input
+              id="journey-name"
+              className="full-width"
+              autoFocus
+              value={jName}
+              onChange={(e) => setJName(e.target.value)}
+              placeholder="e.g. Asia 2026"
+            />
           </div>
-        </div>
+          <div className="field">
+            <span className="field-label">Trips to include — tap to select</span>
+            {jTrips.length === 0 ? (
+              <p className="muted">No trips available — create trips first, or open them on this device.</p>
+            ) : (
+              <div className="name-chips" style={{ flexDirection: "column", alignItems: "stretch" }}>
+                {jTrips.map((t) => {
+                  const blocked = !!jCur && t.settle_currency !== jCur
+                  return (
+                    <button
+                      type="button"
+                      key={t.token}
+                      disabled={blocked}
+                      className={`name-chip${jPicked.has(t.token) ? " name-chip-picked" : ""}`}
+                      style={{ textAlign: "left", padding: "10px 14px", cursor: blocked ? "not-allowed" : "pointer" }}
+                      onClick={() =>
+                        setJPicked((s) => {
+                          const n = new Set(s)
+                          if (n.has(t.token)) {
+                            n.delete(t.token)
+                          } else {
+                            n.add(t.token)
+                          }
+                          return n
+                        })
+                      }
+                    >
+                      {jPicked.has(t.token) && <Icon name="check" />}
+                      {t.name}
+                      <span className="muted">
+                        {" "}
+                        · {t.settle_currency}
+                        {blocked ? ` — journey is ${jCur}` : ""}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+          {err && <div className="error">{err}</div>}
+          <div className="modal-btns">
+            <button type="button" className="link" onClick={() => setShowJourney(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={createJourney}
+              disabled={!jName.trim() || jPicked.size === 0}
+            >
+              Create journey
+            </button>
+          </div>
+        </Modal>
       )}
 
       {showCreate && (
-        <div className="modal-bg" onClick={() => setShowCreate(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Create a trip</h3>
+        <Modal title="Create a trip" onClose={() => setShowCreate(false)}>
+          <div className="field">
+            <label className="field-label" htmlFor="trip-name">
+              Name
+            </label>
+            <input
+              id="trip-name"
+              className="full-width"
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Japan 2026"
+              onKeyDown={(e) => e.key === "Enter" && create()}
+            />
+          </div>
+          <div className="field">
+            <label className="field-label" htmlFor="trip-password">
+              Password (required)
+            </label>
+            <input
+              id="trip-password"
+              className="full-width"
+              type="text"
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              placeholder="Friends need it — the share link carries it"
+              onKeyDown={(e) => e.key === "Enter" && create()}
+            />
+          </div>
+          <div className="inline-row">
             <div className="field">
-              <label className="field-label">Name</label>
-              <input
-                className="full-width"
-                autoFocus
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Japan 2026"
-                onKeyDown={(e) => e.key === "Enter" && create()}
+              <label className="field-label" htmlFor="trip-currency">
+                Trip currency
+              </label>
+              <CurrencyPicker id="trip-currency" value={tripCur} options={currencies} onChange={setTripCur} />
+            </div>
+            <div className="field">
+              <label className="field-label" htmlFor="trip-settle-currency">
+                Settlement currency
+              </label>
+              <CurrencyPicker
+                id="trip-settle-currency"
+                value={settleCur}
+                options={currencies}
+                onChange={setSettleCur}
               />
-            </div>
-            <div className="field">
-              <label className="field-label">Password (required)</label>
-              <input
-                className="full-width"
-                type="text"
-                value={pw}
-                onChange={(e) => setPw(e.target.value)}
-                placeholder="Friends need it — the share link carries it"
-                onKeyDown={(e) => e.key === "Enter" && create()}
-              />
-            </div>
-            <div className="inline-row">
-              <div className="field">
-                <label className="field-label">Trip currency</label>
-                <CurrencyPicker value={tripCur} options={currencies} onChange={setTripCur} />
-              </div>
-              <div className="field">
-                <label className="field-label">Settlement currency</label>
-                <CurrencyPicker value={settleCur} options={currencies} onChange={setSettleCur} />
-              </div>
-            </div>
-            <div className="field">
-              <label className="field-label">Members (optional)</label>
-              {members.length > 0 && (
-                <div className="name-chips">
-                  {members.map((m) => (
-                    <span key={m} className="name-chip">
-                      {m}
-                      <button
-                        className="name-chip-x"
-                        onClick={() => setMembers(members.filter((x) => x !== m))}
-                        aria-label={`Remove ${m}`}
-                      >
-                        ✕
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="inline-row">
-                <input
-                  className="full-width"
-                  value={memberInput}
-                  placeholder="Add a name — they'll pick it when they join"
-                  onChange={(e) => setMemberInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault()
-                      addMember()
-                    }
-                  }}
-                />
-                <button onClick={addMember} disabled={!memberInput.trim()}>
-                  Add
-                </button>
-              </div>
-              {(() => {
-                const q = memberInput.trim().toLowerCase()
-                const opts = suggestions.filter(
-                  (s) =>
-                    !members.some((m) => m.toLowerCase() === s.toLowerCase()) && (!q || s.toLowerCase().includes(q))
-                )
-                return (
-                  opts.length > 0 && (
-                    <div className="name-chips">
-                      {opts.slice(0, 8).map((s) => (
-                        <button
-                          key={s}
-                          className="name-chip"
-                          style={{ cursor: "pointer" }}
-                          onClick={() => {
-                            setMembers([...members, s])
-                            setMemberInput("")
-                          }}
-                        >
-                          + {s}
-                        </button>
-                      ))}
-                    </div>
-                  )
-                )
-              })()}
-            </div>
-            <details className="expand">
-              <summary>
-                Dates (optional)
-                {range?.from
-                  ? ` — ${range.from.toISOString().slice(0, 10)}${range.to ? " → " + range.to.toISOString().slice(0, 10) : " → …"}`
-                  : ""}
-              </summary>
-              <RangePicker value={range} onChange={setRange} />
-            </details>
-            {err && <div className="error">{err}</div>}
-            <div className="modal-btns">
-              <button className="link" onClick={() => setShowCreate(false)}>
-                Cancel
-              </button>
-              <button
-                className="primary"
-                onClick={create}
-                disabled={!name.trim() || !tripCur || !settleCur || !pw.trim()}
-              >
-                Create trip
-              </button>
             </div>
           </div>
-        </div>
+          <div className="field">
+            <label className="field-label" htmlFor="trip-member-input">
+              Members (optional)
+            </label>
+            {members.length > 0 && (
+              <div className="name-chips">
+                {members.map((m) => (
+                  <span key={m} className="name-chip">
+                    {m}
+                    <button
+                      type="button"
+                      className="name-chip-x"
+                      onClick={() => setMembers(members.filter((x) => x !== m))}
+                      aria-label={`Remove ${m}`}
+                    >
+                      <Icon name="close" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="inline-row">
+              <input
+                id="trip-member-input"
+                className="full-width"
+                value={memberInput}
+                placeholder="Add a name — they'll pick it when they join"
+                onChange={(e) => setMemberInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    addMember()
+                  }
+                }}
+              />
+              <button type="button" onClick={addMember} disabled={!memberInput.trim()}>
+                Add
+              </button>
+            </div>
+            {(() => {
+              const q = memberInput.trim().toLowerCase()
+              const opts = suggestions.filter(
+                (s) => !members.some((m) => m.toLowerCase() === s.toLowerCase()) && (!q || s.toLowerCase().includes(q))
+              )
+              return (
+                opts.length > 0 && (
+                  <div className="name-chips">
+                    {opts.slice(0, 8).map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        className="name-chip"
+                        style={{ cursor: "pointer" }}
+                        onClick={() => {
+                          setMembers([...members, s])
+                          setMemberInput("")
+                        }}
+                      >
+                        + {s}
+                      </button>
+                    ))}
+                  </div>
+                )
+              )
+            })()}
+          </div>
+          <details className="expand">
+            <summary>
+              Dates (optional)
+              {range?.from ? ` — ${dayISO(range.from)}${range.to ? " → " + dayISO(range.to) : " → …"}` : ""}
+            </summary>
+            <RangePicker value={range} onChange={setRange} />
+          </details>
+          {err && <div className="error">{err}</div>}
+          <div className="modal-btns">
+            <button type="button" className="link" onClick={() => setShowCreate(false)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="primary"
+              onClick={create}
+              disabled={!name.trim() || !tripCur || !settleCur || !pw.trim()}
+            >
+              Create trip
+            </button>
+          </div>
+        </Modal>
       )}
 
       <RecentTrips me={me} />
@@ -313,7 +359,9 @@ function RecentTrips({ me }: { me: Me }) {
       .myJourneys()
       .then((r) => setMyJourneys(r.journeys))
       .catch(() => {})
-    if (me.user) void homeActions.myTrips().then((r) => setMyTrips(r.trips))
+    if (me.user) {
+      void homeActions.myTrips().then((r) => setMyTrips(r.trips))
+    }
   }, [me.user])
   const recent = getRecent()
   return (

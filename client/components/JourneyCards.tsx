@@ -8,9 +8,10 @@ import type {
   Transfer,
 } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
-import { dayISO, decimals, flag, fmt, fmtDay, fmtUnits } from "../utils/format.ts"
+import { dayISO, decimals, flag, fmt, fmtDay, fmtUnits, parseDay } from "../utils/format.ts"
 import { PickChip, SelfChip } from "./Chips.tsx"
 import { ExpenseListRow } from "./ExpenseListRow.tsx"
+import { Modal } from "./Modal.tsx"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { OweDetailsModal } from "./OweDetailsModal.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
@@ -31,7 +32,6 @@ function TripDatesSettings({
   const [openFor, setOpenFor] = useState<string | null>(null)
   const [range, setRange] = useState<DateRange | undefined>()
   const [err, setErr] = useState("")
-  const parse = (s: string | null) => (s ? new Date(s + "T00:00:00") : undefined)
   const openTrip = trips.find((t) => t.token === openFor) ?? null
   // seed the calendar from the trip's saved dates when switching to it
   const toggle = (t: JTrip) => {
@@ -41,16 +41,23 @@ function TripDatesSettings({
       showSnack(`You don't have access to ${t.name} — join it to set its dates`, { kind: "error" })
       return
     }
-    if (openFor !== t.token) setRange({ from: parse(t.start_date), to: parse(t.end_date) })
+    if (openFor !== t.token) {
+      setRange({
+        from: t.start_date ? parseDay(t.start_date) : undefined,
+        to: t.end_date ? parseDay(t.end_date) : undefined,
+      })
+    }
     setErr("")
     setOpenFor(openFor === t.token ? null : t.token)
   }
   const save = async (r: DateRange | undefined) => {
-    if (!openTrip) return
+    if (!openTrip) {
+      return
+    }
     try {
       await setTripDates(openTrip.token, r?.from ? dayISO(r.from) : null, r?.to ? dayISO(r.to) : null)
-    } catch (e) {
-      setErr(describeError(e))
+    } catch (error) {
+      setErr(describeError(error))
     }
   }
   return (
@@ -59,11 +66,10 @@ function TripDatesSettings({
         <div key={t.token} className="list-row">
           <span>{t.name}</span>
           <span className={t.start_date ? "muted" : "warn"}>
-            📅{" "}
             {t.start_date ? `${fmtDay(t.start_date)}${t.end_date ? ` → ${fmtDay(t.end_date)}` : " → …"}` : "No dates"}
           </span>
-          <button className="link" onClick={() => toggle(t)}>
-            {openFor === t.token ? "done" : t.start_date ? "edit dates" : "add dates"}
+          <button type="button" className="link" onClick={() => toggle(t)}>
+            {openFor === t.token ? "Done" : t.start_date ? "Edit dates" : "Add dates"}
           </button>
         </div>
       ))}
@@ -79,6 +85,7 @@ function TripDatesSettings({
           {(range?.from || range?.to) && (
             <div className="clear-row">
               <button
+                type="button"
                 className="link"
                 onClick={async () => {
                   setRange(undefined)
@@ -131,11 +138,20 @@ export function TripsTab({
             </h2>
             <span>
               <span className="muted">
-                {t.access === "view" ? "view only" : flag(t.settle_currency ?? "") + " " + t.settle_currency}
+                {t.access === "view" ? "View only" : flag(t.settle_currency ?? "") + " " + t.settle_currency}
               </span>
               {t.access === "edit" && (
-                <button className="link" style={{ marginLeft: 10 }} onClick={() => actions.removeTrip(t.token)}>
-                  remove
+                <button
+                  type="button"
+                  className="link"
+                  style={{ marginLeft: 10 }}
+                  onClick={() => {
+                    if (confirm(`Remove ${t.name} from this journey? The trip itself stays.`)) {
+                      void actions.removeTrip(t.token)
+                    }
+                  }}
+                >
+                  Remove
                 </button>
               )}
             </span>
@@ -154,8 +170,8 @@ export function TripsTab({
                 />
               )
             )}
-            <button className="link" onClick={() => openNewName(t)}>
-              + new name
+            <button type="button" className="link" onClick={() => openNewName(t)}>
+              + New name
             </button>
           </div>
           {t.expenses.length === 0 && <p className="muted">No expenses yet.</p>}
@@ -184,17 +200,19 @@ export function TripsTab({
                   ))}
                   {hidden > 0 && !expanded && (
                     <button
+                      type="button"
                       className="link"
                       style={{ marginTop: 6 }}
                       onClick={() => {
                         setExpandedTrips((prev) => new Set(prev).add(t.token))
                       }}
                     >
-                      show all ({t.expenses.length})
+                      Show all {t.expenses.length} expenses
                     </button>
                   )}
                   {hidden > 0 && expanded && (
                     <button
+                      type="button"
                       className="link"
                       style={{ marginTop: 6 }}
                       onClick={() => {
@@ -205,7 +223,7 @@ export function TripsTab({
                         })
                       }}
                     >
-                      show less
+                      Show fewer
                     </button>
                   )}
                 </>
@@ -213,7 +231,7 @@ export function TripsTab({
             })()}
         </div>
       ))}
-      <button className="link" onClick={() => setAddOpen(!addOpen)}>
+      <button type="button" className="link" onClick={() => setAddOpen(!addOpen)}>
         + Add a trip
       </button>
       {addOpen && (
@@ -225,8 +243,8 @@ export function TripsTab({
               <div key={t.token} className="list-row">
                 <span className={ok ? "" : "muted"}>{t.name}</span>
                 {ok ? (
-                  <button className="link" onClick={() => addTrip(t.token)}>
-                    add
+                  <button type="button" className="link" onClick={() => addTrip(t.token)}>
+                    Add
                   </button>
                 ) : (
                   <span className="muted">
@@ -266,7 +284,9 @@ export function DetailModal({
   const nameOf = (id: string) => {
     for (const t of members) {
       const m = t.members.find((mm) => mm.id === id)
-      if (m) return m.name
+      if (m) {
+        return m.name
+      }
     }
     return "?"
   }
@@ -343,8 +363,11 @@ export function MarkPaidModal({
   const blocked = chosen.filter((p) => !canEdit(p.trip_token))
   const toggle = (tt: string, on: boolean) => {
     const next = new Set(picked)
-    if (on) next.add(tt)
-    else next.delete(tt)
+    if (on) {
+      next.add(tt)
+    } else {
+      next.delete(tt)
+    }
     setPicked(next)
   }
 
@@ -354,72 +377,81 @@ export function MarkPaidModal({
     try {
       for (const p of chosen) {
         const minor = Math.round(p.amount * 10 ** decimals(currency))
-        if (minor <= 0) continue
+        if (minor <= 0) {
+          continue
+        }
         await settlePart(p, minor)
       }
       onDone()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "error")
+    } catch (error_) {
+      setError(describeError(error_))
       setBusy(false)
     }
   }
 
   return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <h3>
+    <Modal
+      title={
+        <>
           Settle {from} ↔ {to}
-        </h3>
-        <label className="list-row">
+        </>
+      }
+      onClose={onClose}
+    >
+      <label className="list-row">
+        <span>
+          <input
+            type="checkbox"
+            checked={all}
+            onChange={(e) => setPicked(new Set(e.target.checked ? parts.map((p) => p.trip_token) : []))}
+          />{" "}
+          All trips
+        </span>
+        <b>
+          {from} owes {to} {fmtUnits(transfer.amount, currency)}
+        </b>
+      </label>
+      {parts.map((p) => (
+        <label key={p.trip_token} className="list-row" style={{ paddingLeft: 22 }}>
           <span>
             <input
               type="checkbox"
-              checked={all}
-              onChange={(e) => setPicked(new Set(e.target.checked ? parts.map((p) => p.trip_token) : []))}
+              checked={picked.has(p.trip_token)}
+              onChange={(e) => toggle(p.trip_token, e.target.checked)}
             />{" "}
-            All trips
+            {p.trip_name}
           </span>
-          <b>
-            {from} owes {to} {fmtUnits(transfer.amount, currency)}
-          </b>
+          <span className={p.against ? "muted" : ""}>
+            {p.against ? `${to} owes ${from}` : `${from} owes ${to}`} {fmtUnits(p.amount, currency)}
+          </span>
         </label>
-        {parts.map((p) => (
-          <label key={p.trip_token} className="list-row" style={{ paddingLeft: 22 }}>
-            <span>
-              <input
-                type="checkbox"
-                checked={picked.has(p.trip_token)}
-                onChange={(e) => toggle(p.trip_token, e.target.checked)}
-              />{" "}
-              {p.trip_name}
-            </span>
-            <span className={p.against ? "muted" : ""}>
-              {p.against ? `${to} owes ${from}` : `${from} owes ${to}`} {fmtUnits(p.amount, currency)}
-            </span>
-          </label>
-        ))}
-        {chosen.some((p) => p.against) && chosen.some((p) => !p.against) && (
-          <p className="muted">
-            Each ticked trip is recorded in full so it ends at zero; in real life only the net changes hands.
-          </p>
-        )}
-        {blocked.length > 0 && (
-          <p className="warn">
-            Pick your name in {blocked.map((p) => p.trip_name).join(", ")} first — you can only record payments in trips
-            you've joined.
-          </p>
-        )}
-        {error && <div className="error">{error}</div>}
-        <div className="modal-btns">
-          <button className="link" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="primary" disabled={busy || chosen.length === 0 || blocked.length > 0} onClick={submit}>
-            Record: {label}
-          </button>
-        </div>
+      ))}
+      {chosen.some((p) => p.against) && chosen.some((p) => !p.against) && (
+        <p className="muted">
+          Each ticked trip is recorded in full so it ends at zero; in real life only the net changes hands.
+        </p>
+      )}
+      {blocked.length > 0 && (
+        <p className="warn">
+          Pick your name in {blocked.map((p) => p.trip_name).join(", ")} first — you can only record payments in trips
+          you&apos;ve joined.
+        </p>
+      )}
+      {error && <div className="error">{error}</div>}
+      <div className="modal-btns">
+        <button type="button" className="link" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={busy || chosen.length === 0 || blocked.length > 0}
+          onClick={submit}
+        >
+          Record: {label}
+        </button>
       </div>
-    </div>
+    </Modal>
   )
 }
 
@@ -462,8 +494,11 @@ export function JourneySettings({
     <SettingsModal onClose={onClose}>
       <SettingsSection title="Journey">
         <div className="field">
-          <label className="field-label">Name</label>
+          <label className="field-label" htmlFor="journey-settings-name">
+            Name
+          </label>
           <input
+            id="journey-settings-name"
             className="full-width"
             defaultValue={j.name}
             onBlur={async (e) => {
@@ -474,15 +509,15 @@ export function JourneySettings({
           />
         </div>
         <div className="field">
-          <label className="field-label">Trip dates</label>
+          <span className="field-label">Trip dates</span>
           <TripDatesSettings trips={data.trips} setTripDates={setTripDates} />
-          <p className="muted">Each trip's own range; pick a trip, then drag or click across the calendar.</p>
+          <p className="muted">Each trip&apos;s own range; pick a trip, then drag or click across the calendar.</p>
         </div>
       </SettingsSection>
 
       <SettingsSection title="Money">
         <div className="field">
-          <label className="field-label">Settlement currency</label>
+          <span className="field-label">Settlement currency</span>
           <div className="locked-field">
             {flag(j.settle_currency)} {j.settle_currency}
           </div>
@@ -492,7 +527,7 @@ export function JourneySettings({
 
       <SettingsSection title="Sharing">
         <div className="field">
-          <label className="field-label">Journey Wrapped</label>
+          <span className="field-label">Journey Wrapped</span>
           <label className="switch-row">
             <input
               type="checkbox"
@@ -501,8 +536,8 @@ export function JourneySettings({
                 setFunErr("")
                 try {
                   await patchSettings({ fun_leaderboard: e.target.checked })
-                } catch (err) {
-                  setFunErr(describeError(err))
+                } catch (error) {
+                  setFunErr(describeError(error))
                 }
               }}
             />
@@ -515,17 +550,24 @@ export function JourneySettings({
           {funErr && <p className="error field-error">{funErr}</p>}
         </div>
         <div className="field">
-          <label className="field-label">Payment nudges</label>
+          {j.is_creator ? (
+            <label className="field-label" htmlFor="journey-settings-nudges">
+              Payment nudges
+            </label>
+          ) : (
+            <span className="field-label">Payment nudges</span>
+          )}
           {j.is_creator ? (
             <>
               <select
+                id="journey-settings-nudges"
                 value={j.nudge}
                 onChange={async (e) => {
                   setNudgeErr("")
                   try {
                     await patchSettings({ nudge: Number(e.target.value) })
-                  } catch (err) {
-                    setNudgeErr(describeError(err))
+                  } catch (error) {
+                    setNudgeErr(describeError(error))
                   }
                 }}
               >
@@ -541,8 +583,8 @@ export function JourneySettings({
             </>
           ) : (
             <p className="muted">
-              {j.nudge === 0 ? "Off" : `Kind reminders ${j.nudge} days after the journey ends`} — only the journey
-              creator can change this.
+              {j.nudge === 0 ? "Off" : `Kind reminders ${j.nudge} days after the journey ends`}. Only the journey owner
+              can change this.
             </p>
           )}
         </div>
@@ -550,7 +592,7 @@ export function JourneySettings({
 
       <SettingsSection title="You">
         <div className="field">
-          <label className="field-label">How to pay you</label>
+          <span className="field-label">How to pay you</span>
           {myMembers.length > 0 ? (
             <PaymentForm autoSave initial={initial} onSaved={() => reloadMe()} onSave={(p) => savePayment(p)} />
           ) : (

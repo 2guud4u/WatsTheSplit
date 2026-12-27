@@ -1,6 +1,13 @@
 import type { ErrorCode } from "../../shared/wire.ts"
 import type { Args, CallKey, Handled, Handlers, HrefKey, Params, Res } from "./routes.ts"
-import { ApiError, BASE, browserTransport, type Transport } from "./transport.ts"
+import type { Transport } from "./transport.ts"
+import { ApiError, BASE, browserTransport } from "./transport.ts"
+
+const notify = (active: Set<() => void>) => {
+  for (const listener of active) {
+    listener()
+  }
+}
 
 export function createApi(t: Transport) {
   // Session bootstrap: the first request goes out alone so the session cookie
@@ -29,11 +36,8 @@ export function createApi(t: Transport) {
   // this covers our own in case the stream is lagging or closed).
   const listeners = new Set<() => void>()
   const subscriptions = new Map<string, { listeners: Set<() => void>; close: () => void }>()
-  const notify = (active: Set<() => void>) => {
-    for (const listener of active) listener()
-  }
 
-  const call = async <K extends CallKey, H extends Handlers<K> = {}>(
+  const call = async <K extends CallKey, H extends Handlers<K> = object>(
     route: K,
     ...rest: Args<K, H>
   ): Promise<Res<K> | Handled<H>> => {
@@ -42,14 +46,20 @@ export function createApi(t: Transport) {
     const on = (rest[1] ?? {}) as Record<string, (e: ApiError) => unknown>
     const body: Record<string, unknown> = {}
     let file: Blob | undefined
-    const path = tpl.replace(paramRe, (_m, name: string) => encodeURIComponent(String(input[name])))
-    for (const [k, v] of Object.entries(input)) if (!tpl.includes(`:${k}`)) body[k] = v
+    const path = tpl.replaceAll(paramRe, (_m, name: string) => encodeURIComponent(String(input[name])))
+    for (const [k, v] of Object.entries(input)) {
+      if (!tpl.includes(`:${k}`)) {
+        body[k] = v
+      }
+    }
     if ("file" in body) {
       file = body.file as Blob
       delete body.file
     }
     const isGet = method === "GET"
-    if (isGet) await Promise.allSettled([...inflightWrites])
+    if (isGet) {
+      await Promise.allSettled(inflightWrites)
+    }
 
     const doSend = async () => sendWire(method, path, file ? undefined : isGet ? undefined : body, file)
     let r: { status: number; data: unknown }
@@ -69,14 +79,20 @@ export function createApi(t: Transport) {
       }
     }
     const data = (r.data ?? {}) as Record<string, unknown>
-    if (r.status === 0) throw new ApiError(0, "network" as ErrorCode)
+    if (r.status === 0) {
+      throw new ApiError(0, "network" as ErrorCode)
+    }
     if (r.status >= 400) {
       const code = String(data.error ?? `http_${r.status}`) as ErrorCode
       const h = (on as Record<string, ((e: ApiError) => unknown) | undefined>)[code]
-      if (h) return h(new ApiError(r.status, code, data)) as Handled<H>
+      if (h) {
+        return h(new ApiError(r.status, code, data)) as Handled<H>
+      }
       throw new ApiError(r.status, code, data)
     }
-    if (!isGet) notify(listeners)
+    if (!isGet) {
+      notify(listeners)
+    }
     // Cast = wire contract: the Routes table declares the shape the server
     // produces for this key; nothing validates it at runtime.
     return data as Res<K>
@@ -87,17 +103,22 @@ export function createApi(t: Transport) {
     listeners.add(l)
     for (const tok of tripTokens) {
       const sub = subscriptions.get(tok)
-      if (sub) sub.listeners.add(l)
-      else {
+      if (sub) {
+        sub.listeners.add(l)
+      } else {
         const active = new Set([l])
         subscriptions.set(tok, { listeners: active, close: t.subscribe(tok, () => notify(active)) })
       }
     }
     return () => {
-      if (!listeners.delete(l)) return
+      if (!listeners.delete(l)) {
+        return
+      }
       for (const tok of tripTokens) {
         const sub = subscriptions.get(tok)
-        if (!sub?.listeners.delete(l)) continue
+        if (!sub?.listeners.delete(l)) {
+          continue
+        }
         if (!sub.listeners.size) {
           sub.close()
           subscriptions.delete(tok)
@@ -108,7 +129,7 @@ export function createApi(t: Transport) {
 
   const href = <K extends HrefKey>(route: K, params: Params<K>): string => {
     const [, tpl] = route.split(" ", 2) as [string, string]
-    const path = tpl.replace(paramRe, (_m, name: string) =>
+    const path = tpl.replaceAll(paramRe, (_m, name: string) =>
       encodeURIComponent(String((params as Record<string, unknown>)[name]))
     )
     return t.url(path)

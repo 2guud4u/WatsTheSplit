@@ -21,18 +21,24 @@ export function HistoryCard(props: Props) {
       const { history } = isTrip
         ? await api.call("GET /api/trips/:trip/history", { trip: token })
         : await api.call("GET /api/journeys/:journey/history", { journey: token })
-      if (request !== latest.current) return
+      if (request !== latest.current) {
+        return
+      }
       setEntries(history)
       setNotice(history.length ? "" : isTrip ? "No changes recorded yet." : "No journey changes recorded yet.")
     } catch (error) {
-      if (request === latest.current) setNotice(describeError(error))
+      if (request === latest.current) {
+        setNotice(describeError(error))
+      }
     }
   }, [isTrip, token])
 
   useEffect(() => {
     void load()
+    // bumping the counter on teardown drops any read still in flight
+    const counter = latest
     return () => {
-      latest.current++
+      counter.current++
     }
   }, [load])
   useTripEvents(isTrip ? [token] : props.trips.map((t) => t.token), load)

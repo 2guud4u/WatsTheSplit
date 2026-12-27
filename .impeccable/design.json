@@ -1,0 +1,345 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T00:38:30.000Z",
+  "title": "Design System: WatsTheSplit",
+  "extensions": {
+    "colorMeta": {
+      "fg": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#10284a",
+        "tonalRamp": ["#040b18", "#17273e", "#2f4666", "#4c678e", "#6f8bb4", "#97b0d4", "#c2d2eb", "#e7effa"],
+        "dark": "#eef6ff"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#3b5978",
+        "tonalRamp": ["#030c16", "#15283b", "#2d4762", "#4a6989", "#6d8cae", "#95b1cf", "#c1d3e7", "#e7f0f9"],
+        "dark": "#9fc0e6"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Border",
+        "canonical": "#b8dbf2",
+        "tonalRamp": ["#030c13", "#152935", "#2d495a", "#4b6b7f", "#6d8ea3", "#96b3c5", "#c1d4e1", "#e7f0f6"],
+        "dark": "#284770"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#0b0b0b", "#262626", "#454545", "#666666", "#898989", "#aeaeae", "#d1d1d1", "#eeeeee"],
+        "dark": "#132642"
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Sky Ground",
+        "canonical": "#dff3ff",
+        "tonalRamp": ["#070c0f", "#1e282e", "#394750", "#586973", "#7a8c97", "#a1b1ba", "#c8d3d9", "#eaeff2"],
+        "dark": "#0b192c"
+      },
+      "suitcase": {
+        "role": "secondary",
+        "displayName": "Suitcase Cobalt",
+        "canonical": "#0d62ad",
+        "tonalRamp": ["#000a24", "#002654", "#004585", "#1667b3", "#418cdb", "#74b2f7", "#add5ff", "#def1ff"],
+        "dark": "#0d5699"
+      },
+      "suitcase-dark": {
+        "role": "secondary",
+        "displayName": "Suitcase Edge",
+        "canonical": "#094a84",
+        "tonalRamp": ["#000b20", "#00274c", "#11467a", "#2e68a5", "#528dcc", "#80b2ea", "#b4d4fa", "#e1f0ff"],
+        "dark": "#073968"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Sun Yellow",
+        "canonical": "#ffcf33",
+        "tonalRamp": ["#170700", "#3c2000", "#633c00", "#8a5d00", "#b08200", "#d0a92b", "#e8cf8b", "#f9eed0"],
+        "dark": "#ffcf33"
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Sun Yellow Hover",
+        "canonical": "#f2be1a",
+        "tonalRamp": ["#180700", "#3d1f00", "#653b00", "#8d5c00", "#b28000", "#d3a82e", "#eace8b", "#faeed0"],
+        "dark": "#ffd95c"
+      },
+      "accent-shadow": {
+        "role": "primary",
+        "displayName": "Sun Yellow Edge",
+        "canonical": "#d9a70a",
+        "tonalRamp": ["#170700", "#3c1f00", "#643c00", "#8c5c00", "#b18000", "#d2a83e", "#e9ce91", "#faedd2"],
+        "dark": "#d9a70a"
+      },
+      "accent-tint": {
+        "role": "primary",
+        "displayName": "Sun Yellow Tint",
+        "canonical": "#fff4cc",
+        "tonalRamp": ["#0e0b02", "#2c2610", "#4d4526", "#706642", "#938964", "#b7ae8e", "#d7d1bc", "#f1efe5"],
+        "dark": "#2a2618"
+      },
+      "link": {
+        "role": "secondary",
+        "displayName": "Link Cobalt",
+        "canonical": "#0d62ad",
+        "tonalRamp": ["#000a24", "#002654", "#004585", "#1667b3", "#418cdb", "#74b2f7", "#add5ff", "#def1ff"],
+        "dark": "#6ec3ff"
+      },
+      "tab": {
+        "role": "neutral",
+        "displayName": "Folder Tab",
+        "canonical": "#b9e0f8",
+        "tonalRamp": ["#030d14", "#132936", "#2b495b", "#486b80", "#6a8fa5", "#93b3c7", "#c0d5e2", "#e6f0f6"],
+        "dark": "#0f2038"
+      },
+      "success": {
+        "role": "semantic",
+        "displayName": "Success",
+        "canonical": "#167a4c",
+        "tonalRamp": ["#001104", "#003116", "#00552e", "#14794b", "#439e6d", "#77c196", "#b0dec1", "#e0f5e7"],
+        "dark": "#5cd69d"
+      },
+      "error": {
+        "role": "semantic",
+        "displayName": "Error",
+        "canonical": "#c22b23",
+        "tonalRamp": ["#250000", "#560000", "#8a0000", "#ba211b", "#e54e41", "#ff8272", "#ffb7aa", "#ffe3dd"],
+        "dark": "#ff8a80"
+      },
+      "chip": {
+        "role": "neutral",
+        "displayName": "Chip",
+        "canonical": "#eaf6ff",
+        "tonalRamp": ["#080c0e", "#21272c", "#3e464d", "#5d686f", "#808b93", "#a6afb7", "#ccd2d7", "#eceff1"],
+        "dark": "#1a3357"
+      },
+      "pie-1": {
+        "role": "chart",
+        "displayName": "Coral",
+        "canonical": "#ff8d78",
+        "tonalRamp": ["#200000", "#4c0802", "#7b2012", "#a83f2e", "#d16451", "#f0907e", "#ffbfb2", "#ffe6e0"]
+      },
+      "pie-2": {
+        "role": "chart",
+        "displayName": "Mint",
+        "canonical": "#7fdca4",
+        "tonalRamp": ["#001103", "#003213", "#00552b", "#0b7a48", "#409e6a", "#75c193", "#afdfbf", "#dff5e6"]
+      },
+      "pie-3": {
+        "role": "chart",
+        "displayName": "Sun",
+        "canonical": "#ffcf33",
+        "tonalRamp": ["#170700", "#3c2000", "#633c00", "#8a5d00", "#b08200", "#d0a92b", "#e8cf8b", "#f9eed0"]
+      },
+      "pie-4": {
+        "role": "chart",
+        "displayName": "Sky",
+        "canonical": "#8cc8ff",
+        "tonalRamp": ["#000c1d", "#012846", "#124872", "#306a9c", "#548ec2", "#82b3e1", "#b5d5f4", "#e2f1ff"]
+      },
+      "pie-5": {
+        "role": "chart",
+        "displayName": "Lilac",
+        "canonical": "#d4a6ff",
+        "tonalRamp": ["#12031e", "#331648", "#562f75", "#7a4ea0", "#9e72c6", "#c19be5", "#dec5f7", "#f4e9ff"]
+      },
+      "pie-6": {
+        "role": "chart",
+        "displayName": "Tangerine",
+        "canonical": "#ffb057",
+        "tonalRamp": ["#1b0400", "#441800", "#6f3200", "#995100", "#c07501", "#e09e56", "#f4c89c", "#ffebd6"]
+      },
+      "accent-ink": {
+        "role": "neutral",
+        "displayName": "Ink on Yellow",
+        "canonical": "#10284a",
+        "tonalRamp": ["#040b18", "#17273e", "#2f4666", "#4c678e", "#6f8bb4", "#97b0d4", "#c2d2eb", "#e7effa"],
+        "dark": "#10284a"
+      },
+      "snack-ok": {
+        "role": "semantic",
+        "displayName": "Snack Success",
+        "canonical": "#7fdca4",
+        "tonalRamp": ["#001103", "#003213", "#00552b", "#0b7a48", "#409e6a", "#75c193", "#afdfbf", "#dff5e6"],
+        "dark": "#167a4c"
+      },
+      "snack-bad": {
+        "role": "semantic",
+        "displayName": "Snack Error",
+        "canonical": "#ff8d78",
+        "tonalRamp": ["#200000", "#4c0802", "#7b2012", "#a83f2e", "#d16451", "#f0907e", "#ffbfb2", "#ffe6e0"],
+        "dark": "#c22b23"
+      },
+      "sticker-coral": {
+        "role": "secondary",
+        "displayName": "Settlement Sticker Coral",
+        "canonical": "#ff6f59",
+        "tonalRamp": ["#240000", "#540000", "#870000", "#b72918", "#e1543f", "#ff8571", "#ffb9aa", "#ffe4dc"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Suitcase Title",
+        "purpose": "Trip and journey names in the suitcase header; 22px under 480px."
+      },
+      "h1": {
+        "displayName": "Page Title",
+        "purpose": "Titles on screens without a suitcase header."
+      },
+      "h2": {
+        "displayName": "Section Heading",
+        "purpose": "Sentence-case headings inside and between cards."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose, rows and controls."
+      },
+      "label": {
+        "displayName": "Field Label",
+        "purpose": "Labels above inputs."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 3px 0 rgba(16, 40, 74, 0.08), 0 8px 20px rgba(13, 98, 173, 0.1)",
+        "purpose": "Cards, snack and theme toggle."
+      },
+      {
+        "name": "modal",
+        "value": "0 12px 40px rgba(0, 0, 0, 0.18)",
+        "purpose": "Dialogs and the currency popover."
+      },
+      {
+        "name": "pressable-edge",
+        "value": "0 3px 0 #d9a70a",
+        "purpose": "Bottom edge of primary buttons; shrinks to 1px when pressed."
+      },
+      {
+        "name": "suitcase-edge",
+        "value": "0 5px 0 #094a84",
+        "purpose": "Bottom edge of the suitcase header."
+      }
+    ],
+    "motion": [
+      {
+        "name": "modal-in",
+        "value": "200ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Dialog and Wrapped recap entrance."
+      },
+      {
+        "name": "snack-in",
+        "value": "220ms cubic-bezier(0.22, 1.25, 0.36, 1)",
+        "purpose": "Snack entrance."
+      },
+      {
+        "name": "snack-out",
+        "value": "260ms ease-in",
+        "purpose": "Snack exit."
+      },
+      {
+        "name": "control",
+        "value": "0.15s",
+        "purpose": "Border, shadow and background changes on controls."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "360px"
+      },
+      {
+        "name": "sm",
+        "value": "480px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action. Yellow pill with a darker bottom edge that presses down.",
+      "html": "<button class=\"ds-primary\">Create a trip</button>",
+      "css": ".ds-primary { font: inherit; padding: 10px 12px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; background: var(--accent, #ffcf33); color: var(--accent-ink, #10284a); border: 1px solid var(--accent, #ffcf33); border-radius: 999px; font-weight: 700; box-shadow: 0 3px 0 var(--accent-shadow, #d9a70a); } .ds-primary:hover:not(:disabled) { background: var(--accent-hover, #f2be1a); border-color: var(--accent-hover, #f2be1a); } .ds-primary:disabled { opacity: 0.45; cursor: default; } .ds-primary:focus-visible { outline: none; border-color: var(--link, #0d62ad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link, #0d62ad) 22%, transparent); } .ds-primary:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-shadow, #d9a70a); }"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Secondary actions such as Cancel.",
+      "html": "<button class=\"ds-default\">Cancel</button>",
+      "css": ".ds-default { font: inherit; padding: 10px 12px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, background 0.15s; background: var(--surface, #ffffff); color: var(--fg, #10284a); border: 1px solid var(--border, #b8dbf2); border-radius: 10px; font-weight: 500; } .ds-default:hover:not(:disabled) { border-color: var(--muted, #3b5978); } .ds-default:disabled { opacity: 0.45; cursor: default; } .ds-default:focus-visible { outline: none; border-color: var(--link, #0d62ad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link, #0d62ad) 22%, transparent); }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Standard field; 16px text on touch screens.",
+      "html": "<input class=\"ds-input\" placeholder=\"e.g. Night market\" />",
+      "css": ".ds-input { font: inherit; background: var(--surface, #ffffff); color: var(--fg, #10284a); border: 1px solid var(--border, #b8dbf2); border-radius: 10px; padding: 10px 12px; } .ds-input::placeholder { color: var(--muted, #3b5978); } .ds-input:focus-visible { outline: none; border-color: var(--link, #0d62ad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link, #0d62ad) 22%, transparent); } @media (pointer: coarse) { .ds-input { font-size: 16px; } }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Container for grouped content.",
+      "html": "<div class=\"ds-card\">No expenses yet. Who paid first?</div>",
+      "css": ".ds-card { background: var(--surface, #ffffff); color: var(--fg, #10284a); border: 1px solid var(--border, #b8dbf2); border-radius: 18px; box-shadow: var(--shadow, 0 3px 0 rgba(16, 40, 74, 0.08), 0 8px 20px rgba(13, 98, 173, 0.1)); padding: 16px; }"
+    },
+    {
+      "name": "Member Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A person you can pick.",
+      "html": "<button class=\"ds-chip\"><span class=\"ds-av\">A</span>Alice</button>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; font: inherit; font-weight: 500; color: var(--fg, #10284a); background: var(--chip, #eaf6ff); border: 1px solid var(--border, #b8dbf2); border-radius: 999px; cursor: pointer; } .ds-chip:hover { border-color: var(--link, #0d62ad); } .ds-chip:focus-visible { outline: none; border-color: var(--link, #0d62ad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link, #0d62ad) 22%, transparent); } .ds-av { width: 28px; height: 28px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font: 400 14px 'Titan One', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--accent-ink, #10284a); background: var(--pie-6, #ffb057); }"
+    },
+    {
+      "name": "Folder Tabs",
+      "kind": "nav",
+      "refersTo": "tab-active",
+      "description": "View tabs joined to the card below.",
+      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-on\" aria-pressed=\"true\">Expenses</button><button class=\"ds-tab\" aria-pressed=\"false\">You owe</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 5px; } .ds-tab { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 14px; border: 1px solid transparent; border-bottom-color: var(--border, #b8dbf2); border-radius: 14px 14px 0 0; background: var(--tab, #b9e0f8); color: var(--muted, #3b5978); cursor: pointer; } .ds-tab:hover { color: var(--fg, #10284a); } .ds-on, .ds-on:hover { background: var(--surface, #ffffff); color: var(--link, #0d62ad); border-color: var(--border, #b8dbf2); border-bottom-color: var(--surface, #ffffff); } .ds-tab:focus-visible { outline: none; border-color: var(--link, #0d62ad); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link, #0d62ad) 22%, transparent); }"
+    },
+    {
+      "name": "Suitcase Header",
+      "kind": "custom",
+      "description": "Trip header with the currency stickers.",
+      "html": "<div class=\"ds-hero\"><h1>Taiwan</h1><div class=\"ds-route\"><span>TWD</span><span>USD</span></div>Spend in TWD, settle up in USD</div>",
+      "css": ".ds-hero { background: var(--suitcase, #0d62ad); color: #ffffff; border-radius: 0 0 30px 30px; padding: 16px 22px 26px; box-shadow: 0 5px 0 var(--suitcase-dark, #094a84); } .ds-hero h1 { margin: 0 0 6px; font: 400 36px/1.08 'Titan One', -apple-system, BlinkMacSystemFont, sans-serif; } .ds-route { display: flex; gap: 10px; margin: 14px 0 10px; } .ds-route span { font: 400 28px/1.05 'Titan One', -apple-system, BlinkMacSystemFont, sans-serif; padding: 6px 14px; border: 3.5px solid #ffffff; border-radius: 14px; color: var(--accent-ink, #10284a); background: var(--accent, #ffcf33); transform: rotate(-5deg); } .ds-route span:last-child { background: #ff6f59; border-radius: 999px; transform: rotate(4deg); }"
+    },
+    {
+      "name": "Owe Row",
+      "kind": "custom",
+      "description": "One balance: who, how much, and settling it.",
+      "html": "<div class=\"ds-owe\"><span class=\"ds-oav\">C</span><b>Carol</b><span class=\"ds-amt\">27.05 USD</span></div>",
+      "css": ".ds-owe { display: grid; grid-template-columns: 46px 1fr auto; gap: 4px 12px; align-items: center; padding: 13px 0; color: var(--fg, #10284a); } .ds-amt { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--success, #167a4c); } .ds-oav { width: 44px; height: 44px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; font: 400 20px 'Titan One', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--accent-ink, #10284a); background: var(--pie-6, #ffb057); }"
+    },
+    {
+      "name": "Snack",
+      "kind": "custom",
+      "refersTo": "snack",
+      "description": "Short confirmation at the bottom of the screen; inverts in dark mode.",
+      "html": "<div class=\"ds-snack\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\"><path d=\"M5 13l5 5L19 7\"/></svg>Marked 18.00 USD paid</div>",
+      "css": ".ds-snack { display: inline-flex; align-items: center; gap: 10px; background: var(--fg, #10284a); color: var(--bg, #dff3ff); padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; box-shadow: var(--shadow, 0 3px 0 rgba(16, 40, 74, 0.08), 0 8px 20px rgba(13, 98, 173, 0.1)); } .ds-snack svg { stroke: var(--snack-ok, #7fdca4); stroke-width: 2.2; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Sticker Suitcase",
+    "overview": "WatsTheSplit uses the **Sticker Suitcase** visual world: a crisp sky-blue ground (`#dff3ff`), deep navy ink (`#10284a`), white sticker cards, a cobalt-blue suitcase header (`#0d62ad`) with rotated currency stickers (`#ffcf33` and `#ff6f59`), folder-style page tabs (`#b9e0f8` → `#ffffff`), and **Titan One** display typography paired with the system UI sans for readable, high-contrast numbers and body copy.",
+    "keyCharacteristics": [],
+    "rules": [],
+    "dos": [],
+    "donts": []
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "e2009a19bc3d8978b92fd3f762421acab3acd084671678cf20f97a8d052b9f3e"
+  }
+}

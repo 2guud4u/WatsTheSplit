@@ -7,7 +7,7 @@ export type RecentTrip = { token: string; name: string }
 const RECENT_KEY = "wts_recent"
 export const getRecent = (): RecentTrip[] => {
   try {
-    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]")
+    return JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as RecentTrip[]
   } catch {
     return []
   }

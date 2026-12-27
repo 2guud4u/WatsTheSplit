@@ -1,4 +1,5 @@
-import { Database, type SQLQueryBindings, type Statement } from "bun:sqlite"
+import type { SQLQueryBindings, Statement } from "bun:sqlite"
+import { Database } from "bun:sqlite"
 import { runMigrations } from "./migrate.ts"
 import { createSchema } from "./schema.ts"
 
@@ -6,7 +7,9 @@ let _db: Database | null = null
 
 /** The open database. Throws if openDb() hasn't run — every import below must stay lazy. */
 export const getDb = () => {
-  if (!_db) throw new Error("openDb() must run before any db use")
+  if (!_db) {
+    throw new Error("openDb() must run before any db use")
+  }
   return _db
 }
 

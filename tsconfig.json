@@ -17,5 +17,5 @@
     "types": ["bun-types", "vite/client"],
     "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
-  "include": ["server", "client", "shared", "vite.config.ts"]
+  "include": ["server", "client", "shared", "test", "scripts", "vite.config.ts"]
 }

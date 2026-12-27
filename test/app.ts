@@ -3,15 +3,18 @@
 // (rate limit, wrong code, claim→Linked promotion) and the legacy-path redirect.
 
 import { historyEntrySentence } from "../client/utils/format.ts"
+import type { AppDeps } from "../server/app.ts"
 import { createApp } from "../server/app.ts"
 import { captureMailer } from "../server/auth.ts"
 import { openDb } from "../server/db.ts"
 import type { HistoryEntry, JourneyHistoryEntry } from "../shared/wire.ts"
+import { Dev } from "./dev.ts"
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
-  if (cond) console.log(`  ok  ${name}`)
-  else {
+  if (cond) {
+    console.log(`  ok  ${name}`)
+  } else {
     failures++
     console.log(`FAIL  ${name}`, extra ?? "")
   }
@@ -22,56 +25,20 @@ const DIST = new URL("../dist", import.meta.url).pathname
 function newApp(now?: () => string) {
   openDb(":memory:")
   const { mailer, sent } = captureMailer()
-  const app = createApp({ mailer, baseUrl: "http://test", dist: DIST, ...(now ? { now } : {}) })
+  const deps: AppDeps = { mailer, baseUrl: "http://test", dist: DIST }
+  if (now) {
+    deps.now = now
+  }
+  const app = createApp(deps)
   return { app, sent }
 }
 
-class Dev {
-  cookie = ""
-  constructor(private app: (req: Request) => Promise<Response>) {}
-  async req(method: string, path: string, body?: unknown) {
-    const res = await this.app(
-      new Request(`http://test${path}`, {
-        method,
-        headers: {
-          "x-wts": "1",
-          ...(this.cookie ? { cookie: this.cookie } : {}),
-          ...(body !== undefined ? { "content-type": "application/json" } : {}),
-        },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
-      })
-    )
-    const sc = res.headers.get("set-cookie")
-    if (sc) this.cookie = sc.split(";")[0]
-    const data: unknown = await res.json().catch(() => ({}))
-    return { status: res.status, data: data && typeof data === "object" ? (data as Record<string, unknown>) : {} }
-  }
-  get(p: string) {
-    return this.req("GET", p)
-  }
-  post(p: string, b?: unknown) {
-    return this.req("POST", p, b ?? {})
-  }
-  patch(p: string, b: unknown) {
-    return this.req("PATCH", p, b)
-  }
-  async postRaw(p: string, buf: Uint8Array, contentType: string) {
-    const res = await this.app(
-      new Request(`http://test${p}`, {
-        method: "POST",
-        headers: { "x-wts": "1", "content-type": contentType, ...(this.cookie ? { cookie: this.cookie } : {}) },
-        body: buf,
-      })
-    )
-    const data: unknown = await res.json().catch(() => ({}))
-    return { status: res.status, data: data && typeof data === "object" ? (data as Record<string, unknown>) : {} }
-  }
-  async raw(p: string) {
-    return this.app(new Request(`http://test${p}`, { headers: this.cookie ? { cookie: this.cookie } : {} }))
-  }
-}
-
 const codeOf = (text: string) => /code is ([A-Z0-9]{4})/.exec(text)?.[1] ?? ""
+const h = (r: { data: Record<string, unknown> }) => r.data.history as JourneyHistoryEntry[]
+const hasReview = (view: { status: number; data: Record<string, unknown> }, expenseCount: number) => {
+  const fun = view.data.fun as { review?: { expenseCount?: number } } | null | undefined
+  return view.status === 200 && fun?.review?.expenseCount === expenseCount
+}
 const str = (v: unknown) => (typeof v === "string" ? v : "")
 
 // ---- config + legacy-path redirect ----
@@ -183,7 +150,9 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const d = new Dev(app)
   const t = await d.post("/api/trips", { name: "Th", trip_currency: "USD", settle_currency: "USD", password: "pw" })
   const token = str(t.data.token)
-  for (let i = 0; i < 10; i++) await d.post(`/api/trips/${token}/password`, { password: "guess" })
+  for (let i = 0; i < 10; i++) {
+    await d.post(`/api/trips/${token}/password`, { password: "guess" })
+  }
   const blocked = await d.post(`/api/trips/${token}/password`, { password: "pw" })
   check("11th attempt throttled even if right", blocked.status === 429 && blocked.data.error === "too_many_passwords")
 }
@@ -201,7 +170,9 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
 {
   const { app } = newApp()
   const d = new Dev(app)
-  for (let i = 0; i < 3; i++) await d.post("/api/auth/email", { email: "spam@x.co" })
+  for (let i = 0; i < 3; i++) {
+    await d.post("/api/auth/email", { email: "spam@x.co" })
+  }
   const fourth = await d.post("/api/auth/email", { email: "spam@x.co" })
   check("4th send rate-limited", fourth.status === 429 && fourth.data.error === "too_many_codes")
 }
@@ -339,16 +310,16 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const v1 = await viewer.get(`/api/trips/${token}`)
   check("viewer reads member trip", v1.status === 200 && v1.data.access === "view")
 
-  // viewer reads expense + photo (was 401 — photo GET used edit tier)
+  // viewer reads expense + photo: photo GET is view tier, not edit
   const ve = await viewer.get(`/api/expenses/${expenseId}`)
   check("viewer reads expense", ve.status === 200 && ve.data.access === "view")
   const vp = await viewer.raw(`/api/photos/${photoId}`)
   check("viewer reads photo", vp.status === 200 && vp.headers.get("content-type") === "image/png")
 
-  // viewer gets the SSE stream (was 401 — events used edit tier)
+  // viewer gets the SSE stream: events are view tier, not edit
   const vsse = await viewer.raw(`/api/trips/${token}/events`)
   check("viewer SSE streams", vsse.status === 200 && vsse.headers.get("content-type") === "text/event-stream")
-  vsse.body?.cancel()
+  await vsse.body?.cancel()
 
   // but cannot mutate
   const vm = await viewer.post(`/api/trips/${token}/expenses`, { name: "x", currency: "USD", total_minor: 1 })
@@ -413,7 +384,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   for (const kind of ["created", "deleted"] as const) {
     const row = rows.find((e) => e.entity_type === "settlement" && e.kind === kind)
     const sentence = row && historyEntrySentence(row)
-    check(`payment ${kind} shows the fact in settlement currency`, sentence === "Sophia paid Oak · 2500 JPY", sentence)
+    check(`payment ${kind} shows the fact in settlement currency`, sentence === "Sophia paid Oak · 2,500 JPY", sentence)
   }
   const sentences = rows.map(historyEntrySentence)
   for (const sentence of [
@@ -435,8 +406,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
 {
   const { app } = newApp()
   const d = new Dev(app)
-
-  const h = (r: { data: Record<string, unknown> }) => r.data.history as JourneyHistoryEntry[]
 
   // two password trips; consent (entering the password) grants edit
   const t1 = await d.post("/api/trips", { name: "T1", trip_currency: "USD", settle_currency: "USD", password: "pw" })
@@ -471,13 +440,12 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   // merge the two Oak members
   const m = await d.post(`/api/journeys/${jToken}/merge`, { member_ids: [oak1, oak2] })
   check("merged", m.status === 200, m.data)
-  const gid = str(m.data.group_id)
 
   // unmerge one
   await d.req("DELETE", `/api/journeys/${jToken}/merge/${oak1}`, {})
   const h1 = await d.get(`/api/journeys/${jToken}/history`)
-  const kinds1 = h(h1).map((e) => e.kind)
-  check("history shows merge + unmerge", kinds1.includes("merge") && kinds1.includes("unmerge"))
+  const kinds1 = new Set(h(h1).map((e) => e.kind))
+  check("history shows merge + unmerge", kinds1.has("merge") && kinds1.has("unmerge"))
   check(
     "history shows a single name for merged copies",
     h(h1).map(historyEntrySentence).includes("Oak merged Oak into one person")
@@ -589,10 +557,6 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   const enabled = await d.patch(`${journeyPath}/settings`, { fun_leaderboard: true })
   check("Journey Wrapped enabled", enabled.status === 200, enabled.data)
 
-  const hasReview = (view: { status: number; data: Record<string, unknown> }, expenseCount: number) => {
-    const fun = view.data.fun as { review?: { expenseCount?: number } } | null | undefined
-    return view.status === 200 && fun?.review?.expenseCount === expenseCount
-  }
   const tripBefore = await d.get(earlier.path)
   check("Trip Wrapped is hidden 1 ms before UTC midnight", tripBefore.status === 200 && tripBefore.data.fun === null)
   instant = "2026-05-10T00:00:00.000Z"

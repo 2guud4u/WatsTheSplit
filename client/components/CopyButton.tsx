@@ -1,10 +1,11 @@
 import React, { useState } from "react"
 
-// Copy-to-clipboard button with a 2s "Copied ✓" confirmation.
+// Copy-to-clipboard button with a 2s "Copied!" confirmation.
 export function CopyButton({ text, className = "" }: { text: string; className?: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
+      type="button"
       className={className}
       onClick={async () => {
         await navigator.clipboard?.writeText(text)
@@ -12,7 +13,7 @@ export function CopyButton({ text, className = "" }: { text: string; className?:
         setTimeout(() => setCopied(false), 2000)
       }}
     >
-      {copied ? "Copied ✓" : "Copy"}
+      {copied ? "Copied!" : "Copy"}
     </button>
   )
 }

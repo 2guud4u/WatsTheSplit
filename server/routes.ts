@@ -15,7 +15,7 @@ export type Route = [
 
 export type RouteCtx = {
   json: (data: unknown, init?: ResponseInit) => Response
-  err: (status: number, error: ErrorCode, extra?: object) => Response
+  err: (status: number, error: ErrorCode, extra?: Record<string, unknown>) => Response
   now: () => string
   baseUrl: string
   /** Best-effort client address (CF header → requestIP → "unknown"). */

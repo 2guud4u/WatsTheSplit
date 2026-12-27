@@ -11,7 +11,11 @@ const daily = (values: ReadonlyMap<string, number>) =>
 
 function busiestDay(days: TripReview["daily"], format: (units: number) => string) {
   let best: TripReview["daily"][number] | undefined
-  for (const day of days) if (!best || day.units > best.units) best = day
+  for (const day of days) {
+    if (!best || day.units > best.units) {
+      best = day
+    }
+  }
   return best ? { date: best.day, total: format(best.units) } : null
 }
 
@@ -21,7 +25,9 @@ export function review(st: TripStats, format: (units: number) => string): TripRe
   let max = -Infinity
   let bestId = ""
   for (const [id, expense] of st.expenses) {
-    if (expense.units === null || expense.units < max || (expense.units === max && id >= bestId)) continue
+    if (expense.units === null || expense.units < max || (expense.units === max && id >= bestId)) {
+      continue
+    }
     max = expense.units
     bestId = id
     largestName = expense.name
@@ -55,7 +61,9 @@ export function personalReview(
   format: (units: number) => string,
   awards: Award[]
 ): WrappedPersonal | undefined {
-  if (!person.splitCount && !person.paid.units && awards.length === 0) return undefined
+  if (!person.splitCount && !person.paid.units && awards.length === 0) {
+    return undefined
+  }
   const share = person.spent.units > 0 ? format(person.spent.units) : null
   const paid = person.paid.units > 0 ? format(person.paid.units) : null
   const byCategory = categories(person.categories)

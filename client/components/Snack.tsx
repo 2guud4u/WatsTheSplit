@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState } from "react"
+import React, { useCallback, useEffect, useRef, useState } from "react"
+import { Icon } from "./Icon.tsx"
 
 // A transient confirmation bar. Fire it from anywhere with showSnack();
 // SnackRoot (mounted once in App) is the only thing that renders it, so it
@@ -21,8 +22,7 @@ export default function SnackRoot() {
   const [leaving, setLeaving] = useState<Set<number>>(new Set())
   const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>())
 
-  const startExitRef = useRef<(id: number) => void>(() => {})
-  startExitRef.current = (id: number) => {
+  const startExit = useCallback((id: number) => {
     clearTimeout(timers.current.get(id))
     timers.current.delete(id)
     setLeaving((prev) => new Set(prev).add(id))
@@ -34,20 +34,20 @@ export default function SnackRoot() {
         return n
       })
     }, EXIT)
-  }
-  const startExit = (id: number) => startExitRef.current(id)
+  }, [])
 
   useEffect(() => {
+    const pending = timers.current
     bus = (m) => {
       setSnacks((prev) => [...prev, m])
-      const t = setTimeout(() => startExitRef.current(m.id), m.duration)
-      timers.current.set(m.id, t)
+      const t = setTimeout(() => startExit(m.id), m.duration)
+      pending.set(m.id, t)
     }
     return () => {
       bus = null
-      timers.current.forEach(clearTimeout)
+      pending.forEach(clearTimeout)
     }
-  }, [])
+  }, [startExit])
 
   return (
     <div className="snack-layer">
@@ -57,7 +57,7 @@ export default function SnackRoot() {
           className={`snack snack-${s.kind}${leaving.has(s.id) ? " snack-out" : ""}`}
           onClick={() => startExit(s.id)}
         >
-          <span className="snack-dot" />
+          <Icon name={s.kind === "success" ? "check" : "close"} />
           <span>{s.text}</span>
         </div>
       ))}

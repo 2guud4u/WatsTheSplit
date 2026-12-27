@@ -18,7 +18,7 @@ export class ApiError<C extends string = ErrorCode> extends Error {
   }
 }
 
-export function isApiError<K extends string, P extends string>(e: unknown, ...codes: P[]): e is ApiError<P> {
+export function isApiError<P extends string>(e: unknown, ...codes: P[]): e is ApiError<P> {
   return e instanceof ApiError && (codes.length === 0 || codes.includes(e.code as P))
 }
 
@@ -44,7 +44,12 @@ const COPY: Partial<Record<ErrorCode | "network" | "bad_response", string>> = {
   cannot_remove_self: "You can't remove yourself",
   name_mismatch: "The name doesn't match — type it exactly to confirm",
   currencies_locked: "Currencies are set at creation only",
-  only_creator: "Only the trip creator can change that",
+  no_trip_access: "You don't have access to this trip",
+  name_required: "Give it a name first",
+  bad_name: "That name won't work. Try another",
+  bad_split_type: "Pick a way to split",
+  empty: "That file is empty",
+  only_creator: "Only the owner can change that",
   bad_currency: "Unknown currency",
   bad_total: "Enter a valid total",
   bad_payer: "Pick someone in this trip",
@@ -67,14 +72,21 @@ const COPY: Partial<Record<ErrorCode | "network" | "bad_response", string>> = {
   expense_not_found: "Expense not found",
   journey_not_found: "Journey not found",
   member_not_found: "Member not found",
+  item_not_found: "That item is already gone",
+  photo_not_found: "That photo is already gone",
+  settlement_not_found: "That payment is already gone",
 }
 
 export function describeError(e: unknown, overrides: Partial<Record<ErrorCode, string>> = {}): string {
   if (e instanceof ApiError) {
     const o = overrides[e.code as ErrorCode]
-    if (o) return o
+    if (o) {
+      return o
+    }
     const c = COPY[e.code as ErrorCode]
-    if (c) return c
+    if (c) {
+      return c
+    }
     return `${e.code} (${e.status})`
   }
   return e instanceof Error ? e.message : "Something went wrong"
@@ -91,17 +103,19 @@ export type Transport = {
 export const browserTransport = (base: string): Transport => ({
   send: async ({ method, path, json, file }) => {
     try {
+      const headers: Record<string, string> = { "x-wts": "1" }
+      if (file !== undefined) {
+        headers["content-type"] = file.type
+      } else if (json !== undefined) {
+        headers["content-type"] = "application/json"
+      }
       const res = await fetch(base + path, {
         method,
-        headers: {
-          "x-wts": "1",
-          ...(json !== undefined ? { "content-type": "application/json" } : {}),
-          ...(file !== undefined ? { "content-type": file.type } : {}),
-        },
+        headers,
         body: file ?? (json !== undefined ? JSON.stringify(json) : undefined),
         credentials: "same-origin",
       })
-      const data = await res.json().catch(() => ({}))
+      const data: unknown = await res.json().catch(() => ({}))
       return { status: res.status, data }
     } catch {
       return { status: 0, data: {} }
@@ -117,7 +131,9 @@ export const browserTransport = (base: string): Transport => ({
       seenError = true
     }
     es.onopen = () => {
-      if (seenError) on("reopen")
+      if (seenError) {
+        on("reopen")
+      }
     }
     return () => es.close()
   },

@@ -1,21 +1,16 @@
 // End-to-end smoke test: spawns the server on port 3999 with a temp DB
 // seeded with an FX snapshot, then exercises the full flow.
 import { Database } from "bun:sqlite"
+import { rmSync } from "node:fs"
 
 const PORT = 3999
 const BASE = `http://localhost:${PORT}`
 const DB = "/tmp/wts-smoke.db"
 
 // fresh DB + seed rates (USD base): 1 USD = 0.9 EUR, 150 JPY
-try {
-  await Bun.file(DB).delete()
-} catch {}
-try {
-  await Bun.file(DB + "-wal").delete()
-} catch {}
-try {
-  await Bun.file(DB + "-shm").delete()
-} catch {}
+for (const f of [DB, `${DB}-wal`, `${DB}-shm`]) {
+  rmSync(f, { force: true })
+}
 {
   const seed = new Database(DB, { create: true })
   seed.exec(
@@ -40,12 +35,13 @@ const proc = Bun.spawn(["bun", "server/index.ts"], {
   stdout: "inherit",
   stderr: "inherit",
 })
-await new Promise((r) => setTimeout(r, 800))
+await Bun.sleep(800)
 
 let failures = 0
 const check = (name: string, cond: boolean, extra?: unknown) => {
-  if (cond) console.log(`  ok  ${name}`)
-  else {
+  if (cond) {
+    console.log(`  ok  ${name}`)
+  } else {
     failures++
     console.log(`FAIL  ${name}`, extra ?? "")
   }
@@ -59,17 +55,22 @@ const check = (name: string, cond: boolean, extra?: unknown) => {
 class Dev {
   cookie = ""
   async req(method: string, path: string, body?: unknown) {
+    const headers: Record<string, string> = { "x-wts": "1" }
+    if (this.cookie) {
+      headers.cookie = this.cookie
+    }
+    if (body !== undefined) {
+      headers["content-type"] = "application/json"
+    }
     const res = await fetch(BASE + path, {
       method,
-      headers: {
-        "x-wts": "1",
-        ...(this.cookie ? { cookie: this.cookie } : {}),
-        ...(body !== undefined ? { "content-type": "application/json" } : {}),
-      },
+      headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
     const sc = res.headers.get("set-cookie")
-    if (sc) this.cookie = sc.split(";")[0]
+    if (sc) {
+      this.cookie = sc.split(";")[0] ?? ""
+    }
     return { status: res.status, data: await res.json().catch(() => ({})) }
   }
   get(p: string) {
@@ -111,7 +112,7 @@ check("create without password rejected", r.status === 400 && r.data.error === "
 // fun leaderboard needs an end date (unlocks on the end day)
 r = await bob.post("/api/trips", { name: "Undated", trip_currency: "USD", settle_currency: "USD", password: "x" })
 const undated = r.data.token
-r = await bob.post(`/api/trips/${undated}/password`, { password: "x" })
+await bob.post(`/api/trips/${undated}/password`, { password: "x" })
 r = await bob.patch(`/api/trips/${undated}/settings`, { fun_leaderboard: true })
 check("wrapped enable needs end date", r.status === 400 && r.data.error === "end_date_required")
 r = await bob.patch(`/api/trips/${undated}/settings`, { end_date: "2026-12-01", fun_leaderboard: true })
@@ -211,6 +212,33 @@ check("removing participant clears item sharer", carolItem.sharers.length === 0,
 await alice.put(`/api/expenses/${exp2}/participants`, { member_id: carolId, on: true })
 await alice.patch(`/api/items/${itemId}`.replace(itemId, carolItem.id), { sharers: [carolId] })
 
+// --- splitting the unassigned rest adds it on top of typed + item shares ---
+{
+  // effective shares before: 10 / 110 typed + 40 item / 5 = 165, so 136 of 301 is unassigned (not divisible by 3)
+  const before: Record<string, number> = { [aliceId]: 10, [bobId]: 150, [carolId]: 5 }
+  for (const type of ["equal_rest", "proportional"]) {
+    const { id } = (await alice.post(`${T}/expenses`, { name: "Rest", total_minor: 301, payer_member_id: aliceId }))
+      .data
+    await alice.post(`/api/expenses/${id}/items`, { name: "tea", price_minor: 40, sharers: [bobId] })
+    await alice.put(`/api/expenses/${id}/shares`, { member_id: aliceId, share_minor: 10 })
+    await alice.put(`/api/expenses/${id}/shares`, { member_id: bobId, share_minor: 110 })
+    await alice.put(`/api/expenses/${id}/shares`, { member_id: carolId, share_minor: 5 })
+    await alice.post(`/api/expenses/${id}/split`, { type })
+    const e = (await alice.get(`/api/expenses/${id}`)).data.expense
+    check(`${type} assigns exactly the rest`, e.unassigned_minor === 0, e.unassigned_minor)
+    check(
+      `${type} adds the right part to each share`,
+      e.effective_shares.every((s: { member_id: string; minor: number }) => {
+        const had = before[s.member_id] ?? 0
+        const part = type === "equal_rest" ? 136 / 3 : (136 * had) / 165
+        return Math.abs(s.minor - had - part) < 1 // whole minor units, so rounding may move one
+      }),
+      e.effective_shares
+    )
+    await alice.del(`/api/expenses/${id}`)
+  }
+}
+
 // --- currency change re-fetches rate ---
 await alice.patch(`/api/expenses/${exp2}`, { currency: "EUR" })
 exp = (await alice.get(`/api/expenses/${exp2}`)).data.expense
@@ -280,7 +308,7 @@ const sseTimer = setTimeout(() => sseTimeout.reject(new Error("no SSE")), 3000)
 const { value } = await Promise.race([reader.read(), sseTimeout.promise])
 clearTimeout(sseTimer)
 check("SSE fires on mutation", new TextDecoder().decode(value).includes("data:"))
-reader.cancel().catch(() => {})
+await reader.cancel().catch(() => {})
 
 // --- delete trip requires name ---
 r = await alice.del(T, { name: "wrong" })

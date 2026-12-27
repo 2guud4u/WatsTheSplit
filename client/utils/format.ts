@@ -3,15 +3,23 @@ import type { HistoryEntry, HistoryValue, JourneyHistoryEntry } from "../../shar
 export function decimals(code: string): number {
   const z = "BIF,CLP,DJF,GNF,ISK,JPY,KMF,KRW,PYG,RWF,UGX,VND,VUV,XAF,XOF,XPF"
   const t = "BHD,IQD,JOD,KWD,LYD,OMR,TND"
-  if (z.includes(code)) return 0
-  if (t.includes(code)) return 3
+  if (z.includes(code)) {
+    return 0
+  }
+  if (t.includes(code)) {
+    return 3
+  }
   return 2
 }
 // accepts thousands separators: "1,234.56" -> 123456
 export const toMinor = (v: string, code: string) =>
-  Math.round(parseFloat(v.replace(/,/g, "") || "0") * 10 ** decimals(code))
-export const fmt = (minor: number, code: string) => (minor / 10 ** decimals(code)).toFixed(decimals(code)) + " " + code
-export const fmtUnits = (units: number, code: string) => units.toFixed(decimals(code)) + " " + code
+  Math.round(Number.parseFloat(v.replaceAll(",", "") || "0") * 10 ** decimals(code))
+// Grouped like toMinor reads it back (comma = thousands), whatever the visitor's locale.
+const MONEY = [0, 1, 2, 3].map(
+  (d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })
+)
+export const fmtUnits = (units: number, code: string) => `${MONEY[decimals(code)]!.format(units)} ${code}`
+export const fmt = (minor: number, code: string) => fmtUnits(minor / 10 ** decimals(code), code)
 
 // Calendar day → "YYYY-MM-DD" on the client's own calendar. Never toISOString():
 // for a UTC+ visitor a local midnight serialises as the previous day.
@@ -21,6 +29,13 @@ export const dayISO = (d: Date): string =>
 // "YYYY-MM-DD" → short local date for display.
 export const fmtDay = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+
+// Two "YYYY-MM-DD" days → one range, without repeating the month or year they share.
+export const fmtDayRange = (start: string, end: string) =>
+  new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).formatRange(
+    parseDay(start),
+    parseDay(end)
+  )
 
 // currency → flag emoji (ISO 3166 country of the currency's primary issuer)
 const CC: Record<string, string> = {
@@ -183,8 +198,10 @@ const CC: Record<string, string> = {
 }
 export function flag(code: string): string {
   const cc = CC[code]
-  if (!cc) return "🏳️"
-  return String.fromCodePoint(...[...cc].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
+  if (!cc) {
+    return "🏳️"
+  }
+  return String.fromCodePoint(...Array.from(cc, (c) => 0x1_f1_e6 + c.charCodeAt(0) - 65))
 }
 
 export const CATEGORIES: Record<string, string> = {
@@ -203,6 +220,9 @@ export const CATEGORIES: Record<string, string> = {
   Wellness: "💆",
   Other: "📦",
 }
+/** An ISO date (YYYY-MM-DD) as a local-midnight Date. */
+export const parseDay = (iso: string) => new Date(`${iso}T00:00:00`)
+
 export const catLabel = (c: string | null | undefined) => (c ? `${CATEGORIES[c] ?? "📦"} ${c}` : "")
 
 // Render a HistoryValue as a human-readable label.
@@ -232,16 +252,25 @@ const historyValueLabel = (v: HistoryValue | null): string => {
 /** Render a Change using the names and values captured when it happened. */
 export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): string => {
   const by = e.by || "Someone"
-  if (!("entity_type" in e)) return journeyHistorySentence(e, by)
+  if (!("entity_type" in e)) {
+    return journeyHistorySentence(e, by)
+  }
   const name = e.entity_name
   const value = e.new_value
   if (e.entity_type === "settlement") {
     const amount = e.kind === "deleted" ? e.old_value : value
     return amount?.kind === "amount" ? `${name} · ${historyValueLabel(amount)}` : name
   }
-  if (e.kind === "created") return `${by} added ${name}`
-  if (e.kind === "deleted") return `${by} removed ${name}`
+  if (e.kind === "created") {
+    return `${by} added ${name}`
+  }
+  if (e.kind === "deleted") {
+    return `${by} removed ${name}`
+  }
   const field = e.field
+  if (!field) {
+    return `${by} changed ${name}`
+  }
 
   switch (field) {
     case "name":
@@ -249,19 +278,27 @@ export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): str
     case "total_minor":
       return `${by} set ${name}'s total to ${historyValueLabel(value)}`
     case "payer_member_id":
-      if (value?.kind === "member") return `${by} set ${name}'s payer to ${value.member_name}`
-      if (value?.kind === "none") return `${by} cleared the payer on ${name}`
+      if (value?.kind === "member") {
+        return `${by} set ${name}'s payer to ${value.member_name}`
+      }
+      if (value?.kind === "none") {
+        return `${by} cleared the payer on ${name}`
+      }
       break
     case "share":
       if (value?.kind === "share") {
         const share = `${value.member_name}'s share on ${name}`
-        if (value.amount_minor === null) return `${by} cleared ${share}`
+        if (value.amount_minor === null) {
+          return `${by} cleared ${share}`
+        }
         const verb = e.old_value?.kind === "share" && e.old_value.amount_minor === null ? "set" : "changed"
         return `${by} ${verb} ${share} to ${historyValueLabel(value)}`
       }
       break
     case "paid":
-      if (value?.kind === "member_flag") return `${by} marked ${historyValueLabel(value)} on ${name}`
+      if (value?.kind === "member_flag") {
+        return `${by} marked ${historyValueLabel(value)} on ${name}`
+      }
       break
     case "participants":
       if (value?.kind === "member_flag") {
@@ -271,30 +308,44 @@ export const historyEntrySentence = (e: HistoryEntry | JourneyHistoryEntry): str
       }
       break
     case "paid_out":
-      if (value?.kind === "boolean") return `${by} ${value.value ? "marked" : "unmarked"} ${name} as paid out`
+      if (value?.kind === "boolean") {
+        return `${by} ${value.value ? "marked" : "unmarked"} ${name} as paid out`
+      }
       break
     case "split":
-      if (value?.kind === "split") return `${by} split ${name} (${historyValueLabel(value)})`
+      if (value?.kind === "split") {
+        return `${by} split ${name} (${historyValueLabel(value)})`
+      }
       break
     case "items":
-      if (!value) return `${by} removed ${historyValueLabel(e.old_value)} from ${name}`
-      if (e.old_value?.kind === "none") return `${by} added ${historyValueLabel(value)} to ${name}`
+      if (!value) {
+        return `${by} removed ${historyValueLabel(e.old_value)} from ${name}`
+      }
+      if (e.old_value?.kind === "none") {
+        return `${by} added ${historyValueLabel(value)} to ${name}`
+      }
       // Older additions and removals both stored only the new value.
       return `${by} ${e.old_value ? "edited" : "changed"} ${historyValueLabel(value)} on ${name}`
     case "photos":
       // Older photo removals put the action in new_value instead of clearing it.
-      if (!value || (value.kind === "text" && value.text === "photo removed"))
+      if (!value || (value.kind === "text" && value.text === "photo removed")) {
         return `${by} removed a photo from ${name}`
+      }
       return `${by} added a photo to ${name}`
   }
 
-  if (!field) return `${by} changed ${name}`
   const subject = `${field.replaceAll("_", " ")} on ${name}`
   const old = historyValueLabel(e.old_value)
   const next = historyValueLabel(value)
-  if (!next && old) return `${by} cleared ${subject}`
-  if (next && !old) return `${by} set ${subject} to ${next}`
-  if (next && next !== old) return `${by} changed ${subject} from ${old} to ${next}`
+  if (!next && old) {
+    return `${by} cleared ${subject}`
+  }
+  if (next && !old) {
+    return `${by} set ${subject} to ${next}`
+  }
+  if (next && next !== old) {
+    return `${by} changed ${subject} from ${old} to ${next}`
+  }
   return `${by} changed ${subject}`
 }
 

@@ -2,7 +2,8 @@ import { useState } from "react"
 import type { DateRange } from "react-day-picker"
 import type { Me, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
-import { flag } from "../utils/format.ts"
+import { dayISO, flag, fmtDayRange, parseDay } from "../utils/format.ts"
+import { Icon } from "./Icon.tsx"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
 import { RangePicker } from "./RangePicker.tsx"
@@ -15,12 +16,14 @@ function SettingsDates({
   t: { start_date: string | null; end_date: string | null }
   actions: { patchSettings: (p: TripSettingsPatch) => Promise<void> }
 }) {
-  const parse = (s: string | null) => (s ? new Date(s + "T00:00:00") : undefined)
-  const [range, setRange] = useState<DateRange | undefined>({ from: parse(t.start_date), to: parse(t.end_date) })
+  const [range, setRange] = useState<DateRange | undefined>({
+    from: t.start_date ? parseDay(t.start_date) : undefined,
+    to: t.end_date ? parseDay(t.end_date) : undefined,
+  })
   const save = async (r: DateRange | undefined) => {
     await actions.patchSettings({
-      start_date: r?.from ? r.from.toISOString().slice(0, 10) : null,
-      end_date: r?.to ? r.to.toISOString().slice(0, 10) : null,
+      start_date: r?.from ? dayISO(r.from) : null,
+      end_date: r?.to ? dayISO(r.to) : null,
     })
   }
   return (
@@ -29,6 +32,7 @@ function SettingsDates({
       {(range?.from || range?.to) && (
         <div className="clear-row">
           <button
+            type="button"
             className="link"
             onClick={async () => {
               setRange(undefined)
@@ -75,8 +79,11 @@ export function Settings({
     <SettingsModal onClose={onClose}>
       <SettingsSection title="Trip">
         <div className="field">
-          <label className="field-label">Name</label>
+          <label className="field-label" htmlFor="trip-settings-name">
+            Name
+          </label>
           <input
+            id="trip-settings-name"
             className="full-width"
             defaultValue={t.name}
             onBlur={async (e) => {
@@ -87,21 +94,24 @@ export function Settings({
           />
         </div>
         <div className="field">
-          <label className="field-label">Dates</label>
-          <SettingsDates t={t} actions={actions} />
+          <span className="field-label">Dates</span>
+          <details className="expand">
+            <summary>{t.start_date && t.end_date ? fmtDayRange(t.start_date, t.end_date) : "Add dates"}</summary>
+            <SettingsDates t={t} actions={actions} />
+          </details>
         </div>
       </SettingsSection>
 
       <SettingsSection title="Money">
         <div className="inline-row">
           <div className="field">
-            <label className="field-label">Trip currency</label>
+            <span className="field-label">Trip currency</span>
             <div className="locked-field">
               {flag(t.trip_currency)} {t.trip_currency}
             </div>
           </div>
           <div className="field">
-            <label className="field-label">Settlement currency</label>
+            <span className="field-label">Settlement currency</span>
             <div className="locked-field">
               {flag(t.settle_currency)} {t.settle_currency}
             </div>
@@ -112,7 +122,7 @@ export function Settings({
 
       <SettingsSection title="Sharing">
         <div className="field">
-          <label className="field-label">Trip Wrapped</label>
+          <span className="field-label">Trip Wrapped</span>
           {data.is_creator ? (
             <>
               <label className="switch-row">
@@ -123,8 +133,8 @@ export function Settings({
                     setFunErr("")
                     try {
                       await actions.patchSettings({ fun_leaderboard: e.target.checked })
-                    } catch (err) {
-                      setFunErr(describeError(err))
+                    } catch (error) {
+                      setFunErr(describeError(error))
                     }
                   }}
                 />
@@ -133,7 +143,7 @@ export function Settings({
               {funErr && <p className="error field-error">{funErr}</p>}
             </>
           ) : (
-            <p className="muted">Only the trip creator can toggle this.</p>
+            <p className="muted">Only the trip owner can change this.</p>
           )}
           <p className="muted">
             Trip Wrapped unlocks at midnight UTC after the end date. Clearing the end date pauses it.
@@ -141,7 +151,13 @@ export function Settings({
         </div>
 
         <div className="field">
-          <label className="field-label">Payment nudges</label>
+          {!t.nudge_journey_owned && data.is_creator ? (
+            <label className="field-label" htmlFor="trip-settings-nudges">
+              Payment nudges
+            </label>
+          ) : (
+            <span className="field-label">Payment nudges</span>
+          )}
           {t.nudge_journey_owned ? (
             <p className="muted">
               This trip is in a journey — the journey owner controls nudges:{" "}
@@ -153,13 +169,14 @@ export function Settings({
           ) : data.is_creator ? (
             <>
               <select
+                id="trip-settings-nudges"
                 value={t.nudge}
                 onChange={async (e) => {
                   setNudgeErr("")
                   try {
                     await actions.patchSettings({ nudge: Number(e.target.value) })
-                  } catch (err) {
-                    setNudgeErr(describeError(err))
+                  } catch (error) {
+                    setNudgeErr(describeError(error))
                   }
                 }}
               >
@@ -175,16 +192,19 @@ export function Settings({
             </>
           ) : (
             <p className="muted">
-              {t.nudge === 0 ? "Off" : `Reminders ${t.nudge} days after the trip ends`} — only the trip creator can
-              change this.
+              {t.nudge === 0 ? "Off" : `Reminders ${t.nudge} days after the trip ends`}. Only the trip owner can change
+              this.
             </p>
           )}
         </div>
 
         <div className="field">
-          <label className="field-label">Trip password</label>
+          <label className="field-label" htmlFor="trip-settings-pw">
+            Trip password
+          </label>
           <div className="inline-row end">
             <input
+              id="trip-settings-pw"
               type="password"
               className="full-width"
               value={pw}
@@ -192,6 +212,7 @@ export function Settings({
               onChange={(e) => setPw(e.target.value)}
             />
             <button
+              type="button"
               disabled={!pw}
               onClick={async () => {
                 await actions.patchSettings({ password: pw })
@@ -212,23 +233,29 @@ export function Settings({
           {data.members.map((m) => (
             <div key={m.id} className="list-row">
               <span>
-                {m.name} {m.linked && <span className="pill">🔒 linked</span>}{" "}
+                {m.name}{" "}
+                {m.linked && (
+                  <span className="pill">
+                    <Icon name="lock" /> linked
+                  </span>
+                )}{" "}
                 {m.is_me && <span className="pill">(you)</span>}
               </span>
               <span>
                 {!m.is_me && !m.linked && (
-                  <button className="link" onClick={() => onSwitch(m.id, m.name)}>
-                    this is me
+                  <button type="button" className="link" onClick={() => onSwitch(m.id, m.name)}>
+                    This is me
                   </button>
                 )}
                 {!m.used && !m.is_me && (
                   <button
+                    type="button"
                     className="link danger"
                     onClick={async () => {
                       await actions.removeMember(m.id)
                     }}
                   >
-                    remove
+                    Remove
                   </button>
                 )}
               </span>
@@ -237,11 +264,13 @@ export function Settings({
           <div className="inline-row end">
             <input
               className="full-width"
+              aria-label="Add a placeholder member"
               value={newMember}
               placeholder="Add a placeholder member"
               onChange={(e) => setNewMember(e.target.value)}
             />
             <button
+              type="button"
               disabled={!newMember.trim()}
               onClick={async () => {
                 await actions.addMember(newMember.trim())
@@ -256,7 +285,7 @@ export function Settings({
 
       <SettingsSection title="You">
         <div className="field">
-          <label className="field-label">How to pay you</label>
+          <span className="field-label">How to pay you</span>
           {data.me ? (
             <PaymentForm
               autoSave

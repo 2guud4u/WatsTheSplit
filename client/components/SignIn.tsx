@@ -1,5 +1,6 @@
 import React, { useState } from "react"
-import { api } from "../services/api.ts"
+import { api, describeError } from "../services/api.ts"
+import { Modal } from "./Modal.tsx"
 
 // Email-code sign-in: type email → we send a 4-char code → type it → signed in.
 export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compact?: boolean }) {
@@ -11,7 +12,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
 
   const send = async () => {
     if (!email.includes("@")) {
-      setErr("Enter a valid email")
+      setErr("That doesn't look like an email address")
       return
     }
     setBusy(true)
@@ -19,8 +20,8 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
     try {
       await api.call("POST /api/auth/email", { email: email.trim() })
       setSent(true)
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "send failed")
+    } catch (error) {
+      setErr(describeError(error))
     }
     setBusy(false)
   }
@@ -37,10 +38,13 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
           code_expired: () => "Code expired — send a new one",
         }
       )
-      if (typeof failure === "string") setErr(failure)
-      else onSignedIn()
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "verify failed")
+      if (typeof failure === "string") {
+        setErr(failure)
+      } else {
+        onSignedIn()
+      }
+    } catch (error) {
+      setErr(describeError(error))
     }
     setBusy(false)
   }
@@ -57,14 +61,14 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
             onChange={(e) => setEmail(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && send()}
           />
-          <button className="primary" onClick={send} disabled={busy || !email.includes("@")}>
+          <button type="button" className="primary" onClick={send} disabled={busy || !email.includes("@")}>
             {busy ? "…" : "Send code"}
           </button>
         </div>
         {err && <div className="error">{err}</div>}
         {!compact && (
           <p className="muted" style={{ margin: "6px 0 0" }}>
-            We'll email you a 4-letter code — no password.
+            We&apos;ll email you a 4-letter code — no password.
           </p>
         )}
       </div>
@@ -86,12 +90,13 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
           onKeyDown={(e) => e.key === "Enter" && verify()}
           autoFocus
         />
-        <button className="primary" onClick={verify} disabled={busy || code.length !== 4}>
+        <button type="button" className="primary" onClick={verify} disabled={busy || code.length !== 4}>
           {busy ? "…" : "Sign in"}
         </button>
       </div>
       <div className="inline-row" style={{ marginTop: 6 }}>
         <button
+          type="button"
           className="link"
           onClick={() => {
             setSent(false)
@@ -99,10 +104,10 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
             setErr("")
           }}
         >
-          different email
+          Different email
         </button>
-        <button className="link" onClick={send} disabled={busy}>
-          resend
+        <button type="button" className="link" onClick={send} disabled={busy}>
+          Resend
         </button>
       </div>
       {err && <div className="error">{err}</div>}
@@ -115,21 +120,18 @@ export function SignInButton({ onSignedIn, label = "Sign in" }: { onSignedIn: ()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="link" onClick={() => setOpen(true)}>
+      <button type="button" className="link" onClick={() => setOpen(true)}>
         {label}
       </button>
       {open && (
-        <div className="modal-bg" onClick={() => setOpen(false)}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3>Sign in</h3>
-            <SignIn
-              onSignedIn={() => {
-                setOpen(false)
-                onSignedIn()
-              }}
-            />
-          </div>
-        </div>
+        <Modal title="Sign in" onClose={() => setOpen(false)}>
+          <SignIn
+            onSignedIn={() => {
+              setOpen(false)
+              onSignedIn()
+            }}
+          />
+        </Modal>
       )}
     </>
   )

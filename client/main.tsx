@@ -4,9 +4,11 @@ import ExpenseView from "./pages/ExpenseView.tsx"
 import Home from "./pages/Home.tsx"
 import JourneyView from "./pages/JourneyView.tsx"
 import TripView from "./pages/TripView.tsx"
-import { api, type Config, describeError, isApiError, type Me } from "./services/api.ts"
+import type { Config, Me } from "./services/api.ts"
+import { api, describeError, isApiError } from "./services/api.ts"
 import "./styles/global.css"
-import SnackRoot from "./components/Snack.tsx"
+import SnackRoot, { showSnack } from "./components/Snack.tsx"
+import { ThemeToggle } from "./components/ThemeToggle.tsx"
 import { route } from "./routes.ts"
 import "react-day-picker/style.css"
 
@@ -16,7 +18,7 @@ import "react-day-picker/style.css"
 addEventListener("unhandledrejection", (ev: PromiseRejectionEvent) => {
   if (isApiError(ev.reason)) {
     ev.preventDefault()
-    alert(describeError(ev.reason))
+    showSnack(describeError(ev.reason), { kind: "error" })
   }
 })
 
@@ -44,6 +46,7 @@ function App() {
   return (
     <>
       <SnackRoot />
+      <ThemeToggle />
       {mJExp ? (
         <ExpenseView
           key={mJExp[3] ?? ""}

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import type { ClaimInput, TripView as TripData } from "../services/api.ts"
+import { describeError } from "../services/api.ts"
 import { PickChip, SelfChip } from "./Chips.tsx"
 import { SignInButton } from "./SignIn.tsx"
 
@@ -20,13 +21,30 @@ export function ClaimCard({
 }: {
   data: TripData
   readOnly: boolean
-  requestSwitch: (input: ClaimInput, label: string) => void
+  requestSwitch: (input: ClaimInput, label: string) => void | Promise<void>
   load: () => Promise<void>
   reloadMe: () => void
   switching?: boolean
   onCancel?: () => void
 }) {
   const [newName, setNewName] = useState("")
+  const [joining, setJoining] = useState(false)
+  const [error, setError] = useState("")
+  const join = async (input: ClaimInput, label: string) => {
+    if (joining) {
+      return
+    }
+    setJoining(true)
+    setError("")
+    try {
+      await requestSwitch(input, label)
+      setNewName("")
+    } catch (error_) {
+      setError(describeError(error_))
+    } finally {
+      setJoining(false)
+    }
+  }
   return (
     <div className="card">
       <h2 style={{ marginTop: 0 }}>{switching ? "Switch who you are" : "Who are you?"}</h2>
@@ -42,7 +60,7 @@ export function ClaimCard({
           </>
         )}
       </p>
-      <div className="inline-row" style={{ marginBottom: 10 }}>
+      <div className="inline-row claim-names">
         {data.members.map((m) =>
           m.is_me ? (
             <SelfChip key={m.id} name={m.name} linked={m.linked} crown={m.id === data.creator_id} />
@@ -52,34 +70,48 @@ export function ClaimCard({
               name={m.name}
               linked={m.linked}
               crown={m.id === data.creator_id}
-              disabled={m.linked}
-              onClick={() => requestSwitch({ member_id: m.id }, m.name)}
+              disabled={m.linked || joining}
+              onClick={() => void join({ member_id: m.id }, m.name)}
             />
           )
         )}
       </div>
-      <div className="inline-row">
+      <form
+        className="inline-row"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const name = newName.trim()
+          if (name) {
+            void join({ name }, name)
+          }
+        }}
+      >
         <input
           className="full-width"
           value={newName}
+          aria-label="Your name"
+          disabled={joining}
           placeholder="Your name"
           onChange={(e) => setNewName(e.target.value)}
         />
-        <button
-          className="primary"
-          disabled={!newName.trim()}
-          onClick={async () => {
-            requestSwitch({ name: newName.trim() }, newName.trim())
-            setNewName("")
-          }}
-        >
+        <button type="submit" className="primary" disabled={joining || !newName.trim()}>
           Join as new
         </button>
-      </div>
+      </form>
+      {joining && (
+        <p role="status" className="muted">
+          Joining…
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       {!data.signed_in && (
         <div style={{ marginTop: 14 }}>
           <SignInButton
-            label="Sign in to lock your name"
+            label="Sign in to keep your name"
             onSignedIn={() => {
               reloadMe()
               void load()
@@ -88,8 +120,8 @@ export function ClaimCard({
         </div>
       )}
       {onCancel && (
-        <button className="link" style={{ marginTop: 8 }} onClick={onCancel}>
-          cancel
+        <button type="button" className="link" style={{ marginTop: 8 }} onClick={onCancel}>
+          Cancel
         </button>
       )}
     </div>

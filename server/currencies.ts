@@ -38,8 +38,12 @@ export function minorUnits(v: unknown): number | null {
 
 export function decimals(code: string): number {
   const c = code.toUpperCase()
-  if (ZERO[c]) return 0
-  if (THREE[c]) return 3
+  if (ZERO[c]) {
+    return 0
+  }
+  if (THREE[c]) {
+    return 3
+  }
   return 2
 }
 

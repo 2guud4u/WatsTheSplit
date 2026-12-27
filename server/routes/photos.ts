@@ -12,11 +12,18 @@ import type { Route, RouteCtx } from "../routes.ts"
 // null when the bytes are not one of the accepted raster formats.
 const sniffImage = (b: Uint8Array): string | null => {
   const at = (o: number, ...sig: number[]) => sig.every((v, i) => b[o + i] === v)
-  if (b.byteLength >= 8 && at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png"
-  if (b.byteLength >= 3 && at(0, 0xff, 0xd8, 0xff)) return "image/jpeg"
-  if (b.byteLength >= 6 && (at(0, 0x47, 0x49, 0x46, 0x38, 0x37, 0x61) || at(0, 0x47, 0x49, 0x46, 0x38, 0x39, 0x61)))
+  if (b.byteLength >= 8 && at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) {
+    return "image/png"
+  }
+  if (b.byteLength >= 3 && at(0, 0xff, 0xd8, 0xff)) {
+    return "image/jpeg"
+  }
+  if (b.byteLength >= 6 && (at(0, 0x47, 0x49, 0x46, 0x38, 0x37, 0x61) || at(0, 0x47, 0x49, 0x46, 0x38, 0x39, 0x61))) {
     return "image/gif"
-  if (b.byteLength >= 12 && at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp"
+  }
+  if (b.byteLength >= 12 && at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) {
+    return "image/webp"
+  }
   return null
 }
 
@@ -28,19 +35,31 @@ export function routes(ctx: RouteCtx): Route[] {
       "POST",
       async (req, m, body, s) => {
         const e = qExpense.get(m[1] ?? "")
-        if (!e) return err(404, "expense_not_found")
+        if (!e) {
+          return err(404, "expense_not_found")
+        }
         const o = resolveTrip(s, { expense: e.id }, "edit")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const me = o.me
         const declared = req.headers.get("content-type") ?? "application/octet-stream"
-        if (!declared.startsWith("image/")) return err(400, "not_image")
+        if (!declared.startsWith("image/")) {
+          return err(400, "not_image")
+        }
         const buf = await readBodyWithLimit(req, 10 * 1024 * 1024)
-        if (buf === null) return err(413, "too_large")
-        if (buf.byteLength === 0) return err(400, "empty")
+        if (buf === null) {
+          return err(413, "too_large")
+        }
+        if (buf.byteLength === 0) {
+          return err(400, "empty")
+        }
         // store the sniffed type, never the declared one (SVG/XHTML masquerades
         // as image/* in the header; the bytes decide)
         const mime = sniffImage(buf)
-        if (!mime) return err(400, "not_image")
+        if (!mime) {
+          return err(400, "not_image")
+        }
         const id = crypto.randomUUID()
         return mutateTrip(o.trip.token, () => {
           db.run("INSERT INTO expense_photos (id, expense_id, mime, data, created_at) VALUES (?,?,?,?,?)", [
@@ -63,9 +82,13 @@ export function routes(ctx: RouteCtx): Route[] {
       "GET",
       async (_req, m, _body, s) => {
         const p = qPhoto.get(m[1] ?? "")
-        if (!p) return err(404, "photo_not_found")
+        if (!p) {
+          return err(404, "photo_not_found")
+        }
         const o = resolveTrip(s, { expense: p.expense_id }, "view")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         return new Response(Buffer.from(p.data), {
           headers: {
             "content-type": p.mime,
@@ -83,7 +106,9 @@ export function routes(ctx: RouteCtx): Route[] {
       "DELETE",
       async (_req, m, _body, s) => {
         const o = resolveTrip(s, { photo: m[1] ?? "" }, "edit")
-        if (o instanceof Response) return o
+        if (o instanceof Response) {
+          return o
+        }
         const p = qPhoto.get(m[1] ?? "")!
         const e = qExpense.get(p.expense_id)!
         return mutateTrip(o.trip.token, () => {

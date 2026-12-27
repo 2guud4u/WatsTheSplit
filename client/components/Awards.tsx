@@ -1,4 +1,5 @@
-import { type ReactNode, useId, useRef, useState } from "react"
+import type { ReactNode } from "react"
+import { useId, useRef, useState } from "react"
 import type { Award, FunBoard, TripReview, WrappedPersonal } from "../services/api.ts"
 import { CATEGORIES, fmtUnits } from "../utils/format.ts"
 
@@ -44,7 +45,7 @@ export function Awards({
             <Highlights review={review} />
           </>
         ) : (
-          <p className="muted">Spending figures aren’t available yet.</p>
+          <p className="muted">No figures yet.</p>
         )}
       </section>
       <section className="wrapped-section">
@@ -65,7 +66,7 @@ export function Awards({
         <header className="wrapped-header">
           <h3>Details</h3>
           {review && personal && (
-            <div className="tabs wrapped-details-tabs" role="group" aria-label="Spending details view">
+            <div className="tabs wrapped-details-tabs" role="group" aria-label="Spending details">
               <button
                 type="button"
                 className={ownDetails ? undefined : "active"}
@@ -88,7 +89,7 @@ export function Awards({
         {review ? (
           <SpendingDetails review={review} personal={ownDetails ? personal : undefined} currency={currency} />
         ) : (
-          <p className="muted">No spending breakdown is available yet.</p>
+          <p className="muted">No breakdown yet.</p>
         )}
       </section>
     </section>
@@ -119,10 +120,10 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
       <div className="inline-row">
         {!dismissed &&
           (hidden ? (
-            <span>You’re hidden from awards and personal highlights. Group totals still include your expenses.</span>
+            <span>Hidden from awards &amp; highlights. Group totals still include you.</span>
           ) : (
             <button type="button" disabled={saving} onClick={hide}>
-              {saving ? "Hiding…" : "Hide me from awards"}
+              {saving ? "Hiding…" : "Hide me"}
             </button>
           ))}
         <button
@@ -131,42 +132,45 @@ function PrivacyAction({ token, scope, hidden, onHide }: AwardPrivacy & { scope:
           aria-label={dismissed ? undefined : "Dismiss award privacy"}
           aria-expanded={!dismissed}
           onClick={() => {
-            if (dismissed) localStorage.removeItem(storageKey)
-            else localStorage.setItem(storageKey, "1")
+            if (dismissed) {
+              localStorage.removeItem(storageKey)
+            } else {
+              localStorage.setItem(storageKey, "1")
+            }
             setDismissed(!dismissed)
           }}
         >
           {dismissed ? "Award privacy" : "Dismiss"}
         </button>
       </div>
-      {!dismissed && failed && !hidden && <p role="alert">Couldn’t update award privacy. Please try again.</p>}
+      {!dismissed && failed && !hidden && <p role="alert">Couldn’t update privacy.</p>}
     </div>
   )
 }
 
 function SpendingSummary({ review }: { review: TripReview }) {
-  if (review.expenseCount === 0) return <p className="muted">No expenses recorded yet.</p>
+  if (review.expenseCount === 0) {
+    return <p className="muted">No expenses yet.</p>
+  }
   return (
     <div className="wrapped-summary">
       {review.expenseCount === review.missingRateCount ? (
-        <p className="muted">No expense totals could be converted yet.</p>
+        <p className="muted">No converted totals yet.</p>
       ) : (
         <p>
-          <strong>{review.total}</strong> <span className="muted">in converted expense totals</span>
+          <strong>{review.total}</strong> <span className="muted">total</span>
         </p>
       )}
-      <p className="muted">{expenses(review.expenseCount)} logged</p>
+      <p className="muted">{expenses(review.expenseCount)}</p>
     </div>
   )
 }
 
 function MissingRates({ count }: { count: number }) {
-  if (count === 0) return null
-  return (
-    <p className="wrapped-rate-note">
-      {expenses(count)} excluded from converted amounts because their locked exchange rates are missing.
-    </p>
-  )
+  if (count === 0) {
+    return null
+  }
+  return <p className="wrapped-rate-note">{expenses(count)} missing exchange rate.</p>
 }
 
 function Day({ date }: { date: string }) {
@@ -174,12 +178,14 @@ function Day({ date }: { date: string }) {
 }
 
 function Highlights({ review }: { review: TripReview }) {
-  if (!review.biggest && !review.biggestDay) return null
+  if (!review.biggest && !review.biggestDay) {
+    return null
+  }
   return (
     <dl className="wrapped-facts">
       {review.biggest && (
         <div>
-          <dt>Biggest single expense</dt>
+          <dt>Biggest expense</dt>
           <dd>
             <strong>{review.biggest.name}</strong> · {review.biggest.total}
           </dd>
@@ -187,7 +193,7 @@ function Highlights({ review }: { review: TripReview }) {
       )}
       {review.biggestDay && (
         <div>
-          <dt>Biggest day (UTC)</dt>
+          <dt>Biggest day</dt>
           <dd>
             <strong>
               <Day date={review.biggestDay.date} />
@@ -279,6 +285,8 @@ function SpendingDetails({
 
 const PIE_COLORS = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4)", "var(--pie-5)", "var(--pie-6)"]
 
+const point = (r: number, a: number) => `${80 + r * Math.cos(2 * Math.PI * a)} ${80 + r * Math.sin(2 * Math.PI * a)}`
+
 // Donut ring sector matching the slice's angular span, so the whole slice —
 // arc, gaps, and the area under the center label — is clickable, while the
 // empty middle stays inert. A 100% share can't be one arc (its endpoints
@@ -286,7 +294,6 @@ const PIE_COLORS = ["var(--pie-1)", "var(--pie-2)", "var(--pie-3)", "var(--pie-4
 function wedgePath(a0: number, a1: number): string {
   const outer = 78
   const inner = 46
-  const point = (r: number, a: number) => `${80 + r * Math.cos(2 * Math.PI * a)} ${80 + r * Math.sin(2 * Math.PI * a)}`
   const sweep = a1 - a0
   if (sweep >= 0.9999) {
     return [
@@ -314,14 +321,11 @@ function CategoryPie({ categories, currency }: { categories: { cat: string; unit
   const total = categories.reduce((sum, row) => sum + row.units, 0)
   const radius = 62
   const circumference = 2 * Math.PI * radius
-  let consumed = 0
-  const slices = categories.map((row) => {
-    const share = total > 0 ? row.units / total : 0
-    const dash = share * circumference
-    const a0 = consumed / circumference
-    consumed += dash
-    const a1 = consumed / circumference
-    return { ...row, share, dash, offset: a0 * circumference, hit: wedgePath(a0, a1) }
+  const shares = categories.map((row) => (total > 0 ? row.units / total : 0))
+  const slices = categories.map((row, i) => {
+    const share = shares[i] ?? 0
+    const a0 = shares.slice(0, i).reduce((sum, v) => sum + v, 0)
+    return { ...row, share, dash: share * circumference, offset: a0 * circumference, hit: wedgePath(a0, a0 + share) }
   })
   const active = selected === null ? null : (slices[selected] ?? null)
   const toggle = (i: number) => setSelected(selected === i ? null : i)
@@ -330,6 +334,8 @@ function CategoryPie({ categories, currency }: { categories: { cat: string; unit
       <div className="wrapped-pie-chart">
         <svg viewBox="0 0 160 160" aria-hidden="true" focusable="false">
           <g transform="rotate(-90 80 80)">
+            {/* the ink ring under the slices shows through the gaps as the pizza's cut lines */}
+            {total > 0 && <circle className="slice-crust" cx={80} cy={80} r={radius} fill="none" strokeWidth={27} />}
             {slices.map((slice, i) => (
               <circle
                 key={slice.cat}
@@ -433,8 +439,12 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
         ),
       })
     }
-    if (groupHighlight) cards.push(groupHighlight)
-    if (groupAward) cards.push(groupAward)
+    if (groupHighlight) {
+      cards.push(groupHighlight)
+    }
+    if (groupAward) {
+      cards.push(groupAward)
+    }
     return cards
   }
 
@@ -455,7 +465,7 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
         </dl>
         {personal.count > 0 && (
           <p>
-            You split <strong>{expenses(personal.count)}</strong>.
+            <strong>{expenses(personal.count)}</strong> split
           </p>
         )}
         {review && <MissingRates count={review.missingRateCount} />}
@@ -469,21 +479,21 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
       content: (
         <>
           <p className="wrapped-reel-reveal">{personal.category.name}</p>
-          <p>{personal.category.amount} of your shares went here.</p>
+          <p>{personal.category.amount}</p>
         </>
       ),
     })
   }
   if (personal.day) {
     cards.push({
-      title: "One big spend day (UTC)",
+      title: "Biggest day",
       emoji: "📅",
       content: (
         <>
           <p className="wrapped-reel-reveal">
             <Day date={personal.day.date} />
           </p>
-          <p>{personal.day.total} in your shares that day.</p>
+          <p>{personal.day.total}</p>
         </>
       ),
     })
@@ -491,11 +501,16 @@ function recapCards({ personal, review, recap_award: featured }: FunBoard): Reca
   if (personal.awards.length > 0) {
     for (const [index, title] of awardSlideTitles.entries()) {
       const award = personal.awards[index]
-      if (!award) break
+      if (!award) {
+        break
+      }
       cards.push({ title, content: <AwardCard award={award} /> })
     }
-  } else if (groupAward) cards.push(groupAward)
-  else if (groupHighlight) cards.push(groupHighlight)
+  } else if (groupAward) {
+    cards.push(groupAward)
+  } else if (groupHighlight) {
+    cards.push(groupHighlight)
+  }
   return cards
 }
 
@@ -507,15 +522,24 @@ function Review({ title, board }: { title: string; board: FunBoard }) {
   const cards = recapCards(board)
   const index = Math.min(step, cards.length - 1)
   const card = cards[index]
-  if (!card) return null
+  if (!card) {
+    return null
+  }
   const last = index === cards.length - 1
   const advance = () => {
-    if (last) dialog.current?.close()
-    else setStep(index + 1)
+    if (last) {
+      dialog.current?.close()
+    } else {
+      setStep(index + 1)
+    }
   }
   const back = () => {
-    if (index === 0) return
-    if (index === 1) next.current?.focus()
+    if (index === 0) {
+      return
+    }
+    if (index === 1) {
+      next.current?.focus()
+    }
     setStep(index - 1)
   }
   return (
@@ -537,9 +561,13 @@ function Review({ title, board }: { title: string; board: FunBoard }) {
         aria-label={`${title} recap`}
         onClose={() => play.current?.focus()}
         onKeyDown={(e) => {
-          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+          if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") {
+            return
+          }
           e.preventDefault()
-          if (!e.repeat) (e.key === "ArrowLeft" ? back : advance)()
+          if (!e.repeat) {
+            ;(e.key === "ArrowLeft" ? back : advance)()
+          }
         }}
       >
         <div
