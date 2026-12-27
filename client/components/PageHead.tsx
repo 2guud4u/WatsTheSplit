@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { useEffect, useRef } from "react"
 import { Icon } from "./Icon.tsx"
 
 /** The bar at the top of every inner screen: back on the left, the screen's
@@ -39,12 +40,19 @@ export function Tabs<T extends string>({
   tabs: readonly (readonly [T, string])[]
   highlight?: T
 }) {
+  // The strip scrolls sideways on phones; a remembered tab can start off-screen.
+  const active = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    // braces matter: newer Chrome returns a Promise here, which React would call as a cleanup
+    active.current?.scrollIntoView({ inline: "center", block: "nearest" })
+  }, [value])
   return (
     <div className="page-tabs">
       {tabs.map(([k, label]) => (
         <button
           type="button"
           key={k}
+          ref={value === k ? active : undefined}
           aria-label={k === highlight ? `${label}, new` : undefined}
           aria-pressed={value === k}
           className={value === k ? "active" : ""}

@@ -1,54 +1,110 @@
 ---
-
 name: WatsTheSplit
 description: Split trip expenses with friends — link-first, no sign-in wall, locked exchange rates.
 theme: Sticker Suitcase
 colors:
-fg: "#10284a"
-muted: "#3b5978"
-border: "#b8dbf2"
-surface: "#ffffff"
-bg: "#dff3ff"
-suitcase: "#0d62ad"
-suitcase-dark: "#094a84"
-accent: "#ffcf33"
-accent-hover: "#f2be1a"
-accent-ink: "#10284a"
-accent-tint: "#fff4cc"
-link: "#0d62ad"
-tab: "#b9e0f8"
-success: "#167a4c"
-error: "#c22b23"
-chip: "#eaf6ff"
-pie-1: "#ff8d78"
-pie-2: "#7fdca4"
-pie-3: "#ffcf33"
-pie-4: "#8cc8ff"
-pie-5: "#d4a6ff"
-pie-6: "#ffb057"
+  fg: "#10284a"
+  muted: "#3b5978"
+  border: "#b8dbf2"
+  surface: "#ffffff"
+  bg: "#dff3ff"
+  suitcase: "#0d62ad"
+  suitcase-dark: "#094a84"
+  accent: "#ffcf33"
+  accent-hover: "#f2be1a"
+  accent-shadow: "#d9a70a"
+  accent-tint: "#fff4cc"
+  link: "#0d62ad"
+  tab: "#b9e0f8"
+  success: "#167a4c"
+  error: "#c22b23"
+  chip: "#eaf6ff"
+  pie-1: "#ff8d78"
+  pie-2: "#7fdca4"
+  pie-3: "#ffcf33"
+  pie-4: "#8cc8ff"
+  pie-5: "#d4a6ff"
+  pie-6: "#ffb057"
+  accent-ink: "#10284a"
+  snack-ok: "#7fdca4"
+  snack-bad: "#ff8d78"
+  sticker-coral: "#ff6f59"
 typography:
-display:
-fontFamily: "'Titan One', -apple-system, BlinkMacSystemFont, sans-serif"
-fontWeight: 400
-body:
-fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
-fontSize: "15px"
-lineHeight: 1.45
-h1:
-fontFamily: "'Titan One', -apple-system, BlinkMacSystemFont, sans-serif"
-fontSize: "36px"
-fontWeight: 400
-lineHeight: 1.08
-h2:
-fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif"
-fontSize: "15px"
-fontWeight: 700
+  display:
+    fontFamily: "'Titan One', -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "36px"
+    fontWeight: 400
+    lineHeight: 1.08
+  h1:
+    fontFamily: "'Titan One', -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "30px"
+    fontWeight: 400
+    lineHeight: 1.08
+  h2:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
+    fontSize: "16px"
+    fontWeight: 700
+  body:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.45
+  label:
+    fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif"
+    fontSize: "12px"
+    fontWeight: 600
 rounded:
-sm: "10px"
-md: "14px"
-lg: "18px"
-suitcase: "26px"
-pill: "999px"
+  sm: "10px"
+  md: "14px"
+  lg: "18px"
+  suitcase: "30px"
+  pill: "999px"
+components:
+  button-primary:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+    rounded: "{rounded.pill}"
+    padding: "10px 12px"
+  button-primary-hover:
+    backgroundColor: "{colors.accent-hover}"
+    textColor: "{colors.accent-ink}"
+    rounded: "{rounded.pill}"
+    padding: "10px 12px"
+  button-default:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.sm}"
+    padding: "10px 12px"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.sm}"
+    padding: "10px 12px"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.lg}"
+    padding: "16px"
+  chip:
+    backgroundColor: "{colors.chip}"
+    textColor: "{colors.fg}"
+    rounded: "{rounded.pill}"
+    padding: "5px 12px 5px 6px"
+  tab-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.link}"
+    rounded: "{rounded.md}"
+    padding: "10px 14px"
+  tab-default:
+    backgroundColor: "{colors.tab}"
+    textColor: "{colors.muted}"
+    rounded: "{rounded.md}"
+    padding: "10px 14px"
+  snack:
+    backgroundColor: "{colors.fg}"
+    textColor: "{colors.bg}"
+    rounded: "{rounded.pill}"
+    padding: "11px 18px"
 ---
 
 # Design System — Sticker Suitcase

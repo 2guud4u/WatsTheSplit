@@ -384,7 +384,7 @@ const str = (v: unknown) => (typeof v === "string" ? v : "")
   for (const kind of ["created", "deleted"] as const) {
     const row = rows.find((e) => e.entity_type === "settlement" && e.kind === kind)
     const sentence = row && historyEntrySentence(row)
-    check(`payment ${kind} shows the fact in settlement currency`, sentence === "Sophia paid Oak · 2500 JPY", sentence)
+    check(`payment ${kind} shows the fact in settlement currency`, sentence === "Sophia paid Oak · 2,500 JPY", sentence)
   }
   const sentences = rows.map(historyEntrySentence)
   for (const sentence of [

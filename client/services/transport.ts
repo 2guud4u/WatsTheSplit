@@ -44,7 +44,12 @@ const COPY: Partial<Record<ErrorCode | "network" | "bad_response", string>> = {
   cannot_remove_self: "You can't remove yourself",
   name_mismatch: "The name doesn't match — type it exactly to confirm",
   currencies_locked: "Currencies are set at creation only",
-  only_creator: "Only the trip creator can change that",
+  no_trip_access: "You don't have access to this trip",
+  name_required: "Give it a name first",
+  bad_name: "That name won't work. Try another",
+  bad_split_type: "Pick a way to split",
+  empty: "That file is empty",
+  only_creator: "Only the owner can change that",
   bad_currency: "Unknown currency",
   bad_total: "Enter a valid total",
   bad_payer: "Pick someone in this trip",
@@ -67,6 +72,9 @@ const COPY: Partial<Record<ErrorCode | "network" | "bad_response", string>> = {
   expense_not_found: "Expense not found",
   journey_not_found: "Journey not found",
   member_not_found: "Member not found",
+  item_not_found: "That item is already gone",
+  photo_not_found: "That photo is already gone",
+  settlement_not_found: "That payment is already gone",
 }
 
 export function describeError(e: unknown, overrides: Partial<Record<ErrorCode, string>> = {}): string {

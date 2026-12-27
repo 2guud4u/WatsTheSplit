@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { api } from "../services/api.ts"
+import { api, describeError } from "../services/api.ts"
 import { Modal } from "./Modal.tsx"
 
 // Email-code sign-in: type email → we send a 4-char code → type it → signed in.
@@ -12,7 +12,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
 
   const send = async () => {
     if (!email.includes("@")) {
-      setErr("Enter a valid email")
+      setErr("That doesn't look like an email address")
       return
     }
     setBusy(true)
@@ -21,7 +21,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
       await api.call("POST /api/auth/email", { email: email.trim() })
       setSent(true)
     } catch (error) {
-      setErr(error instanceof Error ? error.message : "send failed")
+      setErr(describeError(error))
     }
     setBusy(false)
   }
@@ -44,7 +44,7 @@ export function SignIn({ onSignedIn, compact }: { onSignedIn: () => void; compac
         onSignedIn()
       }
     } catch (error) {
-      setErr(error instanceof Error ? error.message : "verify failed")
+      setErr(describeError(error))
     }
     setBusy(false)
   }

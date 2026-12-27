@@ -24,7 +24,7 @@ export function PickChip({
       <Avatar name={name} />
       {name}
       {linked && <Icon name="lock" label="linked to an account" />}
-      {crown && <Icon name="crown" label="trip creator" />}
+      {crown && <Icon name="crown" label="trip owner" />}
     </button>
   )
 }
@@ -36,7 +36,7 @@ export function SelfChip({ name, linked, crown }: { name: string; linked: boolea
       <Avatar name={name} />
       <b>{name}</b>
       {linked && <Icon name="check" label="linked to your account" />}
-      {crown && <Icon name="crown" label="trip creator" />}
+      {crown && <Icon name="crown" label="trip owner" />}
     </span>
   )
 }

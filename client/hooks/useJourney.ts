@@ -4,19 +4,18 @@ import { api } from "../services/api.ts"
 import { useTripEvents } from "./useTripEvents.ts"
 
 // Journey screen model: fetches the JourneyView, live-reloads off every member
-// trip's event stream, and wraps every mutation the view can trigger. `err`
-// carries both the fetch error (e.g. "no_access" → the join gate) and merge
-// failures.
+// trip's event stream, and wraps every mutation the view can trigger. `err` is
+// the thrown fetch error (e.g. "no_access" → the join gate).
 export function useJourney(token: string) {
   const [data, setData] = useState<JourneyView | null>(null)
-  const [err, setErr] = useState("")
+  const [err, setErr] = useState<unknown>(null)
 
   const load = useCallback(async () => {
     try {
       setData(await api.call("GET /api/journeys/:journey", { journey: token }))
-      setErr("")
+      setErr(null)
     } catch (error) {
-      setErr(error instanceof Error ? error.message : "error")
+      setErr(error)
     }
   }, [token])
 
@@ -33,12 +32,8 @@ export function useJourney(token: string) {
       void load()
     },
     merge: async (memberIds: string[]) => {
-      try {
-        await api.call("POST /api/journeys/:journey/merge", { journey: token, member_ids: memberIds })
-        void load()
-      } catch (error) {
-        setErr(error instanceof Error ? error.message : "error")
-      }
+      await api.call("POST /api/journeys/:journey/merge", { journey: token, member_ids: memberIds })
+      void load()
     },
     unmerge: async (memberId: string) => {
       await api.call("DELETE /api/journeys/:journey/merge/:member", { journey: token, member: memberId })
@@ -109,7 +104,7 @@ export function useJourney(token: string) {
 
 export interface JourneyModel {
   data: JourneyView | null
-  err: string
+  err: unknown
   load: () => Promise<void>
   actions: {
     join: () => Promise<void>

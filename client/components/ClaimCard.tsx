@@ -111,7 +111,7 @@ export function ClaimCard({
       {!data.signed_in && (
         <div style={{ marginTop: 14 }}>
           <SignInButton
-            label="Sign in to lock your name"
+            label="Sign in to keep your name"
             onSignedIn={() => {
               reloadMe()
               void load()

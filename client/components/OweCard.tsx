@@ -11,7 +11,8 @@ export function Avatar({ name }: { name: string }) {
   }
   return (
     <span className="owe-avatar" style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }}>
-      {name.trim()[0]?.toUpperCase() ?? "?"}
+      {/* /u matches a whole code point, so an emoji name keeps its emoji */}
+      {/./u.exec(name.trim())?.[0].toUpperCase() ?? "?"}
     </span>
   )
 }

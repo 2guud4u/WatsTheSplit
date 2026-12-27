@@ -1,5 +1,6 @@
 import type React from "react"
 import { useId, useRef, useState } from "react"
+import { describeError } from "../services/api.ts"
 import { Modal } from "./Modal.tsx"
 import { showSnack } from "./Snack.tsx"
 
@@ -45,7 +46,7 @@ export function PaymentForm({
       showSnack("How to pay you saved")
       onSaved?.()
     } catch (error) {
-      showSnack(error instanceof Error ? error.message : "Couldn't save", { kind: "error" })
+      showSnack(describeError(error), { kind: "error" })
     }
     setBusy(false)
   }

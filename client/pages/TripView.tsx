@@ -26,7 +26,7 @@ import { TripDetails } from "../components/TripDetails.tsx"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
 import { useTrip } from "../hooks/useTrip.ts"
 import type { ClaimInput, Config, Me, TripView as TripData } from "../services/api.ts"
-import { BASE, describeError } from "../services/api.ts"
+import { BASE } from "../services/api.ts"
 import { CATEGORIES, decimals, fmt, fmtDayRange, fmtUnits, toMinor } from "../utils/format.ts"
 
 const HOME = { href: "#/", label: "Home" }
@@ -115,12 +115,13 @@ function Owe({
             Record that <strong>{memberName(data.members, p.from)}</strong> paid{" "}
             <strong>{memberName(data.members, p.to)}</strong> {fmtUnits(p.amount, data.trip.settle_currency)}?
           </p>
-          <div className="modal-actions">
-            <button type="button" className="secondary" disabled={confirming} onClick={() => setConfirmOpen(false)}>
+          <div className="modal-btns">
+            <button type="button" disabled={confirming} onClick={() => setConfirmOpen(false)}>
               Cancel
             </button>
             <button
               type="button"
+              className="primary"
               disabled={confirming}
               onClick={async () => {
                 setConfirming(true)
@@ -208,7 +209,7 @@ export default function TripView({
       <>
         <PageHead title="Locked trip" back={HOME} />
         <div className="card">
-          <p className="muted">This trip needs its password.</p>
+          <p className="muted">This trip needs its password. Ask whoever sent you the link.</p>
           <div className="inline-row">
             <input
               type="password"
@@ -265,17 +266,12 @@ export default function TripView({
   const me = data.me
   const readOnly = data.access === "view"
   const markPaid = async (p: { from: string; to: string; amount: number }) => {
-    try {
-      await actions.settle({
-        from_member: p.from,
-        to_member: p.to,
-        amount_minor: Math.round(p.amount * 10 ** decimals(t.settle_currency)),
-      })
-      showSnack(`Marked ${fmtUnits(p.amount, t.settle_currency)} paid`)
-    } catch (error) {
-      showSnack(describeError(error))
-      throw error
-    }
+    await actions.settle({
+      from_member: p.from,
+      to_member: p.to,
+      amount_minor: Math.round(p.amount * 10 ** decimals(t.settle_currency)),
+    })
+    showSnack(`Marked ${fmtUnits(p.amount, t.settle_currency)} paid`)
   }
 
   // ---------- who are you ----------
@@ -414,7 +410,7 @@ export default function TripView({
               </button>
               {!me.linked && (
                 <SignInButton
-                  label="Sign in to lock"
+                  label="Sign in to keep your name"
                   onSignedIn={() => {
                     reloadMe()
                     void load()
@@ -640,13 +636,8 @@ export default function TripView({
               {pendingDelete && (
                 <Modal title="Delete payment?" onClose={() => !deleting && setPendingDelete(null)}>
                   <p>Remove {pendingDelete.label}?</p>
-                  <div className="modal-actions">
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={deleting}
-                      onClick={() => setPendingDelete(null)}
-                    >
+                  <div className="modal-btns">
+                    <button type="button" disabled={deleting} onClick={() => setPendingDelete(null)}>
                       Cancel
                     </button>
                     <button
@@ -659,8 +650,6 @@ export default function TripView({
                           await actions.deleteSettlement(pendingDelete.id)
                           showSnack("Payment removed")
                           setPendingDelete(null)
-                        } catch (error) {
-                          showSnack(describeError(error))
                         } finally {
                           setDeleting(false)
                         }
@@ -678,11 +667,9 @@ export default function TripView({
                   settle={settle}
                   setSettle={setSettle}
                   record={async (p) => {
-                    await actions.settle({
-                      from_member: p.from,
-                      to_member: p.to,
-                      amount_minor: toMinor(p.amount, t.settle_currency),
-                    })
+                    const minor = toMinor(p.amount, t.settle_currency)
+                    await actions.settle({ from_member: p.from, to_member: p.to, amount_minor: minor })
+                    showSnack(`Recorded ${fmt(minor, t.settle_currency)}`)
                   }}
                 />
               )}

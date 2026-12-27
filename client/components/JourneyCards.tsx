@@ -145,7 +145,11 @@ export function TripsTab({
                   type="button"
                   className="link"
                   style={{ marginLeft: 10 }}
-                  onClick={() => actions.removeTrip(t.token)}
+                  onClick={() => {
+                    if (confirm(`Remove ${t.name} from this journey? The trip itself stays.`)) {
+                      void actions.removeTrip(t.token)
+                    }
+                  }}
                 >
                   Remove
                 </button>
@@ -203,7 +207,7 @@ export function TripsTab({
                         setExpandedTrips((prev) => new Set(prev).add(t.token))
                       }}
                     >
-                      Show all ({t.expenses.length})
+                      Show all {t.expenses.length} expenses
                     </button>
                   )}
                   {hidden > 0 && expanded && (
@@ -219,7 +223,7 @@ export function TripsTab({
                         })
                       }}
                     >
-                      Show less
+                      Show fewer
                     </button>
                   )}
                 </>
@@ -380,7 +384,7 @@ export function MarkPaidModal({
       }
       onDone()
     } catch (error_) {
-      setError(error_ instanceof Error ? error_.message : "error")
+      setError(describeError(error_))
       setBusy(false)
     }
   }
@@ -579,8 +583,8 @@ export function JourneySettings({
             </>
           ) : (
             <p className="muted">
-              {j.nudge === 0 ? "Off" : `Kind reminders ${j.nudge} days after the journey ends`} — only the journey
-              creator can change this.
+              {j.nudge === 0 ? "Off" : `Kind reminders ${j.nudge} days after the journey ends`}. Only the journey owner
+              can change this.
             </p>
           )}
         </div>

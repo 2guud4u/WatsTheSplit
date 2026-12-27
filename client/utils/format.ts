@@ -14,8 +14,12 @@ export function decimals(code: string): number {
 // accepts thousands separators: "1,234.56" -> 123456
 export const toMinor = (v: string, code: string) =>
   Math.round(Number.parseFloat(v.replaceAll(",", "") || "0") * 10 ** decimals(code))
-export const fmt = (minor: number, code: string) => (minor / 10 ** decimals(code)).toFixed(decimals(code)) + " " + code
-export const fmtUnits = (units: number, code: string) => units.toFixed(decimals(code)) + " " + code
+// Grouped like toMinor reads it back (comma = thousands), whatever the visitor's locale.
+const MONEY = [0, 1, 2, 3].map(
+  (d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })
+)
+export const fmtUnits = (units: number, code: string) => `${MONEY[decimals(code)]!.format(units)} ${code}`
+export const fmt = (minor: number, code: string) => fmtUnits(minor / 10 ** decimals(code), code)
 
 // Calendar day → "YYYY-MM-DD" on the client's own calendar. Never toISOString():
 // for a UTC+ visitor a local midnight serialises as the previous day.

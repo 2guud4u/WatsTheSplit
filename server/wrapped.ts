@@ -19,7 +19,8 @@ function board(
   viewerKey: string | null
 ): FunBoard {
   const precision = decimals(currency)
-  const format = (units: number) => `${units.toFixed(precision)} ${currency}`
+  const money = new Intl.NumberFormat("en-US", { minimumFractionDigits: precision, maximumFractionDigits: precision })
+  const format = (units: number) => `${money.format(units)} ${currency}`
   const candidates = buildAwards(st, format, 10 ** precision, outgoing, hasOpenBalances, journey)
   const page = selectAwards(candidates)
   const toAward = ({ rule, key, value, members }: AwardCandidate): Award => {

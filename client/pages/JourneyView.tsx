@@ -13,7 +13,7 @@ import { SignInButton } from "../components/SignIn.tsx"
 import { useJourney } from "../hooks/useJourney.ts"
 import { useTabMemory } from "../hooks/useTabMemory.ts"
 import type { JourneyView as JourneyData, JourneyTrip as JTrip, Me, Transfer } from "../services/api.ts"
-import { BASE, describeError } from "../services/api.ts"
+import { BASE, describeError, isApiError } from "../services/api.ts"
 import { fmtUnits } from "../utils/format.ts"
 
 const HOME = { href: "#/", label: "Home" }
@@ -57,8 +57,20 @@ export default function JourneyView({
   )
 
   if (err) {
-    if (err !== "no_access") {
-      return <p className="error">{err}</p>
+    if (!isApiError(err, "no_access")) {
+      return (
+        <>
+          <PageHead title="Journey" back={HOME} />
+          <div className="card">
+            <p className="error" role="alert">
+              {describeError(err)}
+            </p>
+            <button type="button" onClick={() => void load()}>
+              Try again
+            </button>
+          </div>
+        </>
+      )
     }
     // Journey link open but no trip access yet: the join button records
     // the grant, then the page reloads with trips + claim chips.
@@ -130,14 +142,10 @@ export default function JourneyView({
   const confirmClaim = async () => {
     const p = pendingClaim
     setPendingClaim(null)
-    try {
-      if (p && "member_id" in p.input) {
-        await actions.claim(p.t.token, p.input.member_id)
-      } else if (p && "name" in p.input) {
-        await actions.claimByName(p.t.token, p.input.name)
-      }
-    } catch (error) {
-      alert(describeError(error))
+    if (p && "member_id" in p.input) {
+      await actions.claim(p.t.token, p.input.member_id)
+    } else if (p && "name" in p.input) {
+      await actions.claimByName(p.t.token, p.input.name)
     }
   }
   const openNewName = (t: JTrip) => {

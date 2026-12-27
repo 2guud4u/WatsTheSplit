@@ -2,7 +2,7 @@ import { useState } from "react"
 import type { DateRange } from "react-day-picker"
 import type { Me, TripView as TripData, TripSettingsPatch } from "../services/api.ts"
 import { describeError } from "../services/api.ts"
-import { flag, parseDay } from "../utils/format.ts"
+import { dayISO, flag, fmtDayRange, parseDay } from "../utils/format.ts"
 import { Icon } from "./Icon.tsx"
 import { NudgeOptOut } from "./NudgeOptOut.tsx"
 import { PaymentForm } from "./PaymentForm.tsx"
@@ -22,8 +22,8 @@ function SettingsDates({
   })
   const save = async (r: DateRange | undefined) => {
     await actions.patchSettings({
-      start_date: r?.from ? r.from.toISOString().slice(0, 10) : null,
-      end_date: r?.to ? r.to.toISOString().slice(0, 10) : null,
+      start_date: r?.from ? dayISO(r.from) : null,
+      end_date: r?.to ? dayISO(r.to) : null,
     })
   }
   return (
@@ -95,7 +95,10 @@ export function Settings({
         </div>
         <div className="field">
           <span className="field-label">Dates</span>
-          <SettingsDates t={t} actions={actions} />
+          <details className="expand">
+            <summary>{t.start_date && t.end_date ? fmtDayRange(t.start_date, t.end_date) : "Add dates"}</summary>
+            <SettingsDates t={t} actions={actions} />
+          </details>
         </div>
       </SettingsSection>
 
@@ -140,7 +143,7 @@ export function Settings({
               {funErr && <p className="error field-error">{funErr}</p>}
             </>
           ) : (
-            <p className="muted">Only the trip creator can toggle this.</p>
+            <p className="muted">Only the trip owner can change this.</p>
           )}
           <p className="muted">
             Trip Wrapped unlocks at midnight UTC after the end date. Clearing the end date pauses it.
@@ -189,8 +192,8 @@ export function Settings({
             </>
           ) : (
             <p className="muted">
-              {t.nudge === 0 ? "Off" : `Reminders ${t.nudge} days after the trip ends`} — only the trip creator can
-              change this.
+              {t.nudge === 0 ? "Off" : `Reminders ${t.nudge} days after the trip ends`}. Only the trip owner can change
+              this.
             </p>
           )}
         </div>

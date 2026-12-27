@@ -7,7 +7,9 @@ import { Modal } from "../components/Modal.tsx"
 import { RangePicker } from "../components/RangePicker.tsx"
 import { SignInButton } from "../components/SignIn.tsx"
 import type { AccessibleTrip, Config, JourneySummary, Me, TripSummary } from "../services/api.ts"
+import { describeError } from "../services/api.ts"
 import { homeActions } from "../services/homeActions.ts"
+import { dayISO } from "../utils/format.ts"
 import { getRecent } from "../utils/types.ts"
 
 export default function Home({ config, me, reloadMe }: { config: Config | null; me: Me; reloadMe: () => void }) {
@@ -41,7 +43,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
       })
       location.hash = `#/j/${r.token}`
     } catch (error) {
-      setErr(error instanceof Error ? error.message : String(error))
+      setErr(describeError(error))
     }
   }
 
@@ -58,8 +60,8 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
     try {
       const r = await homeActions.createTrip({
         name,
-        start_date: range?.from ? range.from.toISOString().slice(0, 10) : null,
-        end_date: range?.to ? range.to.toISOString().slice(0, 10) : null,
+        start_date: range?.from ? dayISO(range.from) : null,
+        end_date: range?.to ? dayISO(range.to) : null,
         trip_currency: tripCur,
         settle_currency: settleCur,
         password: pw,
@@ -67,7 +69,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
       })
       location.hash = `#/t/${r.token}`
     } catch (error) {
-      setErr(error instanceof Error ? error.message : String(error))
+      setErr(describeError(error))
     }
   }
 
@@ -323,9 +325,7 @@ export default function Home({ config, me, reloadMe }: { config: Config | null; 
           <details className="expand">
             <summary>
               Dates (optional)
-              {range?.from
-                ? ` — ${range.from.toISOString().slice(0, 10)}${range.to ? " → " + range.to.toISOString().slice(0, 10) : " → …"}`
-                : ""}
+              {range?.from ? ` — ${dayISO(range.from)}${range.to ? " → " + dayISO(range.to) : " → …"}` : ""}
             </summary>
             <RangePicker value={range} onChange={setRange} />
           </details>
