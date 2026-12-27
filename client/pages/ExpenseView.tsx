@@ -29,14 +29,14 @@ function Pie({ slices, total }: { slices: { label: string; value: number; i: num
           y1 = C + R * Math.sin(angle)
         const x2 = C + R * Math.cos(a2),
           y2 = C + R * Math.sin(a2)
-        const fill = s.i === -1 ? "var(--chip)" : PIE[s.i % PIE.length]
+        const fill = s.i === -1 ? "var(--border)" : PIE[s.i % PIE.length]
         const d =
           frac >= 0.9999
             ? `M ${C} ${C - R} A ${R} ${R} 0 1 1 ${C - 0.01} ${C - R}`
             : `M ${C} ${C} L ${x1} ${y1} A ${R} ${R} 0 ${large} 1 ${x2} ${y2} Z`
         angle = a2
         return (
-          <path key={s.label + s.i} d={d} fill={fill}>
+          <path key={s.label + s.i} d={d} fill={fill} stroke="var(--surface)" strokeWidth={2} strokeLinejoin="round">
             <title>{s.label}</title>
           </path>
         )
@@ -68,7 +68,7 @@ function PieLegend({
       {unassigned > 0 && (
         <>
           <span>
-            <span className="swatch" style={{ background: "var(--chip)" }} />
+            <span className="swatch" style={{ background: "var(--border)" }} />
             Unassigned
           </span>
           <span className="amt warn">{fmt(unassigned, currency)}</span>
@@ -183,15 +183,24 @@ export default function ExpenseView({
   const e = data.expense
   const t = data.trip
   const dec = decimals(e.currency)
-  const partIds = new Set((e.participants ?? []).map((p) => p.member_id))
   const readOnly = data.access === "view"
-  const canMarkAllPaid = data.me && data.me === e.payer_member_id
+  const participants = e.participants ?? []
+  const items = e.items ?? []
+  const photos = e.photos ?? []
+  const payerName = data.members.find((m) => m.id === e.payer_member_id)?.name
+  const canMarkAllPaid = !readOnly && !!data.me && data.me === e.payer_member_id
+  const canTogglePaid = (memberId: string) => canMarkAllPaid || (!readOnly && data.me === memberId)
+  // no Share is longer than the Total, so its digits size the amount column
+  const amountChars = { "--amount-ch": (e.total_minor / 10 ** dec).toFixed(dec).length } as React.CSSProperties
+  // the payer's own share is never "paid back", so their row has no paid control
+  const showPaid = participants.some((p) => p.member_id !== e.payer_member_id && (p.paid || canTogglePaid(p.member_id)))
   // inline field edits have no local error slot; a failed save surfaces as an error snack
   const patch = (b: ExpensePatch) =>
     actions.patch(b).catch((error: unknown) => showSnack(describeError(error), { kind: "error" }))
   const slices = (e.effective_shares ?? [])
     .filter((s) => (s.minor ?? 0) > 0)
     .map((s, i) => ({
+      member_id: s.member_id,
       label: data.members.find((m) => m.id === s.member_id)?.name ?? "?",
       value: s.minor!,
       i,
@@ -208,25 +217,15 @@ export default function ExpenseView({
         }
         back={back}
       />
-      {(e.paid_out || canMarkAllPaid) && (
-        <div className="inline-row" style={{ margin: "4px 0 12px" }}>
-          {e.paid_out && <span className="muted">Paid out · Excluded from balances</span>}
-          {canMarkAllPaid && (
-            <button
-              type="button"
-              className="link"
-              aria-label={e.paid_out ? "Undo paid-out status" : undefined}
-              onClick={() => patch({ paid_out: !e.paid_out })}
-            >
-              {e.paid_out ? "Undo" : "Mark all paid"}
-            </button>
-          )}
-        </div>
-      )}
-
-      <fieldset className="plain-fieldset" disabled={readOnly}>
+      <fieldset className="plain-fieldset expense-page" disabled={readOnly}>
         <details className="card">
-          <summary>Details</summary>
+          <summary>
+            <span className="expense-summary">
+              <span className="amt">{fmt(e.total_minor, e.currency)}</span>
+              <span className="muted">{payerName ? `Paid by ${payerName}` : "No payer yet"}</span>
+            </span>
+            <span className="muted">{readOnly ? "Details" : "Edit"}</span>
+          </summary>
           <div className="card-body">
             <div className="inline-row">
               <div className="field" style={{ flex: 1 }}>
@@ -242,7 +241,7 @@ export default function ExpenseView({
                 />
               </div>
             </div>
-            <div className="inline-row">
+            <div className="expense-fields">
               <div className="field">
                 <label className="field-label" htmlFor="expense-total">
                   Total
@@ -304,170 +303,175 @@ export default function ExpenseView({
           </div>
         </details>
 
-        <details className="card">
-          <summary>
-            Participants · {partIds.size} of {data.members.length}
-          </summary>
-          <div className="card-body">
-            <div className="inline-row">
-              {data.members.map((m) => (
-                <label key={m.id} className="member-chip" style={{ cursor: "pointer" }}>
+        <section className="card" aria-labelledby="expense-split">
+          <div className="section-head">
+            <h2 id="expense-split">{participants.length > 1 ? `Split ${participants.length} ways` : "Split"}</h2>
+            {canMarkAllPaid && (
+              <button
+                type="button"
+                className="link"
+                aria-label={e.paid_out ? "Undo paid-out status" : undefined}
+                onClick={() => patch({ paid_out: !e.paid_out })}
+              >
+                {e.paid_out ? "Undo" : "Mark all paid"}
+              </button>
+            )}
+          </div>
+          {e.paid_out && <p className="muted split-note">Paid out · Excluded from balances</p>}
+          {data.members.map((m) => {
+            const p = participants.find((x) => x.member_id === m.id)
+            const isPayer = m.id === e.payer_member_id
+            const slice = slices.find((s) => s.member_id === m.id)
+            return (
+              <div key={m.id} className="split-row" style={amountChars}>
+                <label className={p ? "split-name" : "split-name split-out"}>
                   <input
                     type="checkbox"
-                    checked={partIds.has(m.id)}
+                    checked={!!p}
                     onChange={async (ev) => {
                       await actions.setParticipant(m.id, ev.target.checked)
                     }}
                   />
-                  {m.name}
-                </label>
-              ))}
-            </div>
-          </div>
-        </details>
-
-        <details className="card" open>
-          <summary>Split</summary>
-          <div className="card-body">
-            <div className="inline-row expense-split-total">
-              <span>
-                Total <b className="amt">{fmt(e.total_minor, e.currency)}</b>
-              </span>
-              {e.over ? (
-                <b className="error">Over by {fmt(-e.unassigned_minor, e.currency)}</b>
-              ) : e.unassigned_minor > 0 ? (
-                <b className="error">{fmt(e.unassigned_minor, e.currency)} unassigned</b>
-              ) : (
-                <span className="muted">Fully split</span>
-              )}
-            </div>
-            {(e.participants ?? []).map((p, i) => {
-              const canToggle = data.me === e.payer_member_id || data.me === p.member_id
-              const isPayer = p.member_id === e.payer_member_id
-              return (
-                <div key={p.member_id} className="item-row">
-                  <span style={{ flex: 1 }}>
-                    <span
-                      style={{
-                        display: "inline-block",
-                        width: 10,
-                        height: 10,
-                        borderRadius: 5,
-                        background: PIE[i % PIE.length],
-                        marginRight: 6,
-                      }}
-                    />
-                    {p.name}
+                  {/* the same colour as this Member's slice in the breakdown */}
+                  <span
+                    className="split-dot"
+                    style={{ background: slice ? PIE[slice.i % PIE.length] : "var(--border)" }}
+                  />
+                  <span>
+                    {m.name}
                     {isPayer && <span className="pill"> (payer)</span>}
                   </span>
+                </label>
+                {p && (
                   <input
-                    aria-label={`Share for ${p.name}`}
+                    aria-label={`Share for ${m.name}`}
                     className="amount"
                     inputMode="decimal"
-                    defaultValue={p.share_minor === null ? "" : String(p.share_minor / 10 ** dec)}
+                    defaultValue={p.share_minor === null ? "" : (p.share_minor / 10 ** dec).toFixed(dec)}
                     key={String(p.share_minor)}
                     placeholder={
                       p.share_minor === null
-                        ? (
-                            (e.effective_shares?.find((s) => s.member_id === p.member_id)?.minor ?? 0) /
-                            10 ** dec
-                          ).toFixed(dec)
+                        ? ((e.effective_shares?.find((s) => s.member_id === m.id)?.minor ?? 0) / 10 ** dec).toFixed(dec)
                         : "0"
                     }
                     onBlur={async (ev) => {
                       const v = ev.target.value
-                      await actions.setShare(p.member_id, v === "" ? null : toMinor(v, e.currency))
-                    }}
-                  />
-                  {!isPayer && (
-                    <button
-                      type="button"
-                      className={`pill paid-chip${p.paid ? " on" : ""}`}
-                      disabled={!canToggle}
-                      title={
-                        canToggle ? (p.paid ? "mark unpaid" : "mark paid") : "only the payer or this person can toggle"
+                      const share = v === "" ? null : toMinor(v, e.currency)
+                      // tabbing through must not log a Change
+                      if (share !== p.share_minor) {
+                        await actions.setShare(m.id, share)
                       }
-                      onClick={async () => {
-                        await actions.setPaid(p.member_id, !p.paid)
-                      }}
-                    >
-                      {p.paid ? (
-                        <>
-                          <Icon name="check" /> Paid
-                        </>
-                      ) : (
-                        "Mark paid"
-                      )}
-                    </button>
-                  )}
-                </div>
-              )
-            })}
-            <div className="inline-row" style={{ marginTop: 8 }}>
-              <button
-                type="button"
-                onClick={async () => {
-                  await actions.split({ type: "equal_rest" })
-                }}
-              >
-                Split rest equally
-              </button>
-              <button
-                type="button"
-                onClick={async () => {
-                  await actions.split({ type: "proportional" })
-                }}
-              >
-                Split rest proportionally
-              </button>
-            </div>
-            <details className="expand">
-              <summary>Split breakdown</summary>
-              <div className="split-card">
-                <Pie slices={slices} total={e.total_minor} />
-                <PieLegend slices={slices} unassigned={Math.max(0, e.unassigned_minor)} currency={e.currency} />
-              </div>
-            </details>
-
-            <h3>Items</h3>
-            {(e.items ?? []).map((it) => (
-              <div key={it.id} className="expense-item">
-                <div className="expense-item-fields">
-                  <input
-                    aria-label="Item name"
-                    defaultValue={it.name}
-                    key={it.id + "n"}
-                    onBlur={async (ev) =>
-                      ev.target.value !== it.name && (await actions.patchItem(it.id, { name: ev.target.value }))
-                    }
-                  />
-                  <input
-                    aria-label="Price"
-                    className="amount"
-                    inputMode="decimal"
-                    defaultValue={String(it.price_minor / 10 ** dec)}
-                    key={it.id + "p"}
-                    onBlur={async (ev) => {
-                      await actions.patchItem(it.id, { price_minor: toMinor(ev.target.value, e.currency) })
                     }}
                   />
+                )}
+                {/* the slot stays when empty so every amount shares one column */}
+                {p && showPaid && (
+                  <span className="paid-slot">
+                    {!isPayer && canTogglePaid(m.id) ? (
+                      <button
+                        type="button"
+                        className={`link paid-chip${p.paid ? " on" : ""}`}
+                        aria-label={p.paid ? `Paid: ${m.name}. Undo` : `Mark paid: ${m.name}`}
+                        onClick={async () => {
+                          await actions.setPaid(m.id, !p.paid)
+                        }}
+                      >
+                        {p.paid ? (
+                          <>
+                            <Icon name="check" /> Paid
+                          </>
+                        ) : (
+                          "Mark paid"
+                        )}
+                      </button>
+                    ) : (
+                      !isPayer && !!p.paid && <span className="paid-chip on">Paid</span>
+                    )}
+                  </span>
+                )}
+              </div>
+            )
+          })}
+          {e.over && <p className="error split-note">Over by {fmt(-e.unassigned_minor, e.currency)}</p>}
+          {e.unassigned_minor > 0 && (
+            <div className="split-rest">
+              <span className="error">{fmt(e.unassigned_minor, e.currency)} unassigned</span>
+              {!readOnly && (
+                <span className="split-rest-actions">
                   <button
                     type="button"
-                    aria-label={`Remove ${it.name}`}
-                    className="link danger"
-                    onClick={() => actions.deleteItem(it.id)}
+                    onClick={async () => {
+                      await actions.split({ type: "equal_rest" })
+                    }}
                   >
-                    <Icon name="close" />
+                    Split equally
                   </button>
-                </div>
-                <ItemSharers
-                  members={data.members}
-                  sharers={it.sharers}
-                  onChange={(sharers) => actions.patchItem(it.id, { sharers })}
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await actions.split({ type: "proportional" })
+                    }}
+                  >
+                    Split proportionally
+                  </button>
+                </span>
+              )}
+            </div>
+          )}
+
+          <details className="expand">
+            <summary>Split breakdown</summary>
+            <div className="split-card">
+              <Pie slices={slices} total={e.total_minor} />
+              <PieLegend slices={slices} unassigned={Math.max(0, e.unassigned_minor)} currency={e.currency} />
+            </div>
+          </details>
+
+          {items.length > 0 && <h3>Items</h3>}
+          {items.map((it) => (
+            <div key={it.id} className="expense-item">
+              <div className="expense-item-fields">
+                <input
+                  aria-label="Item name"
+                  defaultValue={it.name}
+                  key={it.id + "n"}
+                  onBlur={async (ev) =>
+                    ev.target.value !== it.name && (await actions.patchItem(it.id, { name: ev.target.value }))
+                  }
                 />
+                <input
+                  aria-label="Price"
+                  className="amount"
+                  inputMode="decimal"
+                  defaultValue={(it.price_minor / 10 ** dec).toFixed(dec)}
+                  key={it.id + "p"}
+                  onBlur={async (ev) => {
+                    await actions.patchItem(it.id, { price_minor: toMinor(ev.target.value, e.currency) })
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label={`Remove ${it.name}`}
+                  className="link danger"
+                  onClick={() => {
+                    if (confirm(`Remove "${it.name}"? Everyone's split will be recalculated.`)) {
+                      void actions.deleteItem(it.id)
+                    }
+                  }}
+                >
+                  <Icon name="close" />
+                </button>
               </div>
-            ))}
-            <div className="expense-item">
+              <ItemSharers
+                members={data.members}
+                sharers={it.sharers}
+                onChange={(sharers) => actions.patchItem(it.id, { sharers })}
+              />
+            </div>
+          ))}
+          {!readOnly && (
+            <details className="expand">
+              <summary>Add an item</summary>
               <div className="expense-item-fields">
                 <input
                   aria-label="Item name"
@@ -504,16 +508,18 @@ export default function ExpenseView({
               >
                 Add item
               </button>
-            </div>
-          </div>
-        </details>
+            </details>
+          )}
+        </section>
 
-        <details className="card">
-          <summary>Photos{(e.photos ?? []).length > 0 ? ` · ${(e.photos ?? []).length}` : ""}</summary>
-          <div className="card-body">
-            <div className="inline-row" style={{ justifyContent: "flex-end" }}>
+        <section className="card" aria-labelledby="expense-photos">
+          <div className="section-head">
+            <h2 id="expense-photos">Photos</h2>
+            {readOnly ? (
+              photos.length === 0 && <span className="muted">None yet</span>
+            ) : (
               <label className="photo-add">
-                + Add photo
+                Add photo
                 <input
                   type="file"
                   accept="image/*"
@@ -528,10 +534,11 @@ export default function ExpenseView({
                   }}
                 />
               </label>
-            </div>
-            {(e.photos ?? []).length === 0 && <p className="muted">No photos yet.</p>}
+            )}
+          </div>
+          {photos.length > 0 && (
             <div className="photo-grid">
-              {(e.photos ?? []).map((id) => (
+              {photos.map((id) => (
                 <div key={id} className="photo-cell">
                   <a href={api.href("GET /api/photos/:photo", { photo: id })} target="_blank" rel="noreferrer">
                     <img src={api.href("GET /api/photos/:photo", { photo: id })} alt="expense photo" />
@@ -549,14 +556,14 @@ export default function ExpenseView({
                 </div>
               ))}
             </div>
-          </div>
-        </details>
+          )}
+        </section>
       </fieldset>
 
       {data.access === "edit" && (
         <button
           type="button"
-          className="danger"
+          className="link danger expense-delete"
           onClick={async () => {
             if (!confirm(`Delete "${e.name}"? This cannot be undone.`)) {
               return

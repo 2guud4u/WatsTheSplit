@@ -46,6 +46,8 @@
   --radius: 18px;
   --accent-ink: #10284a;
   --handle: #10284a;
+  --snack-ok: #7fdca4;
+  --snack-bad: #ff8d78;
 }
 
 :root[data-theme="dark"] {
@@ -68,6 +70,8 @@
   --shadow: 0 3px 0 rgba(0, 0, 0, 0.25), 0 8px 20px rgba(0, 0, 0, 0.3);
   --accent-ink: #10284a;
   --handle: #6ec3ff;
+  --snack-ok: #167a4c;
+  --snack-bad: #c22b23;
 }
 
 .icon {
@@ -107,7 +111,7 @@
 .tabs button.active {
   background: var(--link);
   border-color: var(--link);
-  color: #ffffff;
+  color: var(--surface);
 }
 
 /* Folder tabs on Trip & Journey views, joined to the card right below */
@@ -142,7 +146,7 @@
 }
 .page-tabs button.active {
   background: var(--surface);
-  color: var(--fg);
+  color: var(--link);
   border-color: var(--border);
   border-bottom-color: var(--surface);
 }
@@ -154,7 +158,7 @@
   border-radius: 999px;
   color: var(--fg);
   background: var(--accent-tint);
-  font-size: 0.75em;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -264,7 +268,7 @@
   padding: var(--modal-py) var(--modal-px);
   width: 100%;
   max-width: 420px;
-  max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
   text-align: left;
@@ -331,11 +335,9 @@ h3 + .settings-section {
 }
 /* the app's section-heading look (h2) — group label above its fields */
 .settings-heading {
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--fg);
   margin: 0 0 10px;
 }
 .settings-heading.danger {
@@ -442,13 +444,15 @@ h3 + .settings-section {
 }
 .photo-del {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  width: 20px;
-  height: 20px;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 14px;
   line-height: 1;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -843,7 +847,14 @@ button:focus-visible {
 input::placeholder {
   color: var(--muted);
 }
+/* Safari ignores padding on its native select, so draw the arrow ourselves */
 select {
+  appearance: none;
+  padding-inline-end: 34px;
+  background:
+    var(--surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f83a8' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 14px;
   cursor: pointer;
 }
 input.amount {
@@ -928,6 +939,8 @@ button.link.danger {
 
 /* ---------- member chips ---------- */
 .member-chip {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -982,19 +995,28 @@ button.member-chip:hover:not(:disabled) {
   border-color: var(--link);
   color: var(--link);
 }
-.paid-chip {
-  border: 1px solid var(--border);
-  background: none;
-  cursor: pointer;
-  padding: 2px 10px;
+.paid-slot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  width: 68px;
 }
-.paid-chip.on {
-  border-color: var(--success);
+.paid-slot button.paid-chip {
+  min-height: var(--control-h);
+  padding: 0;
+}
+.paid-slot .paid-chip {
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .page-tabs button {
+    min-height: 44px;
+  }
+}
+.paid-slot .paid-chip.on {
   color: var(--success);
-}
-.paid-chip:disabled {
-  opacity: 0.45;
-  cursor: default;
 }
 .name-chip-x {
   border: none;
@@ -1071,7 +1093,7 @@ button.member-chip:hover:not(:disabled) {
 
 /* ---------- expense list rows ---------- */
 .expense-list-row {
-  --expense-meta-height: 16px;
+  --expense-meta-height: 20px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) fit-content(55%);
   align-items: start;
@@ -1101,11 +1123,11 @@ button.member-chip:hover:not(:disabled) {
   width: var(--expense-meta-height);
   height: var(--expense-meta-height);
   border: 1px solid var(--surface);
-  font-size: 10px;
+  font-size: 11px;
 }
 .expense-list-more,
 .expense-date {
-  font-size: 11px;
+  font-size: 12px;
   line-height: var(--expense-meta-height);
 }
 .expense-list-more {
@@ -1115,26 +1137,163 @@ button.member-chip:hover:not(:disabled) {
 }
 .expense-date {
   text-align: right;
-  color: color-mix(in srgb, var(--muted) 70%, transparent);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- item rows ---------- */
-.expense-split-total {
-  justify-content: space-between;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
+/* ---------- expense page ---------- */
+/* denser than the app's default controls; touch keeps the 44px target */
+.expense-page {
+  --control-h: 34px;
+  --hit-pad: 0px;
+  font-size: 14px;
 }
-
-.item-row {
+@media (pointer: coarse) {
+  .expense-page {
+    --control-h: 44px;
+    --hit-pad: 4px;
+  }
+}
+.expense-page details.card > summary {
+  gap: 10px;
+  min-height: 44px;
+  padding-block: 8px;
+  font-size: 16px;
+}
+.expense-summary {
   display: flex;
-  gap: 8px;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
-.item-row:last-child {
-  border-bottom: none;
+.expense-page summary .muted {
+  font-weight: 400;
+}
+.expense-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+.expense-fields > .field {
+  min-width: 0;
+  margin: 0;
+}
+.expense-fields :is(.field > input, .field > select, .currency-btn) {
+  width: 100%;
+}
+.expense-fields .currency-btn {
+  justify-content: space-between;
+}
+.expense-page section.card {
+  padding: 8px 16px 12px;
+}
+/* the outline is drawn inside a transparent border, so on touch the box looks
+   smaller than the 44px it responds to */
+.expense-page :is(input:not([type="checkbox"]), select, .currency-btn, .split-rest-actions button) {
+  height: var(--control-h);
+  padding-block: 0;
+  border: solid transparent;
+  border-width: var(--hit-pad) 0;
+  border-radius: 10px / calc(10px + var(--hit-pad));
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.expense-page :is(input:not([type="checkbox"]), select, .currency-btn, .split-rest-actions button):focus-visible {
+  box-shadow: inset 0 0 0 2px var(--link);
+}
+.expense-page button.primary {
+  min-height: var(--control-h);
+  padding: 0 16px;
+}
+.expense-page h3 {
+  margin: 12px 0 4px;
+  font-size: 16px;
+}
+.expense-page details.expand {
+  margin-top: 4px;
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--control-h);
+}
+.section-head h2 {
+  margin: 0;
+}
+.section-head :is(button.link, .photo-add) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.section-head + .photo-grid {
+  margin: 4px 0;
+}
+.expense-delete {
+  min-height: 44px;
+  font-size: 14px;
+}
+.split-note {
+  margin: 0 0 4px;
+}
+.split-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(var(--control-h) + 6px - var(--hit-pad));
+}
+.split-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--control-h);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.split-out {
+  color: var(--muted);
+}
+.split-name input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.split-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.split-row input.amount {
+  flex: none;
+  width: min(max(7, var(--amount-ch)) * 1ch + 22px, 28vw);
+  padding-inline: 10px;
+}
+.split-rest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: 6px;
+}
+.split-rest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.split-rest-actions button {
+  padding-inline: 10px;
+  font-size: 13px;
 }
 .expense-item {
   display: grid;
@@ -1161,10 +1320,14 @@ button.member-chip:hover:not(:disabled) {
   min-width: 32px;
   min-height: 32px;
 }
-.expense-item > .primary {
-  justify-self: end;
+.expense-item-fields + .plain-fieldset {
+  margin-top: 10px;
 }
-.expense-item legend {
+.plain-fieldset + .primary {
+  display: block;
+  margin: 12px 0 0 auto;
+}
+.plain-fieldset legend {
   margin-bottom: 6px;
   padding: 0;
   font-size: 13px;
@@ -1306,6 +1469,10 @@ details summary {
 }
 
 @media (max-width: 480px) {
+  /* a dialog you type in opens at the top, so the keyboard can't cover its buttons */
+  .modal-bg:has(.modal input:not([type="checkbox"], [readonly])) {
+    align-items: flex-start;
+  }
   #root {
     padding: 0 0 84px;
   }
@@ -1376,6 +1543,8 @@ details summary {
   }
   .page-tabs {
     gap: 4px;
+    /* lets the last tab scroll clear of the fade */
+    padding-inline-end: 16px;
     -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), transparent 100%);
     mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 16px), transparent 100%);
   }
@@ -1389,20 +1558,15 @@ details summary {
   button {
     padding: 12px 14px;
   }
+  select {
+    padding-inline-end: 34px;
+  }
   .member-chip {
     padding: 8px 14px 8px 8px;
   }
   .badge {
     font-size: 11px;
     padding: 3px 8px;
-  }
-
-  /* participant rows: stack */
-  .item-row {
-    flex-wrap: wrap;
-  }
-  .item-row input.amount {
-    flex: 0 1 100px;
   }
 
   /* currency picker fills field width, popover matches */
@@ -1768,6 +1932,14 @@ details summary {
 .wrapped-dialog::backdrop {
   background: rgb(16 40 74 / 0.55);
 }
+@media (prefers-reduced-motion: no-preference) {
+  .wrapped-dialog[open] {
+    animation: modal-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .wrapped-dialog::backdrop {
+    animation: modal-scrim-in 160ms ease-out;
+  }
+}
 .wrapped-progress {
   display: flex;
   gap: 4px;
@@ -1907,7 +2079,7 @@ details summary {
   align-items: center;
   gap: 10px;
   background: var(--fg);
-  color: #ffffff;
+  color: var(--bg);
   padding: 11px 18px;
   border-radius: 999px;
   font-size: 14px;
@@ -1920,10 +2092,10 @@ details summary {
   max-width: calc(100vw - 32px);
 }
 .snack-success .icon {
-  color: #7fdca4;
+  color: var(--snack-ok);
 }
 .snack-error .icon {
-  color: #ff8d78;
+  color: var(--snack-bad);
 }
 .snack-out {
   animation: snack-out 260ms ease-in forwards;
@@ -1948,7 +2120,8 @@ details summary {
 /* ---------- theme toggle (bottom-right) ---------- */
 .theme-toggle {
   position: fixed;
-  right: 16px;
+  /* on wide screens, sits just outside the 620px column instead of the far corner */
+  right: max(16px, calc(50% - 372px));
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   width: 46px;
