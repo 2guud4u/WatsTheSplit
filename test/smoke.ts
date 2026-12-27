@@ -212,6 +212,33 @@ check("removing participant clears item sharer", carolItem.sharers.length === 0,
 await alice.put(`/api/expenses/${exp2}/participants`, { member_id: carolId, on: true })
 await alice.patch(`/api/items/${itemId}`.replace(itemId, carolItem.id), { sharers: [carolId] })
 
+// --- splitting the unassigned rest adds it on top of typed + item shares ---
+{
+  // effective shares before: 10 / 110 typed + 40 item / 5 = 165, so 136 of 301 is unassigned (not divisible by 3)
+  const before: Record<string, number> = { [aliceId]: 10, [bobId]: 150, [carolId]: 5 }
+  for (const type of ["equal_rest", "proportional"]) {
+    const { id } = (await alice.post(`${T}/expenses`, { name: "Rest", total_minor: 301, payer_member_id: aliceId }))
+      .data
+    await alice.post(`/api/expenses/${id}/items`, { name: "tea", price_minor: 40, sharers: [bobId] })
+    await alice.put(`/api/expenses/${id}/shares`, { member_id: aliceId, share_minor: 10 })
+    await alice.put(`/api/expenses/${id}/shares`, { member_id: bobId, share_minor: 110 })
+    await alice.put(`/api/expenses/${id}/shares`, { member_id: carolId, share_minor: 5 })
+    await alice.post(`/api/expenses/${id}/split`, { type })
+    const e = (await alice.get(`/api/expenses/${id}`)).data.expense
+    check(`${type} assigns exactly the rest`, e.unassigned_minor === 0, e.unassigned_minor)
+    check(
+      `${type} adds the right part to each share`,
+      e.effective_shares.every((s: { member_id: string; minor: number }) => {
+        const had = before[s.member_id] ?? 0
+        const part = type === "equal_rest" ? 136 / 3 : (136 * had) / 165
+        return Math.abs(s.minor - had - part) < 1 // whole minor units, so rounding may move one
+      }),
+      e.effective_shares
+    )
+    await alice.del(`/api/expenses/${id}`)
+  }
+}
+
 // --- currency change re-fetches rate ---
 await alice.patch(`/api/expenses/${exp2}`, { currency: "EUR" })
 exp = (await alice.get(`/api/expenses/${exp2}`)).data.expense

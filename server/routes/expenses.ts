@@ -467,8 +467,7 @@ export function routes(ctx: RouteCtx): Route[] {
         const rest = e.total_minor - assignedEff
         return mutateTrip(t.token, () => {
           if (type === "equal_rest") {
-            // distribute the unassigned remainder equally across all participants,
-            // freezing typed/item shares (so remainder participants no longer absorb it)
+            // distribute the unassigned remainder equally, on top of each typed share
             const memberIds = Array.isArray(body.member_ids) ? body.member_ids.map(String) : null
             const target = memberIds?.length
               ? eff.filter((p) => memberIds.includes(p.member_id) && (p.minor ?? 0) > 0)
@@ -485,7 +484,7 @@ export function routes(ctx: RouteCtx): Route[] {
             )
             for (const p of target) {
               const add = leftover > 0 ? 1 : 0
-              stmt.run(e.id, p.member_id, (p.minor ?? 0) + each + add)
+              stmt.run(e.id, p.member_id, each + add)
               leftover -= add
             }
           } else if (type === "proportional") {
