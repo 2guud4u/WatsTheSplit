@@ -34,7 +34,8 @@ export function PaymentForm({
   const [cash_app, setCashApp] = useState(initial?.cash_app ?? "")
   const [busy, setBusy] = useState(false)
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
+    let ok = false
     setBusy(true)
     try {
       const p = {
@@ -43,12 +44,14 @@ export function PaymentForm({
         cash_app: cash_app.trim() || null,
       }
       await onSave(p)
+      ok = true
       showSnack("How to pay you saved")
       onSaved?.()
     } catch (error) {
       showSnack(describeError(error), { kind: "error" })
     }
     setBusy(false)
+    return ok
   }
 
   // blur-save fires only on a real edit since the last save, so tabbing
@@ -58,7 +61,7 @@ export function PaymentForm({
     venmo: initial?.venmo ?? "",
     cash_app: initial?.cash_app ?? "",
   })
-  const blurSave = () => {
+  const blurSave = async () => {
     if (!autoSave || busy) {
       return
     }
@@ -66,8 +69,12 @@ export function PaymentForm({
     if (p.phone === saved.current.phone && p.venmo === saved.current.venmo && p.cash_app === saved.current.cash_app) {
       return
     }
+    const prev = saved.current
     saved.current = p
-    void save()
+    // a failed save is still unsaved: the next blur tries again
+    if (!(await save())) {
+      saved.current = prev
+    }
   }
 
   return (
@@ -165,6 +172,13 @@ export function paymentPromptSeen(): boolean {
 export function markPaymentPromptSeen(): void {
   localStorage.setItem(SEEN_KEY, "1")
 }
+
+/** Which ways to pay are filled in, as a settings row value. */
+export function paymentSummary(p: PaymentValues | null): string {
+  const set = [p?.phone && "Phone", p?.venmo && "Venmo", p?.cash_app && "Cash App"].filter(Boolean)
+  return set.length > 0 ? set.join(", ") : "Not set"
+}
+
 export function paymentHasInfo(
   p: { phone: string | null; venmo: string | null; cash_app: string | null } | null | undefined
 ): boolean {

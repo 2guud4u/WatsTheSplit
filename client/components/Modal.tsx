@@ -10,15 +10,12 @@ import { useEffect, useId, useRef } from "react"
 export function Modal({
   title,
   onClose,
-  wide,
   className,
   labelledBy,
   children,
 }: {
   title?: ReactNode
   onClose: () => void
-  /** the wide variant (560px) for the date picker and payment fields */
-  wide?: boolean
   /** extra classes on the panel, e.g. "settings-modal" for the sticky shell */
   className?: string
   /** id of an external element to label the dialog with, instead of `title` */
@@ -76,7 +73,7 @@ export function Modal({
     const panel = panelRef.current
     if (panel && !panel.contains(document.activeElement)) {
       const first = panel.querySelector<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
       )
       ;(first ?? panel).focus()
     }
@@ -91,7 +88,7 @@ export function Modal({
       <div
         tabIndex={-1}
         ref={panelRef}
-        className={["modal", wide ? "modal-wide" : "", className].filter(Boolean).join(" ")}
+        className={["modal", className].filter(Boolean).join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledByAttr}

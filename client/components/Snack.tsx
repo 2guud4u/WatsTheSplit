@@ -50,7 +50,7 @@ export default function SnackRoot() {
   }, [startExit])
 
   return (
-    <div className="snack-layer">
+    <div className="snack-layer" role="status">
       {snacks.map((s) => (
         <div
           key={s.id}

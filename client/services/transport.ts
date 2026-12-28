@@ -79,15 +79,7 @@ const COPY: Partial<Record<ErrorCode | "network" | "bad_response", string>> = {
 
 export function describeError(e: unknown, overrides: Partial<Record<ErrorCode, string>> = {}): string {
   if (e instanceof ApiError) {
-    const o = overrides[e.code as ErrorCode]
-    if (o) {
-      return o
-    }
-    const c = COPY[e.code as ErrorCode]
-    if (c) {
-      return c
-    }
-    return `${e.code} (${e.status})`
+    return overrides[e.code as ErrorCode] ?? COPY[e.code as ErrorCode] ?? "Something went wrong — try again"
   }
   return e instanceof Error ? e.message : "Something went wrong"
 }

@@ -436,7 +436,6 @@ export default function TripView({
           data={data}
           actions={actions}
           account={account}
-          onSwitch={(id, name) => requestSwitch({ member_id: id }, name)}
           onClose={() => setShowSettings(false)}
           reloadMe={reloadMe}
         />
